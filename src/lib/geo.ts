@@ -280,3 +280,14 @@ export function flag(code: string | null | undefined) {
   if (!code || code.length !== 2) return "";
   return String.fromCodePoint(...[...code.toUpperCase()].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
 }
+
+/**
+ * Can someone based in `code` take this job? Remote roles only: "yes" when it is worldwide or lists the
+ * country (regions are expanded to countries at ingest), "no" when it names other places, "unknown"
+ * when the posting doesn't say. Hybrid and on-site roles return null; they depend on relocation.
+ */
+export function eligibility(job: { remoteType: string; remoteScope: string | null; countries: string[] }, code: string | null | undefined): "yes" | "no" | "unknown" | null {
+  if (!code || job.remoteType !== "remote") return null;
+  if (job.remoteScope === "worldwide" || job.countries.includes(code)) return "yes";
+  return job.countries.length ? "no" : "unknown";
+}

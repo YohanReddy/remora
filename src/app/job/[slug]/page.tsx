@@ -15,10 +15,11 @@ import { Card, Inset, ListCard, SectionHeading } from "@/components/surface";
 import { trackView } from "@/lib/analytics";
 import { logoFor } from "@/lib/companies";
 import { categoryName, formatDate, formatSalary, levelName, nf, remoteLabel, skillName, timeAgo, typeName } from "@/lib/format";
-import { countryName } from "@/lib/geo";
+import { countryName, eligibility } from "@/lib/geo";
 import { getJob, jobPath, parseJobParam, similarJobs } from "@/lib/jobs";
 import { getViewer } from "@/lib/session";
 import { absUrl } from "@/lib/site";
+import { visitorGeo } from "@/lib/visitor";
 
 async function load(slug: string) {
   const id = parseJobParam(slug);
@@ -52,10 +53,14 @@ export default async function JobPage({ params }: PageProps<"/job/[slug]">) {
   const { job, user, ent } = r;
   if (slug !== `${job.slug}-${job.publicId}`) permanentRedirect(jobPath(job));
 
-  const [similar, saved] = await Promise.all([
+  const [similar, saved, geo] = await Promise.all([
     similarJobs(job),
     user ? db.query.savedJobs.findFirst({ where: and(eq(t.savedJobs.userId, user.id), eq(t.savedJobs.jobId, job.id)) }) : null,
+    visitorGeo(),
   ]);
+  // "Can I do this from where I am?" — the first question on a remote job, answered from the visitor's location.
+  const here = geo.country;
+  const fit = eligibility(job, here?.code);
   const h = await headers();
   after(() => trackView("job", job.id, user?.id ?? null, h).catch(() => {}));
 
@@ -98,6 +103,7 @@ export default async function JobPage({ params }: PageProps<"/job/[slug]">) {
   const type = typeName(job.employmentType);
   const facts = [
     ["Where", remoteLabel(job)],
+    fit && here && ["From " + here.name, fit === "yes" ? "Open to you" : fit === "no" ? "Not listed" : "Not stated"],
     ["Salary", salary || "Not listed"],
     level && ["Level", level],
     type && ["Type", type],
@@ -161,6 +167,16 @@ export default async function JobPage({ params }: PageProps<"/job/[slug]">) {
               <span aria-hidden>·</span>
               <span>verified on {job.company.name}&apos;s {sourceName} board {timeAgo(job.lastSeenAt)}</span>
             </p>
+          )}
+
+          {active && fit === "no" && here && (
+            <Inset className="mt-6 rounded-xl px-4 py-3 text-sm">
+              <span className="font-medium">{here.name} isn&apos;t on this role&apos;s list.</span>{" "}
+              <span className="text-muted-foreground">The company hires for it in {job.countries.length > 3 ? `${job.countries.length} countries` : job.countries.map(countryName).join(", ")}.</span>{" "}
+              <Link href={`/jobs/country/${here.slug}${job.category ? `?category=${job.category}` : ""}`} className="font-medium underline decoration-border underline-offset-4 hover:decoration-tint">
+                {categoryName(job.category) ?? "Remote"} roles open to {here.name}
+              </Link>
+            </Inset>
           )}
 
           <div className="mt-6 lg:hidden">{apply}</div>

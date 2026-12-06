@@ -68,9 +68,15 @@ function Select({ label, value, onChange, options, locked }: { label: string; va
   );
 }
 
-function FilterFields({ query, advanced }: { query: JobQuery; advanced: boolean }) {
+/** Remember an explicit "I can work from" pick so it beats IP geolocation on later visits. */
+function rememberCountry(code?: string) {
+  document.cookie = code ? `remora-country=${code}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax` : "remora-country=; path=/; max-age=0";
+}
+
+function FilterFields({ query, advanced, here }: { query: JobQuery; advanced: boolean; here?: string }) {
   const { set } = useSetParam();
-  const countries = [...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name));
+  // The visitor's own country (from their location or last pick) goes first in the list.
+  const countries = [...COUNTRIES].sort((a, b) => Number(b.code === here) - Number(a.code === here) || a.name.localeCompare(b.name));
   return (
     <div className="space-y-4">
       <div className="space-y-1.5">
@@ -88,7 +94,15 @@ function FilterFields({ query, advanced }: { query: JobQuery; advanced: boolean 
         </div>
       </div>
       <Select label="Category" value={query.category} onChange={(v) => set({ category: v })} options={CATEGORIES.map((c) => ({ value: c.slug, label: c.name }))} />
-      <Select label="I can work from" value={query.country} onChange={(v) => set({ country: v })} options={countries.map((c) => ({ value: c.code, label: c.name }))} />
+      <Select
+        label="I can work from"
+        value={query.country}
+        onChange={(v) => {
+          rememberCountry(v);
+          set({ country: v });
+        }}
+        options={countries.map((c) => ({ value: c.code, label: c.code === here ? `${c.name} (you)` : c.name }))}
+      />
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={!!query.worldwide} onChange={(e) => set({ worldwide: e.target.checked ? "1" : undefined })} className="size-4 rounded accent-foreground" />
         Worldwide only
@@ -147,17 +161,17 @@ function FilterFields({ query, advanced }: { query: JobQuery; advanced: boolean 
   );
 }
 
-export function JobFilters({ query, advanced }: { query: JobQuery; advanced: boolean }) {
+export function JobFilters({ query, advanced, here }: { query: JobQuery; advanced: boolean; here?: string }) {
   return (
     <aside className="hidden w-56 shrink-0 lg:block">
       <div className="sticky top-24">
-        <FilterFields query={query} advanced={advanced} />
+        <FilterFields query={query} advanced={advanced} here={here} />
       </div>
     </aside>
   );
 }
 
-export function MobileFilters({ query, advanced }: { query: JobQuery; advanced: boolean }) {
+export function MobileFilters({ query, advanced, here }: { query: JobQuery; advanced: boolean; here?: string }) {
   return (
     <Sheet>
       <SheetTrigger asChild>
@@ -170,7 +184,7 @@ export function MobileFilters({ query, advanced }: { query: JobQuery; advanced: 
           <SheetTitle>Filters</SheetTitle>
         </SheetHeader>
         <div className="px-4 pb-6">
-          <FilterFields query={query} advanced={advanced} />
+          <FilterFields query={query} advanced={advanced} here={here} />
         </div>
       </SheetContent>
     </Sheet>

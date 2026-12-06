@@ -4,10 +4,11 @@ import Link from "next/link";
 import { after } from "next/server";
 import { db, t } from "@/db";
 import type { JobQuery } from "@/db/schema";
-import { countryName } from "@/lib/geo";
+import { countryName, flag } from "@/lib/geo";
 import { categoryName, levelName, nf, skillName, timeAgo, typeName } from "@/lib/format";
-import { enforceQuery, lastSweep, parseJobQuery, searchJobs } from "@/lib/jobs";
+import { countJobs, enforceQuery, lastSweep, parseJobQuery, searchJobs } from "@/lib/jobs";
 import { getViewer } from "@/lib/session";
+import { visitorGeo } from "@/lib/visitor";
 import { AlertButton } from "./alert-button";
 import { JobCard } from "./job-card";
 import { ActiveFilters, JobFilters, MobileFilters, SearchBar, SortSelect } from "./job-filters";
@@ -24,7 +25,10 @@ export async function JobsListing({ searchParams, fixed = {}, basePath, heading,
   // Fixed page filters (e.g. /jobs/remote-react uses skill) always apply, even for free users.
   Object.assign(query, fixed);
   const page = Math.min(500, Math.max(1, Number(searchParams.page) || 1));
-  const [res, sweep] = await Promise.all([searchJobs(query, page), lastSweep()]);
+  const { country: here, source: hereSource } = await visitorGeo();
+  // Offer "only roles open to you" when the visitor's country is known and nothing narrows by country yet.
+  const offerHere = here && !query.country && !query.worldwide ? here : null;
+  const [res, sweep, openHere] = await Promise.all([searchJobs(query, page), lastSweep(), offerHere ? countJobs({ ...query, country: offerHere.code }) : null]);
 
   let savedIds = new Set<number>();
   if (user && res.jobs.length) {
@@ -58,13 +62,28 @@ export async function JobsListing({ searchParams, fixed = {}, basePath, heading,
     <div className="mx-auto max-w-6xl px-4 py-8">
       <PageHeader title={heading} intro={intro} meta={<LiveMeta items={["Live", sweep?.finishedAt && `last sweep ${timeAgo(sweep.finishedAt)}`]} />} />
       <div className="flex gap-10">
-        <JobFilters query={query} advanced={ent.features.advancedFilters} />
+        <JobFilters query={query} advanced={ent.features.advancedFilters} here={here?.code} />
         <div className="min-w-0 flex-1 space-y-4">
           <div className="flex gap-2">
             <SearchBar defaultValue={query.q} />
-            <MobileFilters query={query} advanced={ent.features.advancedFilters} />
+            <MobileFilters query={query} advanced={ent.features.advancedFilters} here={here?.code} />
           </div>
           <ActiveFilters chips={chips} />
+          {offerHere && openHere != null && openHere < res.total && (
+            <Inset className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl px-4 py-3 text-sm">
+              <span aria-hidden>{flag(offerHere.code)}</span>
+              <span>
+                <span className="font-medium">{nf(openHere)}</span> of these are open to people in {offerHere.name}
+                {hereSource === "ip" && <span className="text-muted-foreground"> (based on your location)</span>}.
+              </span>
+              <Link
+                href={`${basePath}?${new URLSearchParams({ ...Object.fromEntries(Object.entries(params).filter(([k, v]) => v != null && k !== "page")), country: offerHere.code } as Record<string, string>)}`}
+                className="ml-auto shrink-0 font-medium underline decoration-border underline-offset-4 hover:decoration-tint"
+              >
+                Show only those
+              </Link>
+            </Inset>
+          )}
           {stripped.length > 0 && (
             <Inset className="flex items-center gap-2 rounded-xl px-4 py-3 text-sm">
               <Lock className="size-4 shrink-0 text-tint-ink" />

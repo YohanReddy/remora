@@ -7,8 +7,10 @@ import { HeroBackdrop } from "@/components/hero-backdrop";
 import { HeroSearch } from "@/components/hero-search";
 import { logoFor } from "@/lib/companies";
 import { formatSalary, nf, remoteLabel, timeAgo } from "@/lib/format";
-import { jobFacets, jobPath, lastSweep, searchJobs, siteStats } from "@/lib/jobs";
+import { flag } from "@/lib/geo";
+import { countJobs, jobFacets, jobPath, lastSweep, searchJobs, siteStats } from "@/lib/jobs";
 import { CATEGORY_BY_SLUG } from "@/lib/taxonomy";
+import { visitorGeo } from "@/lib/visitor";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +19,6 @@ const POPULAR = [
   { label: "AI engineer", href: "/jobs/remote-ai-engineer" },
   { label: "Design", href: "/jobs/remote-design" },
   { label: "Worldwide", href: "/jobs?worldwide=1" },
-  { label: "From India", href: "/jobs/country/india" },
   { label: "Rust", href: "/jobs/remote-rust" },
   { label: "$150k+", href: "/jobs?minSalary=150000" },
 ];
@@ -34,7 +35,8 @@ const FAQ = [
 ];
 
 export default async function Home() {
-  const [stats, feed, facets, leaders, lastRun, boards] = await Promise.all([
+  const { country: here } = await visitorGeo();
+  const [stats, feed, facets, leaders, lastRun, boards, openHere] = await Promise.all([
     siteStats(),
     searchJobs({}, 1, 7),
     jobFacets(),
@@ -51,7 +53,10 @@ export default async function Home() {
       .where(eq(t.sources.enabled, true))
       .groupBy(t.sources.type)
       .orderBy(sql`2 desc`),
+    here ? countJobs({ country: here.code }) : null,
   ]);
+  // Popular searches lead with the visitor's own country (from Vercel IP geolocation), India otherwise.
+  const popular = [here ? { label: `Open to ${here.name}`, href: `/jobs/country/${here.slug}` } : { label: "From India", href: "/jobs/country/india" }, ...POPULAR];
 
   const categories = facets.filter((f) => f.category && f.category !== "other").slice(0, 10);
   const maxCat = Math.max(1, ...categories.map((c) => c.n));
@@ -89,7 +94,7 @@ export default async function Home() {
           </div>
           <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-muted-foreground">
             <span>Popular:</span>
-            {POPULAR.map((s) => (
+            {popular.map((s) => (
               <Link key={s.href} href={s.href} className="text-foreground/80 underline decoration-border underline-offset-4 transition-colors hover:text-foreground hover:decoration-tint">
                 {s.label}
               </Link>
@@ -125,12 +130,21 @@ export default async function Home() {
               );
             })}
           </ol>
-          <Link href="/jobs" className="group flex items-center justify-between px-3.5 py-3 text-sm text-muted-foreground transition-colors hover:text-foreground">
-            <span>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 px-3.5 py-3 text-sm text-muted-foreground">
+            <Link href="/jobs" className="group inline-flex items-center gap-1.5 transition-colors hover:text-foreground">
               All <span className="text-foreground">{nf(stats.remote)}</span> remote jobs
-            </span>
-            <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-          </Link>
+              <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+            </Link>
+            {here && openHere != null && openHere > 0 && (
+              <Link href={`/jobs/country/${here.slug}`} className="group inline-flex items-center gap-1.5 transition-colors hover:text-foreground">
+                <span aria-hidden>{flag(here.code)}</span>
+                <span>
+                  <span className="text-foreground">{nf(openHere)}</span> open to {here.name}
+                </span>
+                <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+              </Link>
+            )}
+          </div>
         </div>
       </section>
 
@@ -204,7 +218,7 @@ export default async function Home() {
               </>
             )}
           </Fact>
-          <Fact title="“Remote” means where you can work">Eligibility is parsed into countries and regions, so a search for India only shows roles open to people in India.</Fact>
+          <Fact title="“Remote” means where you can work">Eligibility is parsed into countries and regions, so a search for {here?.name ?? "India"} only shows roles open to people in {here?.name ?? "India"}.</Fact>
           <Fact title="You can reach the people">Startup profiles show team size, stage and live hiring, and Premium adds founder names and contacts.</Fact>
         </div>
       </section>

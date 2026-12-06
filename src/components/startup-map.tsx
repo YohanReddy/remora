@@ -15,9 +15,13 @@ type Card = { id: number; slug: string; name: string; logo: string | null; oneLi
 const STYLE = "https://tiles.openfreemap.org/styles/positron";
 maplibregl.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 
-export function StartupMap() {
+const WORLD = { center: [-20, 28] as [number, number], zoom: 1.5 };
+export type MapStart = { center: [number, number]; zoom: number };
+
+export function StartupMap({ start = WORLD }: { start?: MapStart }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<MLMap | null>(null);
+  const startAt = useRef(start); // read once at init; later prop changes must not rebuild the map
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [loaded, setLoaded] = useState<{ qs: string; points: Point[] } | null>(null);
   const filterQs = new URLSearchParams(filters).toString();
@@ -70,7 +74,7 @@ export function StartupMap() {
   // Init map once
   useEffect(() => {
     if (!el.current || map.current) return;
-    const m = new maplibregl.Map({ container: el.current, style: STYLE, center: [-20, 28], zoom: 1.5, attributionControl: { compact: true } });
+    const m = new maplibregl.Map({ container: el.current, style: STYLE, center: startAt.current.center, zoom: startAt.current.zoom, attributionControl: { compact: true } });
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
     map.current = m;
     m.on("load", () => {
@@ -166,7 +170,7 @@ export function StartupMap() {
               {COUNTRIES.map((c) => <option key={c.code} value={c.name} />)}
               {Object.keys(CITIES).filter((k) => !k.includes(",")).map((k) => <option key={k} value={k.replace(/\b\w/g, (m) => m.toUpperCase())} />)}
             </datalist>
-            <button type="button" aria-label="Reset view" onClick={() => map.current?.flyTo({ center: [-20, 28], zoom: 1.5 })} className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+            <button type="button" aria-label="Reset view" onClick={() => map.current?.flyTo(WORLD)} className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
               <LocateFixed className="size-4" />
             </button>
           </form>

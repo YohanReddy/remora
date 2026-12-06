@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { headers } from "next/headers";
 import { asc, eq } from "drizzle-orm";
 import { Check, Minus } from "lucide-react";
 import { db, t } from "@/db";
@@ -8,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Inset, PageHeader, SectionHeading } from "@/components/surface";
 import { activeProvider } from "@/lib/payments";
 import { getViewer } from "@/lib/session";
+import { visitorGeo } from "@/lib/visitor";
 
 export const metadata: Metadata = {
   title: "Pricing",
@@ -43,8 +43,8 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
   const { user, ent } = await getViewer();
   const plans = await db.select().from(t.plans).where(eq(t.plans.active, true)).orderBy(asc(t.plans.sortOrder));
   const paid = plans.filter((p) => p.interval !== "none");
-  const country = (await headers()).get("x-vercel-ip-country");
-  const currency = sp.currency === "INR" || (sp.currency !== "USD" && country === "IN") ? "INR" : "USD";
+  const { country } = await visitorGeo();
+  const currency = sp.currency === "INR" || (sp.currency !== "USD" && country?.code === "IN") ? "INR" : "USD";
   const fmt = (p: (typeof plans)[number]) => (currency === "INR" ? `₹${(p.priceInrPaise / 100).toLocaleString("en-IN")}` : `$${(p.priceUsdCents / 100).toFixed(p.priceUsdCents % 100 ? 2 : 0)}`);
   const per = (i: string) => (i === "week" ? "week" : i === "month" ? "month" : "3 months");
   const monthly = (p: (typeof plans)[number]) => {
