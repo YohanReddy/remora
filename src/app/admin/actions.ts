@@ -1,0 +1,154 @@
+"use server";
+import { eq, inArray, sql } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { db, t } from "@/db";
+import type { SourceType } from "@/ingest/adapters";
+import { runJobIngestion } from "@/ingest/run";
+import { addSource, importYc, runDiscovery, runGeocode } from "@/ingest/startups";
+import { runAlerts } from "@/lib/alerts";
+import { emailLayout, sendEmail } from "@/lib/email";
+import type { Features } from "@/lib/entitlements";
+import { requireAdmin } from "@/lib/session";
+
+export async function adminAddSource(_: unknown, form: FormData) {
+  await requireAdmin();
+  const type = String(form.get("type")) as SourceType;
+  const token = String(form.get("token") ?? "").trim();
+  if (!["greenhouse", "lever", "ashby"].includes(type) || !/^[\w.-]{1,80}$/.test(token)) return { msg: "Invalid type or token" };
+  try {
+    const r = await addSource(type, token, { name: String(form.get("name") || "") || undefined, domain: String(form.get("domain") || "") || null });
+    if (r.source) await runJobIngestion({ sourceIds: [r.source.id] });
+    revalidatePath("/admin/data");
+    return { msg: `Added ${r.company.name}: ${r.postings} postings found` };
+  } catch (e) {
+    return { msg: `Failed: ${(e as Error).message}` };
+  }
+}
+
+export async function adminRun(kind: "jobs" | "discover" | "yc" | "geocode" | "alerts", sourceId?: number) {
+  await requireAdmin();
+  const r =
+    kind === "jobs" ? await runJobIngestion(sourceId ? { sourceIds: [sourceId] } : { limit: 100 })
+    : kind === "discover" ? await runDiscovery({ limit: 40 })
+    : kind === "yc" ? await importYc()
+    : kind === "geocode" ? await runGeocode({ limit: 30 })
+    : await runAlerts();
+  revalidatePath("/admin/data");
+  return JSON.stringify(r);
+}
+
+export async function adminToggleSource(id: number, enabled: boolean) {
+  await requireAdmin();
+  await db.update(t.sources).set({ enabled, consecutiveFailures: 0 }).where(eq(t.sources.id, id));
+  revalidatePath("/admin/data");
+}
+
+export async function adminSetRole(userId: string, role: "user" | "admin") {
+  await requireAdmin();
+  await db.update(t.user).set({ role }).where(eq(t.user.id, userId));
+  revalidatePath("/admin/users");
+}
+
+const planSchema = z.object({
+  id: z.string(),
+  name: z.string().min(1),
+  priceUsdCents: z.coerce.number().int().min(0),
+  priceInrPaise: z.coerce.number().int().min(0),
+  dodoUsd: z.string().optional(),
+  dodoInr: z.string().optional(),
+  features: z.string(),
+  active: z.string().optional(),
+  highlight: z.string().optional(),
+});
+
+export async function adminSavePlan(_: unknown, form: FormData) {
+  await requireAdmin();
+  const p = planSchema.safeParse(Object.fromEntries(form));
+  if (!p.success) return { msg: "Invalid plan" };
+  let features: Features;
+  try {
+    features = JSON.parse(p.data.features);
+  } catch {
+    return { msg: "Features must be valid JSON" };
+  }
+  const providerProducts: Record<string, Record<string, string>> = { dodo: {} };
+  if (p.data.dodoUsd) providerProducts.dodo.USD = p.data.dodoUsd.trim();
+  if (p.data.dodoInr) providerProducts.dodo.INR = p.data.dodoInr.trim();
+  await db
+    .update(t.plans)
+    .set({ name: p.data.name, priceUsdCents: p.data.priceUsdCents, priceInrPaise: p.data.priceInrPaise, providerProducts, features, active: !!p.data.active, highlight: !!p.data.highlight })
+    .where(eq(t.plans.id, p.data.id));
+  revalidatePath("/admin/plans");
+  revalidatePath("/pricing");
+  return { msg: `Saved ${p.data.name}` };
+}
+
+const founderSchema = z.object({
+  companyId: z.coerce.number().int(),
+  name: z.string().min(2).max(120),
+  title: z.string().max(120).optional(),
+  linkedinUrl: z.string().url().optional().or(z.literal("")),
+  twitterUrl: z.string().url().optional().or(z.literal("")),
+  email: z.string().email().optional().or(z.literal("")),
+  emailStatus: z.enum(["verified", "published", "unverified"]).optional(),
+  sourceUrl: z.string().url().max(500),
+});
+
+/** Founder data must cite a public source URL. Emails default to "unverified" unless proven otherwise. */
+export async function adminAddFounder(_: unknown, form: FormData) {
+  await requireAdmin();
+  const f = founderSchema.safeParse(Object.fromEntries(form));
+  if (!f.success) return { msg: f.error.issues.map((i) => `${i.path}: ${i.message}`).join("; ") };
+  const d = f.data;
+  await db
+    .insert(t.founders)
+    .values({ companyId: d.companyId, name: d.name, title: d.title || null, linkedinUrl: d.linkedinUrl || null, twitterUrl: d.twitterUrl || null, email: d.email || null, emailStatus: d.email ? (d.emailStatus ?? "unverified") : null, source: "manual", sourceUrl: d.sourceUrl })
+    .onConflictDoUpdate({ target: [t.founders.companyId, t.founders.name], set: { title: d.title || null, linkedinUrl: d.linkedinUrl || null, email: d.email || null, emailStatus: d.email ? (d.emailStatus ?? "unverified") : null, sourceUrl: d.sourceUrl, removedAt: null, updatedAt: new Date() } });
+  revalidatePath("/admin/content");
+  return { msg: `Saved ${d.name}` };
+}
+
+export async function adminRemoveFounder(id: number) {
+  await requireAdmin();
+  await db.update(t.founders).set({ removedAt: new Date(), email: null, linkedinUrl: null, twitterUrl: null }).where(eq(t.founders.id, id));
+  revalidatePath("/admin/content");
+}
+
+export async function adminResolveRequest(id: number, status: "done" | "rejected") {
+  await requireAdmin();
+  await db.update(t.removalRequests).set({ status, resolvedAt: new Date() }).where(eq(t.removalRequests.id, id));
+  revalidatePath("/admin/content");
+}
+
+export async function adminExpireJob(id: number) {
+  await requireAdmin();
+  await db.update(t.jobs).set({ status: "expired", expiredAt: new Date() }).where(eq(t.jobs.id, id));
+  revalidatePath("/admin/content");
+}
+
+export async function adminSendCampaign(_: unknown, form: FormData) {
+  await requireAdmin();
+  const audience = String(form.get("audience"));
+  const subject = String(form.get("subject") ?? "").slice(0, 150);
+  const body = String(form.get("body") ?? "").slice(0, 10000);
+  const confirm = String(form.get("confirm") ?? "");
+  if (!subject || body.length < 10) return { msg: "Subject and body required" };
+  const premiumIds = (await db.execute<{ user_id: string }>(sql`select distinct user_id from subscriptions where status in ('active','cancelled','on_hold') and current_period_end > now()`)).map((r) => r.user_id);
+  const users = await db.select({ id: t.user.id, email: t.user.email }).from(t.user);
+  const list = users.filter((u) => (audience === "premium" ? premiumIds.includes(u.id) : audience === "free" ? !premiumIds.includes(u.id) : true));
+  if (confirm !== `SEND ${list.length}`) return { msg: `This will email ${list.length} users. Type "SEND ${list.length}" to confirm.` };
+  let sent = 0;
+  for (const u of list) {
+    try {
+      await sendEmail({ to: u.email, subject, html: emailLayout(subject, body.split(/\n{2,}/).map((p) => `<p style="font-size:14px;line-height:1.6">${p.replace(/</g, "&lt;").replace(/\n/g, "<br>")}</p>`).join("")) });
+      sent++;
+    } catch {}
+  }
+  return { msg: `Sent to ${sent}/${list.length}` };
+}
+
+export async function adminBulkExpire(ids: number[]) {
+  await requireAdmin();
+  if (ids.length) await db.update(t.jobs).set({ status: "expired", expiredAt: new Date() }).where(inArray(t.jobs.id, ids));
+}
