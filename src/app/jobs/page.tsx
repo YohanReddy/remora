@@ -4,7 +4,7 @@ import { JobsListing } from "@/components/jobs-listing";
 
 export const metadata: Metadata = {
   title: "Remote jobs",
-  description: "Search remote jobs pulled directly from thousands of company career pages. Filter by country, category, level, salary and technology.",
+  description: "Search remote jobs pulled directly from company career pages. Filter by country, category, level, salary and technology.",
   ...pageMeta("/jobs"),
 };
 

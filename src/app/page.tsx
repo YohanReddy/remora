@@ -108,7 +108,7 @@ export default async function Home() {
           </p>
           <h1 className="mt-5 text-[2.6rem] leading-[1.02] font-semibold tracking-[-0.035em] md:text-[3.6rem]">Remote jobs, <span className="hl">the hour</span> companies post&nbsp;them.</h1>
           <p className="mt-5 max-w-lg text-[17px] leading-relaxed text-muted-foreground">
-            Remora reads <span className="text-foreground">{nf(stats.companies)}</span> companies&apos; own career pages around the clock. No recruiters, no reposts, and no
+            Remora reads {boardTotal > 0 && <span className="text-foreground">{nf(boardTotal)} </span>}companies&apos; own career pages around the clock. No recruiters, no reposts, and no
             &ldquo;remote&rdquo; that turns out to mean &ldquo;US only.&rdquo;
           </p>
           <div className="@container mt-8">
