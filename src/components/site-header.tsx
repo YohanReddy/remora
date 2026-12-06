@@ -3,6 +3,7 @@ import { getViewer } from "@/lib/session";
 import { AccountMenu } from "./account-menu";
 import { MobileNav } from "./mobile-nav";
 import { NavLinks } from "./nav-links";
+import { ThemeToggle } from "./theme-toggle";
 import { Button } from "./ui/button";
 
 export const NAV = [
@@ -33,6 +34,7 @@ export async function SiteHeader() {
         <Wordmark />
         <NavLinks items={NAV} />
         <div className="ml-auto flex items-center gap-2">
+          <ThemeToggle />
           {user ? (
             <>
               {!ent.premium && (

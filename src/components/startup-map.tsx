@@ -1,9 +1,10 @@
 "use client";
 import "maplibre-gl/dist/maplibre-gl.css";
 import * as maplibregl from "maplibre-gl";
-import type { GeoJSONSource, Map as MLMap } from "maplibre-gl";
+import type { GeoJSONSource, LayerSpecification, Map as MLMap } from "maplibre-gl";
 import Link from "next/link";
 import { Loader2, LocateFixed, Search } from "lucide-react";
+import { useTheme } from "next-themes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CITIES, COUNTRIES } from "@/lib/geo";
 import { STAGES, STARTUP_INDUSTRIES, TEAM_SIZES } from "@/lib/taxonomy";
@@ -12,7 +13,44 @@ import { CompanyLogo } from "./company-logo";
 type Point = [number, number, number, 0 | 1, number];
 type Card = { id: number; slug: string; name: string; logo: string | null; oneLiner: string | null; city: string | null; country: string | null; teamSize: number | null; remoteJobs: number; industry: string | null; batch: string | null };
 
-const STYLE = "https://tiles.openfreemap.org/styles/positron";
+const styleUrl = (dark: boolean) => `https://tiles.openfreemap.org/styles/${dark ? "dark" : "positron"}`;
+
+/** Our marker layers, coloured for the basemap underneath. Green = hiring. */
+function startupLayers(dark: boolean): LayerSpecification[] {
+  const green = dark ? "#22c55e" : "#16a34a";
+  const halo = dark ? "rgba(15,18,24,0.85)" : "rgba(255,255,255,0.85)";
+  return [
+    {
+      id: "clusters",
+      type: "circle",
+      source: "startups",
+      filter: ["has", "point_count"],
+      paint: {
+        "circle-color": ["case", [">", ["get", "hiring"], 0], green, dark ? "#5b6170" : "#2b2d33"],
+        "circle-opacity": 0.88,
+        "circle-radius": ["step", ["get", "point_count"], 14, 25, 18, 100, 24, 500, 32],
+        "circle-stroke-width": 3,
+        "circle-stroke-color": halo,
+      },
+    },
+    {
+      id: "cluster-count",
+      type: "symbol",
+      source: "startups",
+      filter: ["has", "point_count"],
+      layout: { "text-field": ["get", "point_count_abbreviated"], "text-size": 12, "text-font": ["Noto Sans Bold"] },
+      paint: { "text-color": "#ffffff" },
+    },
+    {
+      id: "point",
+      type: "circle",
+      source: "startups",
+      filter: ["!", ["has", "point_count"]],
+      paint: { "circle-color": ["case", ["==", ["get", "hiring"], 1], green, dark ? "#9097a3" : "#6b6f78"], "circle-radius": 6, "circle-stroke-width": 2, "circle-stroke-color": dark ? "#0f1218" : "#fff" },
+    },
+  ];
+}
+const OUR_LAYERS = new Set(["clusters", "cluster-count", "point"]);
 maplibregl.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 
 const WORLD = { center: [-20, 28] as [number, number], zoom: 1.5 };
@@ -32,6 +70,9 @@ export function StartupMap({ start = WORLD }: { start?: MapStart }) {
   const [place, setPlace] = useState("");
   const [ready, setReady] = useState(false);
   const cache = useRef(new Map<number, Card>());
+  const { resolvedTheme } = useTheme();
+  const dark = resolvedTheme === "dark";
+  const shownDark = useRef<boolean | null>(null); // which basemap the map currently has
 
   const fetchCards = useCallback(async (ids: number[]) => {
     const missing = ids.filter((id) => !cache.current.has(id));
@@ -74,39 +115,14 @@ export function StartupMap({ start = WORLD }: { start?: MapStart }) {
   // Init map once
   useEffect(() => {
     if (!el.current || map.current) return;
-    const m = new maplibregl.Map({ container: el.current, style: STYLE, center: startAt.current.center, zoom: startAt.current.zoom, attributionControl: { compact: true } });
+    const isDark = document.documentElement.classList.contains("dark");
+    shownDark.current = isDark;
+    const m = new maplibregl.Map({ container: el.current, style: styleUrl(isDark), center: startAt.current.center, zoom: startAt.current.zoom, attributionControl: { compact: true } });
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
     map.current = m;
     m.on("load", () => {
       m.addSource("startups", { type: "geojson", data: { type: "FeatureCollection", features: [] }, cluster: true, clusterRadius: 44, clusterMaxZoom: 13, clusterProperties: { hiring: ["+", ["get", "hiring"]] } });
-      m.addLayer({
-        id: "clusters",
-        type: "circle",
-        source: "startups",
-        filter: ["has", "point_count"],
-        paint: {
-          "circle-color": ["case", [">", ["get", "hiring"], 0], "#16a34a", "#2b2d33"],
-          "circle-opacity": 0.88,
-          "circle-radius": ["step", ["get", "point_count"], 14, 25, 18, 100, 24, 500, 32],
-          "circle-stroke-width": 3,
-          "circle-stroke-color": "rgba(255,255,255,0.85)",
-        },
-      });
-      m.addLayer({
-        id: "cluster-count",
-        type: "symbol",
-        source: "startups",
-        filter: ["has", "point_count"],
-        layout: { "text-field": ["get", "point_count_abbreviated"], "text-size": 12, "text-font": ["Noto Sans Bold"] },
-        paint: { "text-color": "#ffffff" },
-      });
-      m.addLayer({
-        id: "point",
-        type: "circle",
-        source: "startups",
-        filter: ["!", ["has", "point_count"]],
-        paint: { "circle-color": ["case", ["==", ["get", "hiring"], 1], "#16a34a", "#6b6f78"], "circle-radius": 6, "circle-stroke-width": 2, "circle-stroke-color": "#fff" },
-      });
+      for (const l of startupLayers(isDark)) m.addLayer(l);
       m.on("click", "clusters", async (e) => {
         const f = m.queryRenderedFeatures(e.point, { layers: ["clusters"] })[0];
         const src = m.getSource("startups") as GeoJSONSource;
@@ -129,6 +145,21 @@ export function StartupMap({ start = WORLD }: { start?: MapStart }) {
       map.current = null;
     };
   }, [fetchCards]);
+
+  // Swap basemap and marker colours with the theme, keeping our source and its data.
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !ready || !resolvedTheme || shownDark.current === dark) return;
+    shownDark.current = dark;
+    m.setStyle(styleUrl(dark), {
+      transformStyle: (prev, next) => ({
+        ...next,
+        sources: { ...next.sources, ...(prev?.sources.startups ? { startups: prev.sources.startups } : {}) },
+        layers: [...next.layers.filter((l) => !OUR_LAYERS.has(l.id)), ...startupLayers(dark)],
+      }),
+    });
+    m.once("style.load", () => (m.getSource("startups") as GeoJSONSource | undefined)?.setData(geojson));
+  }, [dark, resolvedTheme, ready, geojson]);
 
   // Push data into the map
   useEffect(() => {
