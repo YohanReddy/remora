@@ -67,9 +67,9 @@ export async function JobsListing({ searchParams, fixed = {}, basePath, heading,
           <ActiveFilters chips={chips} />
           {stripped.length > 0 && (
             <Inset className="flex items-center gap-2 rounded-xl px-4 py-3 text-sm">
-              <Lock className="size-4 shrink-0 text-muted-foreground" />
+              <Lock className="size-4 shrink-0 text-tint-ink" />
               Salary, technology and department filters are part of Premium.
-              <Link href="/pricing" className="ml-auto shrink-0 font-medium underline decoration-border underline-offset-4 hover:decoration-foreground">
+              <Link href="/pricing" className="ml-auto shrink-0 font-medium underline decoration-border underline-offset-4 hover:decoration-tint">
                 Unlock
               </Link>
             </Inset>

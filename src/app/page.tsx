@@ -3,6 +3,7 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { and, desc, eq, gt, isNotNull, sql } from "drizzle-orm";
 import { db, t } from "@/db";
 import { CompanyLogo } from "@/components/company-logo";
+import { HeroBackdrop } from "@/components/hero-backdrop";
 import { HeroSearch } from "@/components/hero-search";
 import { logoFor } from "@/lib/companies";
 import { formatSalary, nf, remoteLabel, timeAgo } from "@/lib/format";
@@ -59,7 +60,8 @@ export default async function Home() {
   return (
     <div className="mx-auto max-w-6xl px-4">
       {/* Hero: the pitch on the left, the proof (what just came in) on the right. */}
-      <section className="grid gap-10 pt-12 pb-16 md:pt-20 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
+      <section className="relative isolate grid gap-10 pt-12 pb-16 md:pt-20 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
+        <HeroBackdrop />
         <div className="flex min-w-0 flex-col justify-center">
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-muted-foreground">
             <span className="live-dot" aria-hidden />
@@ -77,7 +79,7 @@ export default async function Home() {
               </>
             )}
           </p>
-          <h1 className="mt-5 text-[2.6rem] leading-[1.02] font-semibold tracking-[-0.035em] md:text-[3.6rem]">Remote jobs, the hour companies post&nbsp;them.</h1>
+          <h1 className="mt-5 text-[2.6rem] leading-[1.02] font-semibold tracking-[-0.035em] md:text-[3.6rem]">Remote jobs, <span className="hl">the hour</span> companies post&nbsp;them.</h1>
           <p className="mt-5 max-w-lg text-[17px] leading-relaxed text-muted-foreground">
             Remora reads <span className="text-foreground">{nf(stats.companies)}</span> companies&apos; own career pages around the clock. No recruiters, no reposts, and no
             &ldquo;remote&rdquo; that turns out to mean &ldquo;US only.&rdquo;
@@ -88,7 +90,7 @@ export default async function Home() {
           <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-muted-foreground">
             <span>Popular:</span>
             {POPULAR.map((s) => (
-              <Link key={s.href} href={s.href} className="text-foreground/80 underline decoration-border underline-offset-4 transition-colors hover:text-foreground hover:decoration-foreground">
+              <Link key={s.href} href={s.href} className="text-foreground/80 underline decoration-border underline-offset-4 transition-colors hover:text-foreground hover:decoration-tint">
                 {s.label}
               </Link>
             ))}
@@ -99,7 +101,7 @@ export default async function Home() {
           <div className="flex items-center justify-between px-3.5 pt-2.5 pb-3">
             <h2 className="text-sm font-semibold">Newest on company boards</h2>
             <span className="font-mono text-xs text-muted-foreground">
-              <span className="text-foreground">+{nf(stats.today)}</span> today
+              <span className="tint-ink">+{nf(stats.today)}</span> today
             </span>
           </div>
           <ol className="overflow-hidden rounded-[10px] surface">
@@ -140,7 +142,7 @@ export default async function Home() {
             {categories.map((f) => (
               <li key={f.category}>
                 <Link href={`/jobs/remote-${f.category}`} className="group relative flex items-center justify-between gap-4 rounded-md px-2 py-2 text-sm transition-colors hover:bg-subtle">
-                  <span className="absolute inset-y-1 left-0 rounded-[5px] bg-foreground/[0.045] transition-colors group-hover:bg-foreground/[0.07]" style={{ width: `${Math.max(6, (f.n / maxCat) * 100)}%` }} aria-hidden />
+                  <span className="absolute inset-y-1 left-0 bar rounded-[5px] transition-colors" style={{ width: `${Math.max(6, (f.n / maxCat) * 100)}%` }} aria-hidden />
                   <span className="relative font-medium">{CATEGORY_BY_SLUG.get(f.category!)?.name}</span>
                   <span className="tabular relative font-mono text-xs text-muted-foreground group-hover:text-foreground">{nf(f.n)}</span>
                 </Link>
@@ -155,7 +157,7 @@ export default async function Home() {
             {leaders.map((c, i) => (
               <li key={c.id}>
                 <Link href={`/startups/company/${c.slug}`} className="group -mx-2 flex items-center gap-3 rounded-md px-2 py-2 transition-colors hover:bg-subtle">
-                  <span className="tabular w-4 shrink-0 text-right font-mono text-xs text-muted-foreground">{i + 1}</span>
+                  <span className="tabular tint-ink w-4 shrink-0 text-right font-mono text-xs opacity-70">{i + 1}</span>
                   <CompanyLogo name={c.name} src={logoFor(c)} size={28} />
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-medium">{c.name}</div>

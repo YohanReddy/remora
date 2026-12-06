@@ -32,7 +32,7 @@ export default async function HubPage({ params, searchParams }: PageProps<"/jobs
         <h2 className="text-sm font-semibold">Related searches</h2>
         <p className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
           {related.map((h) => (
-            <Link key={h.slug} href={`/jobs/${h.slug}`} className="text-muted-foreground underline decoration-border underline-offset-4 transition-colors hover:text-foreground hover:decoration-foreground">
+            <Link key={h.slug} href={`/jobs/${h.slug}`} className="text-muted-foreground underline decoration-border underline-offset-4 transition-colors hover:text-foreground hover:decoration-tint">
               {h.title}
             </Link>
           ))}

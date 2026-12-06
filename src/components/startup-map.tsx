@@ -161,7 +161,7 @@ export function StartupMap() {
         <div className="space-y-2 border-b p-3">
           <form onSubmit={(e) => { e.preventDefault(); flyTo(place); }} className="relative">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <input value={place} onChange={(e) => setPlace(e.target.value)} placeholder="Go to a city or country…" className="h-9 w-full rounded-lg bg-card pr-9 pl-8 text-sm shadow-[0_0_0_1px_var(--border)] outline-none transition-shadow focus:shadow-[0_0_0_1px_var(--ring),0_0_0_4px_oklch(0.2_0.006_260/0.06)]" aria-label="Search location" list="places" />
+            <input value={place} onChange={(e) => setPlace(e.target.value)} placeholder="Go to a city or country…" className="h-9 w-full rounded-lg bg-card pr-9 pl-8 text-sm shadow-[0_0_0_1px_var(--border)] outline-none transition-shadow focus:shadow-[0_0_0_1px_var(--ring),0_0_0_4px_var(--tint-halo)]" aria-label="Search location" list="places" />
             <datalist id="places">
               {COUNTRIES.map((c) => <option key={c.code} value={c.name} />)}
               {Object.keys(CITIES).filter((k) => !k.includes(",")).map((k) => <option key={k} value={k.replace(/\b\w/g, (m) => m.toUpperCase())} />)}

@@ -146,7 +146,7 @@ export default async function JobPage({ params }: PageProps<"/job/[slug]">) {
           <CompanyLogo name={job.company.name} src={logoFor(job.company)} size={48} />
           <h1 className="mt-5 text-[1.9rem] leading-tight font-semibold tracking-[-0.03em] md:text-[2.25rem]">{job.title}</h1>
           <p className="mt-2 text-[15px] text-muted-foreground">
-            <Link href={`/startups/company/${job.company.slug}`} className="font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground">
+            <Link href={`/startups/company/${job.company.slug}`} className="font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-tint">
               {job.company.name}
             </Link>
             {" · "}

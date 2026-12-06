@@ -28,7 +28,7 @@ export function AccountMenu({ name, email, image, premium, admin }: { name: stri
         <DropdownMenuLabel className="font-normal">
           <div className="truncate text-sm font-medium">{name}</div>
           <div className="truncate text-xs text-muted-foreground">{email}</div>
-          {premium && <div className="mt-1 inline-block rounded bg-brand/10 px-1.5 py-0.5 text-[11px] font-medium text-brand">Premium</div>}
+          {premium && <div className="mt-1 inline-block rounded bg-tint/12 px-1.5 py-0.5 text-[11px] font-medium text-tint-ink">Premium</div>}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         {items.map((i) => (

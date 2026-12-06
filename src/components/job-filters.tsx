@@ -49,13 +49,13 @@ function Select({ label, value, onChange, options, locked }: { label: string; va
   return (
     <label className="block space-y-1.5">
       <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
-        {label} {locked && <Lock className="size-3" />}
+        {label} {locked && <Lock className="size-3 text-tint-ink" />}
       </span>
       <select
         disabled={locked}
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value || undefined)}
-        className="h-9 w-full rounded-lg bg-card px-2.5 text-sm shadow-[0_0_0_1px_var(--border)] outline-none transition-shadow focus-visible:shadow-[0_0_0_1px_var(--ring),0_0_0_4px_oklch(0.2_0.006_260/0.06)] disabled:cursor-not-allowed disabled:opacity-50"
+        className="h-9 w-full rounded-lg bg-card px-2.5 text-sm shadow-[0_0_0_1px_var(--border)] outline-none transition-shadow focus-visible:shadow-[0_0_0_1px_var(--ring),0_0_0_4px_var(--tint-halo)] disabled:cursor-not-allowed disabled:opacity-50"
       >
         <option value="">Any</option>
         {options.map((o) => (
@@ -131,7 +131,7 @@ function FilterFields({ query, advanced }: { query: JobQuery; advanced: boolean 
             .map(([value, label]) => ({ value, label }))}
         />
         <label className="block space-y-1.5">
-          <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">Department {!advanced && <Lock className="size-3" />}</span>
+          <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">Department {!advanced && <Lock className="size-3 text-tint-ink" />}</span>
           <Input
             disabled={!advanced}
             defaultValue={query.department}

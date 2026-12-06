@@ -14,7 +14,10 @@ export function NavLinks({ items }: { items: { href: string; label: string }[] }
             key={n.href}
             href={n.href}
             aria-current={active ? "page" : undefined}
-            className={cn("rounded-md px-2.5 py-1.5 text-sm transition-colors", active ? "bg-accent text-foreground" : "text-muted-foreground hover:text-foreground")}
+            className={cn(
+              "relative rounded-md px-2.5 py-1.5 text-sm transition-colors",
+              active ? "text-foreground after:absolute after:inset-x-2.5 after:-bottom-[13px] after:h-0.5 after:rounded-full after:bg-tint" : "text-muted-foreground hover:bg-accent hover:text-foreground",
+            )}
           >
             {n.label}
           </Link>

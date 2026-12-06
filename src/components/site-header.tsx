@@ -17,7 +17,7 @@ export function Wordmark() {
   return (
     <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
       <svg viewBox="0 0 24 24" className="size-6" aria-hidden>
-        <rect width="24" height="24" rx="6" className="fill-foreground" />
+        <rect width="24" height="24" rx="6" className="mark-fill" />
         <path d="M6 15.5c2.5-4.5 6.5-7 12-7.5-2 1.6-3.2 3.4-3.6 5.5 1.3.2 2.5.7 3.6 1.5-4.4.9-8.4 1.1-12 .5Z" className="fill-background" />
       </svg>
       Remora

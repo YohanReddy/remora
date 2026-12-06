@@ -13,6 +13,8 @@
   --color-brand-foreground: var(--brand-foreground);
   --color-subtle: var(--subtle);
   --color-live: var(--live);
+  --color-tint: var(--tint);
+  --color-tint-ink: var(--tint-ink);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -53,8 +55,9 @@
 }
 
 :root {
-  /* Quiet paper and ink. Green is reserved for "live" and "new" — nothing else. */
-  --background: oklch(0.994 0.0015 100);
+  /* "Reef": warm paper, near-black ink, one coral accent. Green is reserved for
+     "live" and "new" — nothing else. */
+  --background: oklch(0.993 0.005 70);
   --foreground: oklch(0.2 0.006 260);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.2 0.006 260);
@@ -62,16 +65,16 @@
   --popover-foreground: oklch(0.2 0.006 260);
   --primary: oklch(0.2 0.006 260);
   --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.967 0.003 260);
+  --secondary: oklch(0.965 0.011 60);
   --secondary-foreground: oklch(0.2 0.006 260);
-  --muted: oklch(0.967 0.003 260);
-  --muted-foreground: oklch(0.5 0.008 260);
-  --accent: oklch(0.967 0.003 260);
+  --muted: oklch(0.965 0.011 60);
+  --muted-foreground: oklch(0.5 0.02 50);
+  --accent: oklch(0.965 0.011 60);
   --accent-foreground: oklch(0.2 0.006 260);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0.004 260);
-  --input: oklch(0.9 0.005 260);
-  --ring: oklch(0.2 0.006 260 / 0.35);
+  --border: oklch(0.915 0.013 60);
+  --input: oklch(0.9 0.014 60);
+  --ring: oklch(0.64 0.17 38 / 0.5);
   --chart-1: oklch(0.6 0.15 152);
   --chart-2: oklch(0.2 0.006 260);
   --chart-3: oklch(0.5 0.008 260);
@@ -81,15 +84,23 @@
   --brand: oklch(0.55 0.15 152);
   --brand-foreground: oklch(0.99 0 0);
   --live: oklch(0.68 0.19 150);
-  --subtle: oklch(0.978 0.002 260);
-  --sidebar: oklch(0.978 0.002 260);
+  --subtle: oklch(0.975 0.01 60);
+  --sidebar: oklch(0.975 0.01 60);
   --sidebar-foreground: oklch(0.2 0.006 260);
   --sidebar-primary: oklch(0.2 0.006 260);
   --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.967 0.003 260);
+  --sidebar-accent: oklch(0.965 0.011 60);
   --sidebar-accent-foreground: oklch(0.2 0.006 260);
-  --sidebar-border: oklch(0.922 0.004 260);
-  --sidebar-ring: oklch(0.2 0.006 260 / 0.35);
+  --sidebar-border: oklch(0.915 0.013 60);
+  --sidebar-ring: oklch(0.64 0.17 38 / 0.5);
+  /* Coral accent. --tint is for fills and marks, --tint-ink is text-safe. */
+  --tint: oklch(0.68 0.17 38);
+  --tint-ink: oklch(0.56 0.17 35);
+  --tint-wash: oklch(0.75 0.15 45 / 0.22);
+  --mark: oklch(0.64 0.18 36);
+  --bar: oklch(0.68 0.17 38 / 0.13);
+  --bar-hover: oklch(0.68 0.17 38 / 0.22);
+  --tint-halo: oklch(0.68 0.17 38 / 0.14);  /* soft focus glow around inputs */
 }
 
 .dark {
@@ -153,7 +164,7 @@
     text-wrap: pretty;
   }
   ::selection {
-    background: oklch(0.68 0.19 150 / 0.22);
+    background: oklch(0.68 0.17 38 / 0.2);
   }
 }
 
@@ -211,4 +222,44 @@
   .prose-job ol { @apply list-decimal; }
   .prose-job li { @apply my-1; }
   .prose-job a { @apply underline underline-offset-2; }
+}
+
+@layer components {
+  .tint-ink { color: var(--tint-ink); }
+  .mark-fill { fill: var(--mark); }
+  .bar { background: var(--bar); }
+  .group:hover .bar { background: var(--bar-hover); }
+
+  /* Highlighter stroke behind a headline phrase. */
+  .hl {
+    background: linear-gradient(to top, var(--tint-wash) 0.32em, transparent 0.32em);
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    padding-inline: 0.04em;
+  }
+
+  /* Landing hero backdrop: a sea chart on toned paper. Coral pools with grain
+     inside them, depth contours on top, all fading out toward the content. */
+  .hero-backdrop {
+    color: var(--tint);
+    mask-image: linear-gradient(to bottom, black 55%, transparent);
+  }
+  .hero-wash {
+    background:
+      radial-gradient(42% 60% at 100% 0%, color-mix(in oklch, var(--tint) 36%, transparent), transparent 75%),
+      radial-gradient(45% 75% at 12% 8%, color-mix(in oklch, var(--tint) 30%, transparent), transparent 72%),
+      radial-gradient(30% 40% at 55% 100%, color-mix(in oklch, var(--tint) 18%, transparent), transparent 70%);
+  }
+  .hero-wash::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.4 -.45'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 180px;
+    opacity: 0.22;
+    mix-blend-mode: multiply;
+    mask-image:
+      radial-gradient(50% 70% at 100% 0%, black, transparent 78%),
+      radial-gradient(55% 85% at 12% 8%, black, transparent 75%);
+  }
+  .hero-contours { opacity: 0.1; }
 }

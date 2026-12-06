@@ -12,7 +12,7 @@ export function ApiKeys({ keys }: { keys: { id: number; name: string; prefix: st
   return (
     <div className="mt-4 space-y-3">
       {fresh && (
-        <div className="rounded-lg border border-brand/30 bg-brand/5 p-3 text-sm">
+        <div className="rounded-lg border border-tint/30 bg-tint/5 p-3 text-sm">
           Copy this key now — it won&apos;t be shown again:
           <code className="mt-1 block break-all rounded bg-background px-2 py-1 font-mono text-xs">{fresh}</code>
         </div>

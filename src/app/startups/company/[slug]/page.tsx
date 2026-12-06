@@ -145,7 +145,7 @@ export default async function CompanyPage({ params }: PageProps<"/startups/compa
           <Card className="p-4">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="font-semibold">Founders & team</h2>
-              {c.gated.founders && <Lock className="size-4 text-muted-foreground" />}
+              {c.gated.founders && <Lock className="size-4 text-tint-ink" />}
             </div>
             {c.gated.founders ? (
               <div className="space-y-3">
@@ -193,7 +193,7 @@ export default async function CompanyPage({ params }: PageProps<"/startups/compa
           <Card className="p-4">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="font-semibold">Links</h2>
-              {c.gated.profile && <Lock className="size-4 text-muted-foreground" />}
+              {c.gated.profile && <Lock className="size-4 text-tint-ink" />}
             </div>
             {c.gated.profile ? (
               <p className="text-sm text-muted-foreground">Careers page, LinkedIn and social links are included with Premium. <Link href="/pricing" className="text-foreground underline underline-offset-4">Unlock</Link></p>

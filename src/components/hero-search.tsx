@@ -34,7 +34,7 @@ export function HeroSearch() {
         if (country) sp.set("country", country);
         router.push(`/jobs?${sp.toString()}`);
       }}
-      className="flex flex-col gap-1 rounded-xl bg-card p-1 shadow-[0_0_0_1px_var(--border),0_1px_2px_rgb(0_0_0/0.04),0_6px_16px_-8px_rgb(0_0_0/0.08)] transition-shadow duration-200 focus-within:shadow-[0_0_0_1px_oklch(0.2_0.006_260/0.5),0_0_0_4px_oklch(0.2_0.006_260/0.06),0_6px_16px_-8px_rgb(0_0_0/0.08)] @xl:flex-row @xl:items-center"
+      className="flex flex-col gap-1 rounded-xl bg-card p-1 shadow-[0_0_0_1px_var(--border),0_1px_2px_rgb(0_0_0/0.04),0_6px_16px_-8px_rgb(0_0_0/0.08)] transition-shadow duration-200 focus-within:shadow-[0_0_0_1px_var(--ring),0_0_0_4px_var(--tint-halo),0_6px_16px_-8px_rgb(0_0_0/0.08)] @xl:flex-row @xl:items-center"
     >
       <div className="relative flex flex-1 items-center">
         <Search className="pointer-events-none absolute left-3 size-4 text-muted-foreground" />

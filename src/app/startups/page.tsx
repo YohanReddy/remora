@@ -35,7 +35,7 @@ export default async function StartupsPage({ searchParams }: PageProps<"/startup
           <h2 className="text-sm font-semibold">By industry</h2>
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
             {STARTUP_INDUSTRIES.map((i) => (
-              <Link key={i.slug} href={`/startups/industry/${i.slug}`} className="text-muted-foreground underline decoration-border underline-offset-4 transition-colors hover:text-foreground hover:decoration-foreground">
+              <Link key={i.slug} href={`/startups/industry/${i.slug}`} className="text-muted-foreground underline decoration-border underline-offset-4 transition-colors hover:text-foreground hover:decoration-tint">
                 {i.name}
               </Link>
             ))}

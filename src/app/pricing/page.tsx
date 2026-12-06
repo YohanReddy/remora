@@ -83,12 +83,12 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
 
       <div className="grid overflow-hidden rounded-2xl surface md:grid-cols-3 md:divide-x max-md:divide-y">
         {paid.map((p) => (
-          <div key={p.id} className={`flex flex-col p-6 ${p.highlight ? "bg-subtle" : ""}`}>
+          <div key={p.id} className={`flex flex-col p-6 ${p.highlight ? "bg-subtle shadow-[inset_0_2px_0_var(--tint)]" : ""}`}>
             <div className="flex items-center justify-between text-sm">
               <span className="font-semibold">{p.name}</span>
               {p.highlight && (
-                <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-brand">
-                  <span className="size-1.5 rounded-full bg-live" aria-hidden />
+                <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-tint-ink">
+                  <span className="size-1.5 rounded-full bg-tint" aria-hidden />
                   Most picked
                 </span>
               )}
