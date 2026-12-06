@@ -12,6 +12,7 @@
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
   --color-subtle: var(--subtle);
+  --color-live: var(--live);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -52,41 +53,43 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  /* Quiet paper and ink. Green is reserved for "live" and "new" — nothing else. */
+  --background: oklch(0.994 0.0015 100);
+  --foreground: oklch(0.2 0.006 260);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: oklch(0.2 0.006 260);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.2 0.006 260);
+  --primary: oklch(0.2 0.006 260);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.967 0.003 260);
+  --secondary-foreground: oklch(0.2 0.006 260);
+  --muted: oklch(0.967 0.003 260);
+  --muted-foreground: oklch(0.5 0.008 260);
+  --accent: oklch(0.967 0.003 260);
+  --accent-foreground: oklch(0.2 0.006 260);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --brand: oklch(0.55 0.15 165);
-  --brand-foreground: oklch(0.985 0 0);
-  --subtle: oklch(0.985 0 0);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --border: oklch(0.922 0.004 260);
+  --input: oklch(0.9 0.005 260);
+  --ring: oklch(0.2 0.006 260 / 0.35);
+  --chart-1: oklch(0.6 0.15 152);
+  --chart-2: oklch(0.2 0.006 260);
+  --chart-3: oklch(0.5 0.008 260);
+  --chart-4: oklch(0.75 0.006 260);
+  --chart-5: oklch(0.9 0.005 260);
+  --radius: 0.5rem;
+  --brand: oklch(0.55 0.15 152);
+  --brand-foreground: oklch(0.99 0 0);
+  --live: oklch(0.68 0.19 150);
+  --subtle: oklch(0.978 0.002 260);
+  --sidebar: oklch(0.978 0.002 260);
+  --sidebar-foreground: oklch(0.2 0.006 260);
+  --sidebar-primary: oklch(0.2 0.006 260);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(0.967 0.003 260);
+  --sidebar-accent-foreground: oklch(0.2 0.006 260);
+  --sidebar-border: oklch(0.922 0.004 260);
+  --sidebar-ring: oklch(0.2 0.006 260 / 0.35);
 }
 
 .dark {
@@ -140,6 +143,44 @@
   }
   .tabular {
     font-variant-numeric: tabular-nums;
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  ::selection {
+    background: oklch(0.68 0.19 150 / 0.22);
+  }
+}
+
+@layer components {
+  /* The "live" dot: a solid dot with a soft ring that breathes. */
+  .live-dot {
+    position: relative;
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--live);
+  }
+  .live-dot::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border-radius: inherit;
+    border: 1.5px solid var(--live);
+    opacity: 0;
+    animation: live-ring 2.4s cubic-bezier(0.2, 0, 0, 1) infinite;
+  }
+  @keyframes live-ring {
+    0% { transform: scale(0.6); opacity: 0.7; }
+    100% { transform: scale(1.9); opacity: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .live-dot::after { animation: none; }
   }
 }
 
