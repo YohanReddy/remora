@@ -23,7 +23,7 @@ export function StartupFilters({ query, fixed = [] }: { query: CompanyQuery; fix
     next.delete("page");
     start(() => router.push(`${pathname}?${next.toString()}`, { scroll: false }));
   };
-  const sel = "h-9 rounded-lg border bg-background px-2.5 text-sm outline-none";
+  const sel = "h-9 rounded-lg bg-card px-2.5 text-sm shadow-[0_0_0_1px_var(--border)] outline-none";
   return (
     <div className={cn("flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center", pending && "opacity-70")}>
       <form
@@ -34,7 +34,7 @@ export function StartupFilters({ query, fixed = [] }: { query: CompanyQuery; fix
         }}
       >
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search startups by name or what they do…" className="h-9 pl-9" aria-label="Search startups" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search startups by name or what they do…" className="h-9 bg-card pl-9" aria-label="Search startups" />
       </form>
       {!fixed.includes("industry") && (
         <select aria-label="Industry" className={sel} value={query.industry ?? ""} onChange={(e) => set({ industry: e.target.value })}>
@@ -64,7 +64,7 @@ export function StartupFilters({ query, fixed = [] }: { query: CompanyQuery; fix
           <option key={s} value={s}>{s}</option>
         ))}
       </select>
-      <label className="flex h-9 items-center gap-2 rounded-lg border px-3 text-sm">
+      <label className="flex h-9 items-center gap-2 rounded-lg bg-card px-3 text-sm shadow-[0_0_0_1px_var(--border)]">
         <input type="checkbox" className="accent-foreground" checked={!!query.hiring} onChange={(e) => set({ hiring: e.target.checked ? "1" : undefined })} />
         Hiring remotely
       </label>

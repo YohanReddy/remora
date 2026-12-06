@@ -40,7 +40,7 @@ export function SearchBar({ defaultValue, placeholder = "Search title, skill or 
       className="relative flex-1"
     >
       <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-      <Input value={v} onChange={(e) => setV(e.target.value)} placeholder={placeholder} className={cn("h-10 pl-9", pending && "opacity-70")} aria-label="Search jobs" />
+      <Input value={v} onChange={(e) => setV(e.target.value)} placeholder={placeholder} className={cn("h-10 rounded-lg bg-card pl-9 text-[15px] md:text-[15px]", pending && "opacity-70")} aria-label="Search jobs" />
     </form>
   );
 }
@@ -55,7 +55,7 @@ function Select({ label, value, onChange, options, locked }: { label: string; va
         disabled={locked}
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value || undefined)}
-        className="h-9 w-full rounded-lg border bg-background px-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
+        className="h-9 w-full rounded-lg bg-card px-2.5 text-sm shadow-[0_0_0_1px_var(--border)] outline-none transition-shadow focus-visible:shadow-[0_0_0_1px_var(--ring),0_0_0_4px_oklch(0.2_0.006_260/0.06)] disabled:cursor-not-allowed disabled:opacity-50"
       >
         <option value="">Any</option>
         {options.map((o) => (
@@ -75,13 +75,13 @@ function FilterFields({ query, advanced }: { query: JobQuery; advanced: boolean 
     <div className="space-y-4">
       <div className="space-y-1.5">
         <span className="text-xs font-medium text-muted-foreground">Work type</span>
-        <div className="grid grid-cols-3 gap-1 rounded-lg border p-0.5 text-xs">
+        <div className="grid grid-cols-3 gap-0.5 rounded-lg bg-muted p-0.5 text-[13px]">
           {[
             ["", "Remote"],
             ["hybrid", "Hybrid"],
             ["any", "Both"],
           ].map(([v, l]) => (
-            <button key={v} onClick={() => set({ remote: v || undefined })} className={cn("rounded-md py-1.5", (query.remote ?? "") === v ? "bg-foreground text-background" : "hover:bg-accent")}>
+            <button key={v} onClick={() => set({ remote: v || undefined })} className={cn("rounded-md py-1.5 transition-[background-color,color,box-shadow] duration-150", (query.remote ?? "") === v ? "bg-card font-medium text-foreground shadow-[0_0_0_1px_var(--border),0_1px_2px_rgb(0_0_0/0.06)]" : "text-muted-foreground hover:text-foreground")}>
               {l}
             </button>
           ))}
@@ -105,11 +105,11 @@ function FilterFields({ query, advanced }: { query: JobQuery; advanced: boolean 
           { value: "30d", label: "Last 30 days" },
         ]}
       />
-      <div className="space-y-4 rounded-xl border border-dashed p-3">
-        <div className="flex items-center justify-between text-xs font-medium">
+      <div className="space-y-4 border-t pt-5">
+        <div className="flex items-center justify-between text-xs font-semibold">
           Advanced
           {!advanced && (
-            <Link href="/pricing" className="text-brand hover:underline">
+            <Link href="/pricing" className="font-medium text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground">
               Unlock
             </Link>
           )}
@@ -149,8 +149,8 @@ function FilterFields({ query, advanced }: { query: JobQuery; advanced: boolean 
 
 export function JobFilters({ query, advanced }: { query: JobQuery; advanced: boolean }) {
   return (
-    <aside className="hidden w-60 shrink-0 lg:block">
-      <div className="sticky top-20">
+    <aside className="hidden w-56 shrink-0 lg:block">
+      <div className="sticky top-24">
         <FilterFields query={query} advanced={advanced} />
       </div>
     </aside>
@@ -184,7 +184,7 @@ export function SortSelect({ value, hasQuery, advanced }: { value?: string; hasQ
       aria-label="Sort"
       value={value ?? (hasQuery ? "relevance" : "newest")}
       onChange={(e) => set({ sort: e.target.value })}
-      className="h-8 rounded-lg border bg-background px-2 text-sm"
+      className="h-8 rounded-lg bg-card px-2 text-sm shadow-[0_0_0_1px_var(--border)] outline-none"
     >
       {hasQuery && <option value="relevance">Most relevant</option>}
       <option value="newest">Newest</option>
@@ -201,7 +201,7 @@ export function ActiveFilters({ chips }: { chips: { key: string; label: string }
   return (
     <div className="flex flex-wrap gap-1.5">
       {chips.map((c) => (
-        <button key={c.key} onClick={() => set({ [c.key]: undefined })} className="inline-flex items-center gap-1 rounded-full border bg-background px-2.5 py-1 text-xs hover:bg-accent">
+        <button key={c.key} onClick={() => set({ [c.key]: undefined })} className="inline-flex h-7 items-center gap-1 rounded-full bg-card pr-2 pl-3 text-xs shadow-[0_0_0_1px_var(--border)] transition-[background-color,scale] duration-150 hover:bg-subtle active:scale-[0.96]" aria-label={`Remove filter ${c.label}`}>
           {c.label} <X className="size-3" />
         </button>
       ))}

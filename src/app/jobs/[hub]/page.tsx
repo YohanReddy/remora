@@ -28,15 +28,15 @@ export default async function HubPage({ params, searchParams }: PageProps<"/jobs
     <>
       <JsonLd data={breadcrumbLd([{ name: "Jobs", url: absUrl("/jobs") }, { name: hub.title, url: absUrl(`/jobs/${hub.slug}`) }])} />
       <JobsListing searchParams={await searchParams} fixed={hub.query} basePath={`/jobs/${hub.slug}`} heading={hub.h1[0].toUpperCase() + hub.h1.slice(1)} intro={hub.blurb} />
-      <div className="mx-auto max-w-6xl px-4">
-        <h2 className="mb-3 text-sm font-medium text-muted-foreground">Related searches</h2>
-        <div className="flex flex-wrap gap-1.5">
+      <div className="mx-auto max-w-6xl border-t px-4 pt-8">
+        <h2 className="text-sm font-semibold">Related searches</h2>
+        <p className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
           {related.map((h) => (
-            <Link key={h.slug} href={`/jobs/${h.slug}`} className="rounded-full border px-3 py-1 text-xs text-muted-foreground hover:text-foreground">
+            <Link key={h.slug} href={`/jobs/${h.slug}`} className="text-muted-foreground underline decoration-border underline-offset-4 transition-colors hover:text-foreground hover:decoration-foreground">
               {h.title}
             </Link>
           ))}
-        </div>
+        </p>
       </div>
     </>
   );

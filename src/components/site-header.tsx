@@ -2,12 +2,13 @@ import Link from "next/link";
 import { getViewer } from "@/lib/session";
 import { AccountMenu } from "./account-menu";
 import { MobileNav } from "./mobile-nav";
+import { NavLinks } from "./nav-links";
 import { Button } from "./ui/button";
 
 export const NAV = [
   { href: "/jobs", label: "Jobs" },
   { href: "/startups", label: "Startups" },
-  { href: "/map", label: "Startup Map" },
+  { href: "/map", label: "Map" },
   { href: "/resume-checker", label: "Resume Checker" },
   { href: "/pricing", label: "Pricing" },
 ];
@@ -27,16 +28,10 @@ export function Wordmark() {
 export async function SiteHeader() {
   const { user, ent } = await getViewer();
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
+    <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4">
         <Wordmark />
-        <nav className="hidden items-center gap-1 md:flex">
-          {NAV.map((n) => (
-            <Link key={n.href} href={n.href} className="rounded-md px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
-              {n.label}
-            </Link>
-          ))}
-        </nav>
+        <NavLinks items={NAV} />
         <div className="ml-auto flex items-center gap-2">
           {user ? (
             <>

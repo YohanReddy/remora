@@ -260,3 +260,14 @@ export function parseJobParam(param: string) {
   const m = param.match(/-([0-9a-f]{12})$/) ?? param.match(/^([0-9a-f]{12})$/);
   return m?.[1] ?? null;
 }
+
+/** The most recent finished job-board sweep, for "last sweep 40m ago" lines. */
+export async function lastSweep() {
+  const [run] = await db
+    .select({ finishedAt: t.ingestionRuns.finishedAt, inserted: t.ingestionRuns.inserted, expired: t.ingestionRuns.expired })
+    .from(t.ingestionRuns)
+    .where(and(eq(t.ingestionRuns.kind, "jobs"), isNotNull(t.ingestionRuns.finishedAt)))
+    .orderBy(desc(t.ingestionRuns.startedAt))
+    .limit(1);
+  return run ?? null;
+}

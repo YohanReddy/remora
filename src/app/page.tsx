@@ -6,7 +6,7 @@ import { CompanyLogo } from "@/components/company-logo";
 import { HeroSearch } from "@/components/hero-search";
 import { logoFor } from "@/lib/companies";
 import { formatSalary, nf, remoteLabel, timeAgo } from "@/lib/format";
-import { jobFacets, jobPath, searchJobs, siteStats } from "@/lib/jobs";
+import { jobFacets, jobPath, lastSweep, searchJobs, siteStats } from "@/lib/jobs";
 import { CATEGORY_BY_SLUG } from "@/lib/taxonomy";
 
 export const dynamic = "force-dynamic";
@@ -33,7 +33,7 @@ const FAQ = [
 ];
 
 export default async function Home() {
-  const [stats, feed, facets, leaders, [lastRun], boards] = await Promise.all([
+  const [stats, feed, facets, leaders, lastRun, boards] = await Promise.all([
     siteStats(),
     searchJobs({}, 1, 7),
     jobFacets(),
@@ -43,12 +43,7 @@ export default async function Home() {
       .where(and(gt(t.companies.remoteJobs, 0), isNotNull(t.companies.oneLiner), eq(t.companies.status, "active")))
       .orderBy(desc(t.companies.remoteJobs))
       .limit(8),
-    db
-      .select({ finishedAt: t.ingestionRuns.finishedAt, sourcesTotal: t.ingestionRuns.sourcesTotal, inserted: t.ingestionRuns.inserted, expired: t.ingestionRuns.expired })
-      .from(t.ingestionRuns)
-      .where(and(eq(t.ingestionRuns.kind, "jobs"), isNotNull(t.ingestionRuns.finishedAt)))
-      .orderBy(desc(t.ingestionRuns.startedAt))
-      .limit(1),
+    lastSweep(),
     db
       .select({ type: t.sources.type, n: sql<number>`count(*)::int` })
       .from(t.sources)
@@ -107,7 +102,7 @@ export default async function Home() {
               <span className="text-foreground">+{nf(stats.today)}</span> today
             </span>
           </div>
-          <ol className="overflow-hidden rounded-[10px] bg-card shadow-[0_0_0_1px_var(--border),0_1px_2px_rgb(0_0_0/0.04)]">
+          <ol className="overflow-hidden rounded-[10px] surface">
             {feed.jobs.map((j) => {
               const salary = formatSalary(j);
               return (

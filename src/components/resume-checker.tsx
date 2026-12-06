@@ -17,7 +17,7 @@ export function ResumeChecker({ signedIn, remaining, limit, premium }: { signedI
 
   if (!signedIn)
     return (
-      <div className="mt-8 rounded-2xl border p-8 text-center">
+      <div className="mt-8 rounded-2xl surface p-8 text-center">
         <FileUp className="mx-auto size-6" />
         <p className="mt-3 font-medium">Sign in to check your resume — free accounts get {limit || 3} checks a month.</p>
         <Button asChild className="mt-4"><Link href="/login?next=/resume-checker">Sign in</Link></Button>
@@ -42,7 +42,7 @@ export function ResumeChecker({ signedIn, remaining, limit, premium }: { signedI
   return (
     <div className="mt-8 space-y-6">
       <div className="grid gap-4 md:grid-cols-2">
-        <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed p-8 text-center hover:bg-subtle">
+        <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl surface-inset p-8 text-center hover:bg-subtle">
           <FileUp className="size-6" />
           <span className="mt-2 text-sm font-medium">{file ? file.name : "Upload your resume (PDF, max 5 MB)"}</span>
           <span className="text-xs text-muted-foreground">{file ? `${Math.round(file.size / 1024)} KB` : "Click to choose a file"}</span>
@@ -55,10 +55,10 @@ export function ResumeChecker({ signedIn, remaining, limit, premium }: { signedI
           {busy && <Loader2 className="animate-spin" />} Check resume
         </Button>
         <span className="text-sm text-muted-foreground">{left} of {limit} checks left this month</span>
-        {!premium && <Link href="/pricing" className="text-sm text-brand underline">Get 50 checks + AI review</Link>}
+        {!premium && <Link href="/pricing" className="text-sm font-medium underline underline-offset-4">Get 50 checks + AI review</Link>}
       </div>
       {err && (
-        <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900">
+        <div className="rounded-xl surface-inset px-4 py-3 text-sm">
           {err.msg} {err.upgrade && <Link href="/pricing" className="underline">Upgrade</Link>}
         </div>
       )}
@@ -70,7 +70,7 @@ export function ResumeChecker({ signedIn, remaining, limit, premium }: { signedI
 function Ring({ value, label }: { value: number; label: string }) {
   const color = value >= 75 ? "text-brand" : value >= 50 ? "text-amber-500" : "text-red-500";
   return (
-    <div className="flex items-center gap-3 rounded-xl border p-4">
+    <div className="flex items-center gap-3 rounded-xl surface p-4">
       <div className={`tabular text-3xl font-semibold ${color}`}>{value}</div>
       <div className="text-sm text-muted-foreground">{label}</div>
     </div>
@@ -85,16 +85,16 @@ function Results({ r }: { r: ResumeAnalysis }) {
       <div className="grid gap-3 sm:grid-cols-3">
         <Ring value={r.score} label="Overall resume score" />
         <Ring value={r.atsScore} label="ATS readability" />
-        {r.match ? <Ring value={r.match.score} label="Job match" /> : <div className="rounded-xl border p-4 text-sm text-muted-foreground">Add a job description to see a match score.</div>}
+        {r.match ? <Ring value={r.match.score} label="Job match" /> : <div className="rounded-xl surface p-4 text-sm text-muted-foreground">Add a job description to see a match score.</div>}
       </div>
       {r.suggestions.length > 0 && (
-        <section className="rounded-xl border p-5">
+        <section className="rounded-xl surface p-5">
           <h2 className="mb-2 font-medium">Fix these first</h2>
           <ol className="list-decimal space-y-1.5 pl-5 text-sm">{r.suggestions.map((s) => <li key={s}>{s}</li>)}</ol>
         </section>
       )}
       {r.match && (
-        <section className="grid gap-4 rounded-xl border p-5 md:grid-cols-2">
+        <section className="grid gap-4 rounded-xl surface p-5 md:grid-cols-2">
           <div>
             <h3 className="mb-2 text-sm font-medium">Missing skills from the job</h3>
             <div className="flex flex-wrap gap-1.5">{r.match.missing.length ? r.match.missing.map((s) => <span key={s} className="rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-xs text-red-700">{SKILL_LABELS[s] ?? s}</span>) : <span className="text-sm text-muted-foreground">None — nice.</span>}</div>
@@ -108,7 +108,7 @@ function Results({ r }: { r: ResumeAnalysis }) {
         </section>
       )}
       {r.ai && (
-        <section className="rounded-xl border p-5">
+        <section className="rounded-xl surface p-5">
           <h2 className="mb-2 flex items-center gap-2 font-medium"><Sparkles className="size-4" /> AI review</h2>
           <p className="text-sm">{r.ai.summary}</p>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -125,7 +125,7 @@ function Results({ r }: { r: ResumeAnalysis }) {
           )}
         </section>
       )}
-      <section className="overflow-hidden rounded-xl border">
+      <section className="overflow-hidden rounded-xl surface">
         {r.checks.map((c) => {
           const I = Icon[c.status];
           return (
@@ -136,7 +136,7 @@ function Results({ r }: { r: ResumeAnalysis }) {
           );
         })}
       </section>
-      <section className="rounded-xl border p-5">
+      <section className="rounded-xl surface p-5">
         <h3 className="mb-2 text-sm font-medium">Skills we detected</h3>
         <div className="flex flex-wrap gap-1.5">{r.skills.length ? r.skills.map((s) => <Link key={s} href={`/jobs/remote-${s}`} className="rounded-md border px-2 py-0.5 text-xs hover:bg-accent">{SKILL_LABELS[s] ?? s}</Link>) : <span className="text-sm text-muted-foreground">No recognised technical skills — list them explicitly in a Skills section.</span>}</div>
       </section>

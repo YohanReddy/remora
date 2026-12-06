@@ -3,7 +3,8 @@ import Link from "next/link";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { ProsePage } from "@/components/prose-page";
-import { nf } from "@/lib/format";
+import { nf, timeAgo } from "@/lib/format";
+import { LiveMeta } from "@/components/surface";
 import { SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -21,7 +22,11 @@ export default async function About() {
            (select count(*)::int from companies) companies,
            (select max(finished_at)::text from ingestion_runs where status = 'success') last`);
   return (
-    <ProsePage title={`About ${SITE_NAME}`} intro="Remote jobs and startups, read directly from the companies themselves.">
+    <ProsePage
+      title={`About ${SITE_NAME}`}
+      intro="Remote jobs and startups, read directly from the companies themselves."
+      meta={<LiveMeta items={["Live", `${nf(s.healthy)} of ${nf(s.sources)} boards healthy`, s.last && `last refresh ${timeAgo(s.last)}`]} />}
+    >
       <p>
         {SITE_NAME} tracks <b>{nf(s.jobs)}</b> open roles from <b>{nf(s.sources)}</b> company job boards ({nf(s.healthy)} refreshed successfully in the last 24 hours) and profiles <b>{nf(s.companies)}</b> startups.
         {s.last && <> The last successful refresh finished {new Date(s.last).toUTCString()}.</>}

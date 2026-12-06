@@ -39,11 +39,11 @@ export default async function CountryJobs({ params, searchParams }: PageProps<"/
           </>
         }
       />
-      <div className="mx-auto max-w-6xl px-4">
-        <h2 className="mb-3 text-sm font-medium text-muted-foreground">By category</h2>
-        <div className="flex flex-wrap gap-1.5">
+      <div className="mx-auto max-w-6xl border-t px-4 pt-8">
+        <h2 className="text-sm font-semibold">By category</h2>
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
           {CATEGORIES.slice(0, 12).map((cat) => (
-            <Link key={cat.slug} href={`/jobs/country/${c.slug}?category=${cat.slug}`} className="rounded-full border px-3 py-1 text-xs text-muted-foreground hover:text-foreground">
+            <Link key={cat.slug} href={`/jobs/country/${c.slug}?category=${cat.slug}`} className="text-muted-foreground underline decoration-border underline-offset-4 transition-colors hover:text-foreground hover:decoration-foreground">
               {cat.name}
             </Link>
           ))}

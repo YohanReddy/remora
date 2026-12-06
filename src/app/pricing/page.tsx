@@ -5,6 +5,7 @@ import { asc, eq } from "drizzle-orm";
 import { Check, Minus } from "lucide-react";
 import { db, t } from "@/db";
 import { Button } from "@/components/ui/button";
+import { Inset, PageHeader, SectionHeading } from "@/components/surface";
 import { activeProvider } from "@/lib/payments";
 import { getViewer } from "@/lib/session";
 
@@ -54,71 +55,89 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
   const error = typeof sp.error === "string" ? ERRORS[sp.error] : null;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-14">
-      <div className="mx-auto max-w-2xl text-center">
-        <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Search free. Pay when you&apos;re applying.</h1>
-        <p className="mt-3 text-muted-foreground">One membership unlocks everything. Pick how long you need it. Cancel anytime.</p>
-        <div className="mt-6 inline-flex rounded-lg border p-0.5 text-sm">
+    <div className="mx-auto max-w-5xl px-4 py-12 md:py-16">
+      <PageHeader
+        title="Search free. Pay when you're applying."
+        intro="Everything on Remora is searchable for free. Premium is one membership for the weeks you're actively applying. Pick how long you need it and cancel anytime."
+      >
+        <div className="mt-6 inline-grid grid-cols-2 gap-0.5 rounded-lg bg-muted p-0.5 text-[13px]">
           {(["USD", "INR"] as const).map((c) => (
-            <Link key={c} href={`/pricing?currency=${c}`} className={`rounded-md px-3 py-1 ${currency === c ? "bg-foreground text-background" : "text-muted-foreground"}`}>
+            <Link
+              key={c}
+              href={`/pricing?currency=${c}`}
+              aria-current={currency === c ? "true" : undefined}
+              className={`rounded-md px-3 py-1.5 text-center transition-[background-color,color,box-shadow] duration-150 ${currency === c ? "bg-card font-medium shadow-[0_0_0_1px_var(--border),0_1px_2px_rgb(0_0_0/0.06)]" : "text-muted-foreground hover:text-foreground"}`}
+            >
               {c === "USD" ? "$ USD" : "₹ INR"}
             </Link>
           ))}
         </div>
-      </div>
-      {error && <div className="mx-auto mt-6 max-w-xl rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-center text-sm text-amber-900">{error}</div>}
+      </PageHeader>
+      {error && <Inset className="mb-6 rounded-xl px-4 py-3 text-sm">{error}</Inset>}
       {ent.premium && (
-        <div className="mx-auto mt-6 max-w-xl rounded-lg border bg-subtle px-4 py-2 text-center text-sm">
-          You&apos;re on Premium{ent.periodEnd ? ` until ${ent.periodEnd.toLocaleDateString()}` : ""}. <Link href="/account/billing" className="underline">Manage subscription</Link>
-        </div>
+        <Inset className="mb-6 rounded-xl px-4 py-3 text-sm">
+          You&apos;re on Premium{ent.periodEnd ? ` until ${ent.periodEnd.toLocaleDateString()}` : ""}.{" "}
+          <Link href="/account/billing" className="font-medium underline underline-offset-4">Manage subscription</Link>
+        </Inset>
       )}
-      <div className="mt-10 grid gap-4 md:grid-cols-3">
+
+      <div className="grid overflow-hidden rounded-2xl surface md:grid-cols-3 md:divide-x max-md:divide-y">
         {paid.map((p) => (
-          <div key={p.id} className={`relative flex flex-col rounded-2xl border p-6 ${p.highlight ? "border-foreground shadow-sm" : ""}`}>
-            {p.highlight && <span className="absolute -top-2.5 left-6 rounded-full bg-foreground px-2 py-0.5 text-[11px] font-medium text-background">Most popular</span>}
-            <div className="text-sm font-medium">{p.name}</div>
-            <div className="mt-3 flex items-baseline gap-1">
-              <span className="text-4xl font-semibold tracking-tight">{fmt(p)}</span>
+          <div key={p.id} className={`flex flex-col p-6 ${p.highlight ? "bg-subtle" : ""}`}>
+            <div className="flex items-center justify-between text-sm">
+              <span className="font-semibold">{p.name}</span>
+              {p.highlight && (
+                <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-brand">
+                  <span className="size-1.5 rounded-full bg-live" aria-hidden />
+                  Most picked
+                </span>
+              )}
+            </div>
+            <div className="mt-5 flex items-baseline gap-1">
+              <span className="text-[2.5rem] leading-none font-semibold tracking-[-0.03em]">{fmt(p)}</span>
               <span className="text-sm text-muted-foreground">/ {per(p.interval)}</span>
             </div>
-            <div className="mt-1 text-xs text-muted-foreground">{p.interval === "week" ? "For a short, focused search" : `≈ ${monthly(p)}`}</div>
-            <form action="/api/billing/checkout" method="post" className="mt-6">
+            <div className="mt-2 text-[13px] text-muted-foreground">{p.interval === "week" ? "For a short, focused search" : `Works out to ${monthly(p)}`}</div>
+            <form action="/api/billing/checkout" method="post" className="mt-8">
               <input type="hidden" name="plan" value={p.id} />
               <input type="hidden" name="currency" value={currency} />
-              <Button type="submit" className="w-full" variant={p.highlight ? "default" : "outline"} disabled={ent.premium}>
+              <Button type="submit" size="lg" className="h-10 w-full" variant={p.highlight ? "default" : "outline"} disabled={ent.premium}>
                 {ent.premium ? "Current plan active" : user ? `Get ${p.name}` : `Sign in to get ${p.name}`}
               </Button>
             </form>
-            <p className="mt-3 text-center text-[11px] text-muted-foreground">Renews automatically · cancel anytime</p>
+            <p className="mt-3 text-center text-xs text-muted-foreground">Renews automatically · cancel anytime</p>
           </div>
         ))}
       </div>
-      {!activeProvider.configured && <p className="mt-4 text-center text-xs text-muted-foreground">Payments are in setup mode on this deployment.</p>}
+      {!activeProvider.configured && <p className="mt-4 font-mono text-xs text-muted-foreground">Payments are in setup mode on this deployment.</p>}
 
-      <div className="mt-14 overflow-hidden rounded-2xl border">
-        <table className="w-full text-sm">
-          <thead className="bg-subtle text-left">
-            <tr>
-              <th className="px-4 py-3 font-medium">Feature</th>
-              <th className="w-32 px-4 py-3 font-medium">Free</th>
-              <th className="w-44 px-4 py-3 font-medium">Premium</th>
-            </tr>
-          </thead>
-          <tbody>
-            {ROWS.map(([f, free, prem]) => (
-              <tr key={f} className="border-t">
-                <td className="px-4 py-2.5">{f}</td>
-                {[free, prem].map((v, i) => (
-                  <td key={i} className="px-4 py-2.5 text-muted-foreground">
-                    {v === true ? <Check className="size-4 text-brand" /> : v === false ? <Minus className="size-4 opacity-40" /> : v}
-                  </td>
-                ))}
+      <section className="mt-16">
+        <SectionHeading title="Free vs Premium" note="Searching stays free. Premium is everything you need to actually apply." />
+        <div className="overflow-x-auto rounded-xl surface">
+          <table className="w-full min-w-[520px] text-sm">
+            <thead className="text-left">
+              <tr className="border-b">
+                <th className="px-4 py-3 font-medium text-muted-foreground">Feature</th>
+                <th className="w-32 px-4 py-3 font-semibold">Free</th>
+                <th className="w-48 px-4 py-3 font-semibold">Premium</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className="mt-6 text-center text-xs text-muted-foreground">
+            </thead>
+            <tbody className="divide-y">
+              {ROWS.map(([f, free, prem]) => (
+                <tr key={f}>
+                  <td className="px-4 py-3">{f}</td>
+                  {[free, prem].map((v, i) => (
+                    <td key={i} className={`px-4 py-3 ${i ? "text-foreground" : "text-muted-foreground"}`}>
+                      {v === true ? <Check className="size-4" aria-label="Included" /> : v === false ? <Minus className="size-4 opacity-30" aria-label="Not included" /> : v}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <p className="mt-6 max-w-2xl text-xs leading-relaxed text-muted-foreground">
         Payments are processed by Dodo Payments, our merchant of record, which handles tax and supports cards and local payment methods. Access is granted only after the payment is confirmed.
       </p>
     </div>

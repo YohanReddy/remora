@@ -4,13 +4,14 @@ import { headers } from "next/headers";
 import { notFound, permanentRedirect } from "next/navigation";
 import { after } from "next/server";
 import { and, eq } from "drizzle-orm";
-import { ArrowUpRight, Briefcase, Building2, CalendarDays, CheckCircle2, Clock, Lock, MapPin, Users, Wallet } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Lock } from "lucide-react";
 import { db, t } from "@/db";
 import { CompanyLogo } from "@/components/company-logo";
 import { JobCard } from "@/components/job-card";
 import { SaveJobButton } from "@/components/save-job-button";
 import { ShareButtons } from "@/components/share-button";
 import { Button } from "@/components/ui/button";
+import { Card, Inset, ListCard, SectionHeading } from "@/components/surface";
 import { trackView } from "@/lib/analytics";
 import { logoFor } from "@/lib/companies";
 import { categoryName, formatDate, formatSalary, levelName, nf, remoteLabel, skillName, timeAgo, typeName } from "@/lib/format";
@@ -93,89 +94,88 @@ export default async function JobPage({ params }: PageProps<"/job/[slug]">) {
       }
     : null;
 
+  const level = levelName(job.experienceLevel);
+  const type = typeName(job.employmentType);
   const facts = [
-    { icon: MapPin, label: "Location", value: remoteLabel(job) },
-    salary && { icon: Wallet, label: "Salary", value: salary },
-    levelName(job.experienceLevel) && { icon: Briefcase, label: "Level", value: levelName(job.experienceLevel) },
-    typeName(job.employmentType) && { icon: Clock, label: "Type", value: typeName(job.employmentType) },
-    { icon: CalendarDays, label: "Posted", value: formatDate(posted) },
-    { icon: CheckCircle2, label: "Last verified", value: timeAgo(job.lastSeenAt) },
-  ].filter(Boolean) as { icon: typeof MapPin; label: string; value: string }[];
+    ["Where", remoteLabel(job)],
+    ["Salary", salary || "Not listed"],
+    level && ["Level", level],
+    type && ["Type", type],
+    ["Posted", formatDate(posted)],
+    ["Verified", timeAgo(job.lastSeenAt)],
+  ].filter(Boolean) as [string, string][];
+  const sourceName = job.source[0].toUpperCase() + job.source.slice(1);
+
+  const apply = ent.features.applyLinks ? (
+    job.applyUrl ? (
+      <Button asChild size="lg" className="h-10 w-full">
+        <a href={job.applyUrl} target="_blank" rel="noopener nofollow">
+          Apply on {job.company.name} <ArrowUpRight />
+        </a>
+      </Button>
+    ) : (
+      <Button size="lg" disabled className="h-10 w-full">Applications closed</Button>
+    )
+  ) : (
+    <Button asChild size="lg" className="h-10 w-full">
+      <Link href={`/pricing?from=apply`}>
+        <Lock /> Unlock to apply
+      </Link>
+    </Button>
+  );
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />}
-      <nav className="mb-4 text-sm text-muted-foreground">
+      <nav className="mb-8 flex items-center gap-1.5 text-sm text-muted-foreground" aria-label="Breadcrumb">
         <Link href="/jobs" className="hover:text-foreground">Jobs</Link>
         {job.category && (
           <>
-            {" / "}
+            <span aria-hidden>/</span>
             <Link href={`/jobs/remote-${job.category}`} className="hover:text-foreground">{categoryName(job.category)}</Link>
           </>
         )}
       </nav>
       {!active && (
-        <div className="mb-6 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          This job is no longer listed on {job.company.name}&apos;s job board (removed {timeAgo(job.expiredAt)}). See similar open roles below.
-        </div>
+        <Inset className="mb-8 rounded-xl px-4 py-3 text-sm">
+          <span className="font-medium">This role is closed.</span> <span className="text-muted-foreground">It came down from {job.company.name}&apos;s job board {timeAgo(job.expiredAt)}. Similar open roles are below.</span>
+        </Inset>
       )}
-      <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
+      <div className="grid gap-10 lg:grid-cols-[1fr_300px] lg:gap-14">
         <article className="min-w-0">
-          <div className="flex items-start gap-4">
-            <CompanyLogo name={job.company.name} src={logoFor(job.company)} size={56} />
-            <div className="min-w-0">
-              <h1 className="text-2xl font-semibold tracking-tight">{job.title}</h1>
-              <Link href={`/startups/company/${job.company.slug}`} className="mt-1 inline-flex items-center gap-1.5 text-[15px] text-muted-foreground hover:text-foreground">
-                <Building2 className="size-4" /> {job.company.name}
-              </Link>
-            </div>
-          </div>
+          <CompanyLogo name={job.company.name} src={logoFor(job.company)} size={48} />
+          <h1 className="mt-5 text-[1.9rem] leading-tight font-semibold tracking-[-0.03em] md:text-[2.25rem]">{job.title}</h1>
+          <p className="mt-2 text-[15px] text-muted-foreground">
+            <Link href={`/startups/company/${job.company.slug}`} className="font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground">
+              {job.company.name}
+            </Link>
+            {" · "}
+            {remoteLabel(job)}
+            {salary && <> · {salary}</>}
+          </p>
 
-          <div className="mt-5 flex flex-wrap gap-2">
-            {ent.features.applyLinks ? (
-              job.applyUrl ? (
-                <Button asChild size="lg">
-                  <a href={job.applyUrl} target="_blank" rel="noopener nofollow">
-                    Apply on {job.company.name} <ArrowUpRight />
-                  </a>
-                </Button>
-              ) : (
-                <Button size="lg" disabled>No longer accepting applications</Button>
-              )
-            ) : (
-              <Button asChild size="lg">
-                <Link href={`/pricing?from=apply`}>
-                  <Lock /> Unlock to apply
-                </Link>
-              </Button>
-            )}
-            <SaveJobButton jobId={job.id} saved={!!saved} withLabel />
-            <ShareButtons url={absUrl(jobPath(job))} title={`${job.title} at ${job.company.name}`} />
-          </div>
+          {active && (
+            <p className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-muted-foreground">
+              <span className="live-dot" aria-hidden />
+              <span className="text-foreground">Still open</span>
+              <span aria-hidden>·</span>
+              <span>verified on {job.company.name}&apos;s {sourceName} board {timeAgo(job.lastSeenAt)}</span>
+            </p>
+          )}
 
-          <dl className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-3">
-            {facts.map((f) => (
-              <div key={f.label} className="bg-card px-4 py-3">
-                <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <f.icon className="size-3.5" /> {f.label}
-                </dt>
-                <dd className="mt-0.5 text-sm font-medium">{f.value}</dd>
-              </div>
-            ))}
-          </dl>
+          <div className="mt-6 lg:hidden">{apply}</div>
 
           {job.skills.length > 0 && (
-            <div className="mt-5 flex flex-wrap gap-1.5">
+            <div className="mt-6 flex flex-wrap gap-1.5">
               {job.skills.map((s) => (
-                <Link key={s} href={`/jobs/remote-${s}`} className="rounded-md border px-2 py-0.5 text-xs hover:bg-accent">
+                <Link key={s} href={`/jobs/remote-${s}`} className="rounded-md bg-muted px-2 py-0.5 text-[13px] text-foreground/80 transition-colors hover:bg-accent hover:text-foreground">
                   {skillName(s)}
                 </Link>
               ))}
             </div>
           )}
 
-          <div className="mt-8">
-            <h2 className="mb-2 text-sm font-medium text-muted-foreground">About the role</h2>
+          <div className="mt-10 border-t pt-8">
             {job.descriptionHtml ? (
               <div className="prose-job" dangerouslySetInnerHTML={{ __html: job.descriptionHtml }} />
             ) : (
@@ -184,73 +184,77 @@ export default async function JobPage({ params }: PageProps<"/job/[slug]">) {
                 {job.descriptionTruncated && (
                   <div className="relative mt-2">
                     <div className="pointer-events-none absolute -top-24 h-24 w-full bg-gradient-to-b from-transparent to-background" />
-                    <div className="rounded-xl border bg-subtle p-5 text-center">
-                      <Lock className="mx-auto mb-2 size-5 text-muted-foreground" />
-                      <p className="font-medium">Read the full description and apply</p>
-                      <p className="mt-1 text-sm text-muted-foreground">Premium unlocks full descriptions, direct application links, founder contacts and advanced filters.</p>
-                      <Button asChild className="mt-4">
-                        <Link href="/pricing">See plans from $6/week</Link>
+                    <Inset className="text-center">
+                      <p className="font-semibold">The rest is on the other side of Premium.</p>
+                      <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">Full descriptions, the direct apply link, founder contacts and advanced filters, from $6/week.</p>
+                      <Button asChild size="lg" className="mt-4 px-4">
+                        <Link href="/pricing">See plans</Link>
                       </Button>
                       {!user && (
                         <p className="mt-3 text-xs text-muted-foreground">
-                          Already a member? <Link href={`/login?next=${encodeURIComponent(jobPath(job))}`} className="underline">Sign in</Link>
+                          Already a member? <Link href={`/login?next=${encodeURIComponent(jobPath(job))}`} className="text-foreground underline underline-offset-4">Sign in</Link>
                         </p>
                       )}
-                    </div>
+                    </Inset>
                   </div>
                 )}
               </div>
             )}
           </div>
-          <p className="mt-8 text-xs text-muted-foreground">
-            Source: {job.company.name}&apos;s public {job.source[0].toUpperCase() + job.source.slice(1)} job board · first seen {formatDate(job.firstSeenAt)} · last verified {timeAgo(job.lastSeenAt)}.{" "}
-            <Link href={`/corrections?company=${job.company.slug}`} className="underline">Report an issue</Link>
+          <p className="mt-10 border-t pt-4 text-xs text-muted-foreground">
+            Read from {job.company.name}&apos;s public {sourceName} job board · first seen {formatDate(job.firstSeenAt)}.{" "}
+            <Link href={`/corrections?company=${job.company.slug}`} className="underline underline-offset-4 hover:text-foreground">Report an issue</Link>
           </p>
         </article>
 
-        <aside className="space-y-4">
-          <div className="rounded-xl border p-4">
+        <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
+          <Card className="p-4">
+            {apply}
+            <div className="mt-2 flex items-center gap-2">
+              <SaveJobButton jobId={job.id} saved={!!saved} withLabel />
+              <ShareButtons url={absUrl(jobPath(job))} title={`${job.title} at ${job.company.name}`} />
+            </div>
+            <dl className="mt-4 divide-y border-t text-sm">
+              {facts.map(([k, v]) => (
+                <div key={k} className="flex items-baseline justify-between gap-4 py-2.5">
+                  <dt className="text-muted-foreground">{k}</dt>
+                  <dd className="text-right font-medium">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </Card>
+
+          <Card className="p-4">
             <div className="flex items-center gap-3">
-              <CompanyLogo name={job.company.name} src={logoFor(job.company)} size={40} />
+              <CompanyLogo name={job.company.name} src={logoFor(job.company)} size={36} />
               <div className="min-w-0">
                 <div className="truncate font-medium">{job.company.name}</div>
-                {job.companyFull.batch && <div className="text-xs text-muted-foreground">Y Combinator {job.companyFull.batch}</div>}
+                <div className="truncate text-xs text-muted-foreground">
+                  {[job.companyFull.hqCity, job.companyFull.teamSize && `${nf(job.companyFull.teamSize)} people`, job.companyFull.batch && `YC ${job.companyFull.batch}`].filter(Boolean).join(" · ")}
+                </div>
               </div>
             </div>
-            {job.companyFull.oneLiner && <p className="mt-3 text-sm text-muted-foreground">{job.companyFull.oneLiner}</p>}
-            <dl className="mt-3 space-y-1.5 text-sm">
-              {job.companyFull.hqCity && (
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <MapPin className="size-3.5" /> {job.companyFull.hqCity}
-                  {job.companyFull.hqCountry ? `, ${job.companyFull.hqCountry}` : ""}
-                </div>
-              )}
-              {job.companyFull.teamSize && (
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <Users className="size-3.5" /> {nf(job.companyFull.teamSize)} people
-                </div>
-              )}
-            </dl>
-            <div className="mt-4 flex gap-2">
-              <Button asChild variant="outline" size="sm" className="flex-1">
-                <Link href={`/startups/company/${job.company.slug}`}>Company profile</Link>
-              </Button>
-              <Button asChild variant="outline" size="sm" className="flex-1">
-                <Link href={`/jobs/company/${job.company.slug}`}>{nf(job.companyFull.remoteJobs)} open roles</Link>
-              </Button>
+            {job.companyFull.oneLiner && <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{job.companyFull.oneLiner}</p>}
+            <div className="mt-4 flex flex-col gap-1.5 text-sm">
+              <Link href={`/jobs/company/${job.company.slug}`} className="group inline-flex items-center justify-between font-medium">
+                {nf(job.companyFull.remoteJobs)} open remote roles <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+              </Link>
+              <Link href={`/startups/company/${job.company.slug}`} className="group inline-flex items-center justify-between text-muted-foreground hover:text-foreground">
+                Company profile <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+              </Link>
             </div>
-          </div>
+          </Card>
         </aside>
       </div>
 
       {similar.length > 0 && (
-        <section className="mt-12">
-          <h2 className="mb-3 text-lg font-semibold">Similar remote roles</h2>
-          <div className="grid gap-2 md:grid-cols-2">
+        <section className="mt-16 border-t pt-10">
+          <SectionHeading title="Similar remote roles" />
+          <ListCard>
             {similar.map((j) => (
               <JobCard key={j.id} job={j} showSave={false} />
             ))}
-          </div>
+          </ListCard>
         </section>
       )}
     </div>

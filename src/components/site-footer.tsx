@@ -11,7 +11,7 @@ const COLS = [
 
 export function SiteFooter() {
   return (
-    <footer className="mt-16 border-t bg-subtle">
+    <footer className="mt-20 border-t">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 md:grid-cols-5">
         <div className="space-y-3">
           <Wordmark />
@@ -19,11 +19,11 @@ export function SiteFooter() {
         </div>
         {COLS.map((c) => (
           <div key={c.title}>
-            <div className="mb-3 text-sm font-medium">{c.title}</div>
+            <div className="mb-3 text-sm font-semibold">{c.title}</div>
             <ul className="space-y-2">
               {c.links.map(([href, label]) => (
                 <li key={href}>
-                  <Link href={href} className="text-sm text-muted-foreground hover:text-foreground">
+                  <Link href={href} className="text-sm text-muted-foreground transition-colors hover:text-foreground">
                     {label}
                   </Link>
                 </li>

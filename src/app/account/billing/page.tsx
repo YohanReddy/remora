@@ -16,11 +16,11 @@ export default async function BillingPage({ searchParams }: PageProps<"/account/
   const current = subs[0];
   return (
     <div className="space-y-8">
-      <h1 className="text-xl font-semibold">Subscription</h1>
+      <h1 className="text-2xl font-semibold tracking-[-0.03em]">Subscription</h1>
       {sp.checkout === "return" && !ent.premium && <CheckoutPending />}
       {sp.cancelled && <div className="rounded-lg border bg-subtle px-4 py-2 text-sm">Your subscription will not renew. You keep access until the end of the current period.</div>}
-      {sp.error && <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900">That action isn&apos;t available right now. Contact support if this persists.</div>}
-      <div className="rounded-xl border p-5">
+      {sp.error && <div className="rounded-xl surface-inset px-4 py-3 text-sm">That action isn&apos;t available right now. Contact support if this persists.</div>}
+      <div className="rounded-xl surface p-5">
         {ent.premium && current ? (
           <div className="space-y-3">
             <div>
@@ -29,7 +29,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/account/
                 Status: {current.s.status}
                 {current.s.currentPeriodEnd && ` · ${current.s.cancelAtPeriodEnd || current.s.status === "cancelled" ? "access ends" : "renews"} ${current.s.currentPeriodEnd.toLocaleDateString()}`}
               </div>
-              {current.s.status === "on_hold" && <div className="mt-2 text-sm text-amber-700">Your last renewal payment failed. Update your payment method to keep access.</div>}
+              {current.s.status === "on_hold" && <div className="mt-2 text-sm text-destructive">Your last renewal payment failed. Update your payment method to keep access.</div>}
             </div>
             <div className="flex flex-wrap gap-2">
               <form action="/api/billing/portal" method="post">
@@ -53,9 +53,9 @@ export default async function BillingPage({ searchParams }: PageProps<"/account/
         )}
       </div>
       <section>
-        <h2 className="mb-3 font-semibold">Billing history</h2>
+        <h2 className="mb-3 text-lg font-semibold tracking-[-0.02em]">Billing history</h2>
         {payments.length ? (
-          <table className="w-full overflow-hidden rounded-xl border text-sm">
+          <table className="w-full overflow-hidden rounded-xl surface text-sm">
             <tbody>
               {payments.map((p) => (
                 <tr key={p.id} className="border-t first:border-t-0">

@@ -4,12 +4,13 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { after } from "next/server";
 import { and, eq } from "drizzle-orm";
-import { ArrowUpRight, BadgeCheck, Briefcase, Calendar, Globe, Link2, Lock, Mail, MapPin, Users } from "lucide-react";
+import { ArrowUpRight, Link2, Lock, Mail } from "lucide-react";
 import { db, t } from "@/db";
 import { CompanyLogo } from "@/components/company-logo";
 import { JobCard } from "@/components/job-card";
 import { SaveCompanyButton } from "@/components/save-company-button";
 import { Button } from "@/components/ui/button";
+import { Card, EmptyState, ListCard, SectionHeading } from "@/components/surface";
 import { trackView } from "@/lib/analytics";
 import { getCompany, logoFor } from "@/lib/companies";
 import { nf } from "@/lib/format";
@@ -51,42 +52,45 @@ export default async function CompanyPage({ params }: PageProps<"/startups/compa
   const country = c.countryCode ? COUNTRY_BY_CODE.get(c.countryCode) : null;
 
   const facts = [
-    c.hqCity && { icon: MapPin, label: "Headquarters", value: `${flag(c.countryCode)} ${c.hqCity}${c.hqCountry ? `, ${c.hqCountry}` : ""}` },
-    c.teamSize && { icon: Users, label: "Team size", value: `${nf(c.teamSize)} people` },
-    c.foundedYear && { icon: Calendar, label: "Founded", value: String(c.foundedYear) },
-    c.stage && { icon: Briefcase, label: "Stage", value: c.stage },
-    c.batch && { icon: BadgeCheck, label: "Accelerator", value: `Y Combinator ${c.batch}` },
-    { icon: Briefcase, label: "Open remote roles", value: nf(c.remoteJobs) },
-  ].filter(Boolean) as { icon: typeof MapPin; label: string; value: string }[];
+    c.hqCity && ["Headquarters", `${flag(c.countryCode)} ${c.hqCity}${c.hqCountry ? `, ${c.hqCountry}` : ""}`],
+    c.teamSize && ["Team", `${nf(c.teamSize)} people`],
+    c.foundedYear && ["Founded", String(c.foundedYear)],
+    c.stage && ["Stage", c.stage],
+    c.batch && ["Accelerator", `Y Combinator ${c.batch}`],
+  ].filter(Boolean) as [string, string][];
+  const tags = [c.industry, c.subindustry, ...c.tags.slice(0, 5)].filter(Boolean) as string[];
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       <JsonLd data={{ "@context": "https://schema.org", "@type": "Organization", name: c.name, url: c.website ?? undefined, logo: logoFor(c) ?? undefined, description: c.oneLiner ?? undefined, foundingDate: c.foundedYear ? String(c.foundedYear) : undefined, address: c.hqCity ? { "@type": "PostalAddress", addressLocality: c.hqCity, addressCountry: c.countryCode ?? undefined } : undefined, sameAs: absUrl(`/startups/company/${c.slug}`) }} />
-      <nav className="mb-4 text-sm text-muted-foreground">
+      <nav className="mb-8 flex items-center gap-1.5 text-sm text-muted-foreground" aria-label="Breadcrumb">
         <Link href="/startups" className="hover:text-foreground">Startups</Link>
         {country && (
           <>
-            {" / "}
+            <span aria-hidden>/</span>
             <Link href={`/startups/country/${country.slug}`} className="hover:text-foreground">{country.name}</Link>
           </>
         )}
       </nav>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-        <CompanyLogo name={c.name} src={logoFor(c)} size={64} />
-        <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-semibold tracking-tight">{c.name}</h1>
-          {c.oneLiner && <p className="mt-1 text-[15px] text-muted-foreground">{c.oneLiner}</p>}
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {[c.industry, c.subindustry, ...c.tags.slice(0, 5)].filter(Boolean).map((tg) => (
-              <span key={tg} className="rounded-md border px-2 py-0.5 text-xs text-muted-foreground">{tg}</span>
-            ))}
-          </div>
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <CompanyLogo name={c.name} src={logoFor(c)} size={56} />
+          <h1 className="mt-5 text-[1.9rem] leading-tight font-semibold tracking-[-0.03em] md:text-[2.25rem]">{c.name}</h1>
+          {c.oneLiner && <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">{c.oneLiner}</p>}
+          {c.remoteJobs > 0 && (
+            <p className="mt-4 flex flex-wrap items-center gap-x-2 font-mono text-xs text-muted-foreground">
+              <span className="live-dot" aria-hidden />
+              <span className="text-foreground">Hiring</span>
+              <span aria-hidden>·</span>
+              <span>{nf(c.remoteJobs)} open remote {c.remoteJobs === 1 ? "role" : "roles"}</span>
+            </p>
+          )}
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex shrink-0 flex-wrap gap-2">
           {c.website && (
-            <Button asChild variant="outline" size="sm">
+            <Button asChild variant="outline">
               <a href={c.website} target="_blank" rel="noopener nofollow">
-                <Globe /> Website
+                Website <ArrowUpRight />
               </a>
             </Button>
           )}
@@ -94,41 +98,53 @@ export default async function CompanyPage({ params }: PageProps<"/startups/compa
         </div>
       </div>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_340px]">
-        <div className="min-w-0 space-y-8">
-          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-3">
-            {facts.map((f) => (
-              <div key={f.label} className="bg-card px-4 py-3">
-                <dt className="flex items-center gap-1.5 text-xs text-muted-foreground"><f.icon className="size-3.5" /> {f.label}</dt>
-                <dd className="mt-0.5 text-sm font-medium">{f.value}</dd>
-              </div>
-            ))}
-          </dl>
-          {c.description && (
+      <div className="mt-10 grid gap-10 border-t pt-10 lg:grid-cols-[1fr_300px] lg:gap-14">
+        <div className="min-w-0 space-y-12">
+          {(c.description || tags.length > 0) && (
             <section>
-              <h2 className="mb-2 text-sm font-medium text-muted-foreground">About</h2>
-              <p className="text-[14.5px] leading-7 whitespace-pre-line">{c.description}</p>
+              <h2 className="text-lg font-semibold tracking-[-0.02em]">About</h2>
+              {c.description && <p className="mt-3 max-w-2xl text-[15px] leading-7 whitespace-pre-line text-foreground/90">{c.description}</p>}
+              {tags.length > 0 && (
+                <div className="mt-4 flex flex-wrap gap-1.5">
+                  {tags.map((tg) => (
+                    <span key={tg} className="rounded-md bg-muted px-2 py-0.5 text-[13px] text-foreground/80">{tg}</span>
+                  ))}
+                </div>
+              )}
             </section>
           )}
           <section>
-            <div className="mb-3 flex items-end justify-between">
-              <h2 className="text-lg font-semibold">Open roles</h2>
-              {jobs.total > 10 && <Link href={`/jobs/company/${c.slug}`} className="text-sm text-muted-foreground hover:text-foreground">All {nf(jobs.total)} roles →</Link>}
-            </div>
+            <SectionHeading
+              title="Open roles"
+              note="Remote and hybrid, read from their own job board"
+              action={jobs.total > 10 ? <Link href={`/jobs/company/${c.slug}`} className="font-medium text-muted-foreground hover:text-foreground">All {nf(jobs.total)} →</Link> : undefined}
+            />
             {jobs.jobs.length ? (
-              <div className="space-y-2">{jobs.jobs.map((j) => <JobCard key={j.id} job={j} showSave={false} />)}</div>
+              <ListCard>{jobs.jobs.map((j) => <JobCard key={j.id} job={j} showSave={false} showCompany={false} />)}</ListCard>
             ) : (
-              <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
-                No remote or hybrid roles listed right now.{c.isHiring ? " The company reports it is hiring; check their careers page." : ""}
-              </p>
+              <EmptyState>
+                No remote or hybrid roles listed right now.{c.isHiring ? " The company says it's hiring, so their careers page may have more." : ""}
+              </EmptyState>
             )}
           </section>
         </div>
 
-        <aside className="space-y-4">
-          <div className="rounded-xl border p-4">
+        <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
+          {facts.length > 0 && (
+            <Card className="p-4">
+              <dl className="divide-y text-sm">
+                {facts.map(([k, v]) => (
+                  <div key={k} className="flex items-baseline justify-between gap-4 py-2.5 first:pt-0 last:pb-0">
+                    <dt className="text-muted-foreground">{k}</dt>
+                    <dd className="text-right font-medium">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Card>
+          )}
+          <Card className="p-4">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="font-medium">Founders & team</h2>
+              <h2 className="font-semibold">Founders & team</h2>
               {c.gated.founders && <Lock className="size-4 text-muted-foreground" />}
             </div>
             {c.gated.founders ? (
@@ -142,7 +158,7 @@ export default async function CompanyPage({ params }: PageProps<"/startups/compa
                     <div className="space-y-1"><div className="h-3 w-28 rounded bg-muted" /><div className="h-2.5 w-20 rounded bg-muted" /></div>
                   </div>
                 ))}
-                <Button asChild size="sm" className="w-full"><Link href="/pricing?from=founders">Unlock founders</Link></Button>
+                <Button asChild className="w-full"><Link href="/pricing?from=founders">Unlock founders</Link></Button>
               </div>
             ) : c.founders.length ? (
               <ul className="space-y-3">
@@ -156,7 +172,7 @@ export default async function CompanyPage({ params }: PageProps<"/startups/compa
                       {f.email ? (
                         <span className="inline-flex items-center gap-1">
                           <Mail className="size-3" /> {f.email}
-                          <span className={`rounded px-1 text-[10px] ${f.emailStatus === "verified" ? "bg-brand/10 text-brand" : "bg-muted text-muted-foreground"}`}>{f.emailStatus ?? "unverified"}</span>
+                          <span className={`rounded px-1 font-mono text-[10px] ${f.emailStatus === "verified" ? "bg-brand/10 text-brand" : "bg-muted text-muted-foreground"}`}>{f.emailStatus ?? "unverified"}</span>
                         </span>
                       ) : f.hasEmail ? (
                         <span className="text-muted-foreground">Email: Premium</span>
@@ -170,17 +186,17 @@ export default async function CompanyPage({ params }: PageProps<"/startups/compa
             )}
             <p className="mt-4 text-[11px] text-muted-foreground">
               Only publicly published information, labelled by verification status.{" "}
-              <Link href={`/corrections?company=${c.slug}`} className="underline">Request a correction or removal</Link>
+              <Link href={`/corrections?company=${c.slug}`} className="underline underline-offset-2">Request a correction or removal</Link>
             </p>
-          </div>
+          </Card>
 
-          <div className="rounded-xl border p-4">
+          <Card className="p-4">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="font-medium">Links</h2>
+              <h2 className="font-semibold">Links</h2>
               {c.gated.profile && <Lock className="size-4 text-muted-foreground" />}
             </div>
             {c.gated.profile ? (
-              <p className="text-sm text-muted-foreground">Careers page, LinkedIn and social links are included with Premium. <Link href="/pricing" className="text-brand underline">Unlock</Link></p>
+              <p className="text-sm text-muted-foreground">Careers page, LinkedIn and social links are included with Premium. <Link href="/pricing" className="text-foreground underline underline-offset-4">Unlock</Link></p>
             ) : (
               <ul className="space-y-2 text-sm">
                 {c.careersUrl && <li><a className="inline-flex items-center gap-1 underline" href={c.careersUrl} target="_blank" rel="noopener nofollow">Careers page <ArrowUpRight className="size-3" /></a></li>}
@@ -190,7 +206,7 @@ export default async function CompanyPage({ params }: PageProps<"/startups/compa
                 {!c.careersUrl && !c.linkedinUrl && !c.twitterUrl && <li className="text-muted-foreground">No verified links on file.</li>}
               </ul>
             )}
-          </div>
+          </Card>
           <p className="px-1 text-[11px] text-muted-foreground">
             Data sources: {c.source === "yc" ? "Y Combinator public directory" : "company job board"}{c.atsType ? `, ${c.atsType} job board` : ""}. Last verified {c.lastVerifiedAt ? new Date(c.lastVerifiedAt).toLocaleDateString() : "—"}.
           </p>

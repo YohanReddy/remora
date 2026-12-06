@@ -5,13 +5,14 @@ import { after } from "next/server";
 import { db, t } from "@/db";
 import type { JobQuery } from "@/db/schema";
 import { countryName } from "@/lib/geo";
-import { categoryName, levelName, nf, skillName, typeName } from "@/lib/format";
-import { enforceQuery, parseJobQuery, searchJobs } from "@/lib/jobs";
+import { categoryName, levelName, nf, skillName, timeAgo, typeName } from "@/lib/format";
+import { enforceQuery, lastSweep, parseJobQuery, searchJobs } from "@/lib/jobs";
 import { getViewer } from "@/lib/session";
 import { AlertButton } from "./alert-button";
 import { JobCard } from "./job-card";
 import { ActiveFilters, JobFilters, MobileFilters, SearchBar, SortSelect } from "./job-filters";
 import { Pagination } from "./pagination";
+import { EmptyState, Inset, ListCard, LiveMeta, PageHeader } from "./surface";
 
 type SP = Record<string, string | string[] | undefined>;
 
@@ -23,7 +24,7 @@ export async function JobsListing({ searchParams, fixed = {}, basePath, heading,
   // Fixed page filters (e.g. /jobs/remote-react uses skill) always apply, even for free users.
   Object.assign(query, fixed);
   const page = Math.min(500, Math.max(1, Number(searchParams.page) || 1));
-  const res = await searchJobs(query, page);
+  const [res, sweep] = await Promise.all([searchJobs(query, page), lastSweep()]);
 
   let savedIds = new Set<number>();
   if (user && res.jobs.length) {
@@ -55,11 +56,8 @@ export async function JobsListing({ searchParams, fixed = {}, basePath, heading,
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
-      <div className="mb-6 space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight">{heading}</h1>
-        {intro && <div className="max-w-3xl text-sm text-muted-foreground">{intro}</div>}
-      </div>
-      <div className="flex gap-8">
+      <PageHeader title={heading} intro={intro} meta={<LiveMeta items={["Live", sweep?.finishedAt && `last sweep ${timeAgo(sweep.finishedAt)}`]} />} />
+      <div className="flex gap-10">
         <JobFilters query={query} advanced={ent.features.advancedFilters} />
         <div className="min-w-0 flex-1 space-y-4">
           <div className="flex gap-2">
@@ -68,17 +66,17 @@ export async function JobsListing({ searchParams, fixed = {}, basePath, heading,
           </div>
           <ActiveFilters chips={chips} />
           {stripped.length > 0 && (
-            <div className="flex items-center gap-2 rounded-lg border bg-subtle px-3 py-2 text-sm">
-              <Lock className="size-4 text-muted-foreground" />
+            <Inset className="flex items-center gap-2 rounded-xl px-4 py-3 text-sm">
+              <Lock className="size-4 shrink-0 text-muted-foreground" />
               Salary, technology and department filters are part of Premium.
-              <Link href="/pricing" className="ml-auto font-medium text-brand hover:underline">
+              <Link href="/pricing" className="ml-auto shrink-0 font-medium underline decoration-border underline-offset-4 hover:decoration-foreground">
                 Unlock
               </Link>
-            </div>
+            </Inset>
           )}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="tabular text-sm text-muted-foreground">
-              <span className="font-medium text-foreground">{nf(res.total)}</span> {res.total === 1 ? "job" : "jobs"}
+            <p className="text-sm text-muted-foreground">
+              <span className="font-medium text-foreground">{nf(res.total)}</span> {res.total === 1 ? "open role" : "open roles"}
             </p>
             <div className="flex items-center gap-2">
               <AlertButton query={query} defaultName={query.q ? `${query.q} jobs` : (categoryName(query.category ?? null) ?? "Remote jobs")} signedIn={!!user} canSaveSearch={ent.features.savedSearches > 0} />
@@ -86,19 +84,19 @@ export async function JobsListing({ searchParams, fixed = {}, basePath, heading,
             </div>
           </div>
           {res.jobs.length ? (
-            <div className="space-y-2">
+            <ListCard>
               {res.jobs.map((j) => (
                 <JobCard key={j.id} job={j} saved={savedIds.has(j.id)} />
               ))}
-            </div>
+            </ListCard>
           ) : (
-            <div className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">
-              No active jobs match these filters. Try removing a filter or{" "}
-              <Link href={basePath} className="underline">
-                reset
+            <EmptyState>
+              Nothing open matches these filters right now. Remove one, or{" "}
+              <Link href={basePath} className="text-foreground underline underline-offset-4">
+                start over
               </Link>
               .
-            </div>
+            </EmptyState>
           )}
           <Pagination page={res.page} pages={Math.min(res.pages, 500)} basePath={basePath} params={params} />
         </div>

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
 import { db, t } from "@/db";
 import { JobCard } from "@/components/job-card";
+import { ListCard } from "@/components/surface";
 import { getJobsByIds } from "@/lib/jobs";
 import { requireUser } from "@/lib/session";
 
@@ -14,16 +15,16 @@ export default async function SavedJobs() {
   const ordered = saved.map((s) => jobs.find((j) => j.id === s.id)).filter(Boolean) as typeof jobs;
   return (
     <div>
-      <h1 className="mb-4 text-xl font-semibold">Saved jobs</h1>
+      <h1 className="mb-6 text-2xl font-semibold tracking-[-0.03em]">Saved jobs</h1>
       {ordered.length ? (
-        <div className="space-y-2">
+        <ListCard>
           {ordered.map((j) => (
             <div key={j.id} className={expired.has(j.id) ? "opacity-60" : ""}>
-              {expired.has(j.id) && <div className="mb-1 text-xs text-amber-700">No longer listed by the company</div>}
+              {expired.has(j.id) && <div className="px-4 pt-3 font-mono text-[11px] text-muted-foreground">No longer listed by the company</div>}
               <JobCard job={j} saved />
             </div>
           ))}
-        </div>
+        </ListCard>
       ) : (
         <p className="text-sm text-muted-foreground">
           Nothing saved yet. <Link href="/jobs" className="underline">Browse jobs</Link> and tap the bookmark.

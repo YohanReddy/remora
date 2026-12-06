@@ -9,10 +9,10 @@ export function LoginForm({ next, google }: { next: string; google: boolean }) {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
   return (
-    <div className="mt-8 space-y-4">
+    <div className="space-y-4">
       {google && (
         <>
-          <Button variant="outline" className="w-full" onClick={() => authClient.signIn.social({ provider: "google", callbackURL: next })}>
+          <Button variant="outline" size="lg" className="h-10 w-full" onClick={() => authClient.signIn.social({ provider: "google", callbackURL: next })}>
             <svg viewBox="0 0 24 24" className="size-4" aria-hidden>
               <path fill="#4285F4" d="M22.6 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h6c-.3 1.4-1 2.5-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8Z" />
               <path fill="#34A853" d="M12 23c3 0 5.4-1 7.3-2.7l-3.5-2.7c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2.1v2.8C3.9 20.5 7.7 23 12 23Z" />
@@ -27,7 +27,7 @@ export function LoginForm({ next, google }: { next: string; google: boolean }) {
         </>
       )}
       {state === "sent" ? (
-        <div className="rounded-xl border bg-subtle p-4 text-sm">
+        <div className="rounded-xl bg-subtle p-4 text-sm shadow-[inset_0_0_0_1px_var(--border)]">
           <Mail className="mb-2 size-5" />
           Check <span className="font-medium">{email}</span> for a sign-in link. It expires in 15 minutes.
         </div>
@@ -41,14 +41,14 @@ export function LoginForm({ next, google }: { next: string; google: boolean }) {
             setState(error ? "error" : "sent");
           }}
         >
-          <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" aria-label="Email" />
-          <Button type="submit" className="w-full" disabled={state === "sending"}>
+          <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" aria-label="Email" className="h-10 text-[15px] md:text-[15px]" />
+          <Button type="submit" size="lg" className="h-10 w-full" disabled={state === "sending"}>
             {state === "sending" && <Loader2 className="animate-spin" />} Email me a sign-in link
           </Button>
           {state === "error" && <p className="text-sm text-destructive">Something went wrong. Please try again.</p>}
         </form>
       )}
-      <p className="text-xs text-muted-foreground">By continuing you agree to our <a href="/terms" className="underline">Terms</a> and <a href="/privacy" className="underline">Privacy Policy</a>.</p>
+      <p className="text-xs leading-relaxed text-muted-foreground">By continuing you agree to our <a href="/terms" className="underline">Terms</a> and <a href="/privacy" className="underline">Privacy Policy</a>.</p>
     </div>
   );
 }

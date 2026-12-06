@@ -27,8 +27,9 @@ export function SaveJobButton({ jobId, saved, withLabel }: { jobId: number; save
         })
       }
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-lg border bg-background px-2 py-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground",
-        optimistic && "border-foreground/20 text-foreground",
+        "inline-flex h-8 min-w-8 items-center justify-center gap-1.5 rounded-lg text-sm text-muted-foreground transition-[color,background-color,scale] duration-150 hover:bg-accent hover:text-foreground active:scale-[0.96]",
+        withLabel && "px-3 shadow-[0_0_0_1px_var(--border)]",
+        optimistic && "text-foreground",
       )}
     >
       <Bookmark className={cn("size-4", optimistic && "fill-current")} />

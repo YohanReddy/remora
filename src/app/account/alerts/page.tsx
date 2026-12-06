@@ -27,7 +27,7 @@ export default async function AlertsPage() {
     <div className="space-y-10">
       <section>
         <div className="mb-1 flex items-center justify-between">
-          <h1 className="text-xl font-semibold">Job alerts</h1>
+          <h1 className="text-2xl font-semibold tracking-[-0.03em]">Job alerts</h1>
           <span className="text-sm text-muted-foreground">
             {alerts.length} / {ent.features.maxAlerts}
           </span>
@@ -37,7 +37,7 @@ export default async function AlertsPage() {
         </p>
         <div className="space-y-2">
           {alerts.map((a) => (
-            <div key={a.id} className="flex items-center gap-4 rounded-xl border p-4">
+            <div key={a.id} className="flex items-center gap-4 rounded-xl surface p-4">
               <div className="min-w-0 flex-1">
                 <div className="font-medium">{a.name}</div>
                 <div className="truncate text-sm text-muted-foreground">
@@ -49,18 +49,18 @@ export default async function AlertsPage() {
               <AlertRowActions id={a.id} active={a.active} />
             </div>
           ))}
-          {!alerts.length && <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">No alerts yet.</p>}
+          {!alerts.length && <p className="rounded-xl surface-inset p-6 text-sm text-muted-foreground">No alerts yet.</p>}
         </div>
-        {!ent.premium && <p className="mt-3 text-sm text-muted-foreground">Free accounts get 1 alert. <Link href="/pricing" className="text-brand underline">Premium</Link> includes 20 alerts and company alerts.</p>}
+        {!ent.premium && <p className="mt-3 text-sm text-muted-foreground">Free accounts get 1 alert. <Link href="/pricing" className="font-medium text-foreground underline underline-offset-4">Premium</Link> includes 20 alerts and company alerts.</p>}
       </section>
       <section>
-        <h2 className="mb-3 text-lg font-semibold">Saved searches</h2>
+        <h2 className="mb-3 text-lg font-semibold tracking-[-0.02em]">Saved searches</h2>
         {ent.features.savedSearches === 0 ? (
-          <p className="text-sm text-muted-foreground">Saved searches are part of <Link href="/pricing" className="text-brand underline">Premium</Link>.</p>
+          <p className="text-sm text-muted-foreground">Saved searches are part of <Link href="/pricing" className="font-medium text-foreground underline underline-offset-4">Premium</Link>.</p>
         ) : searches.length ? (
           <div className="space-y-2">
             {searches.map((s) => (
-              <div key={s.id} className="flex items-center gap-4 rounded-xl border p-3">
+              <div key={s.id} className="flex items-center gap-4 rounded-xl surface p-3">
                 <Link href={`/jobs?${toQs(s.query)}`} className="min-w-0 flex-1">
                   <div className="font-medium">{s.name}</div>
                   <div className="truncate text-sm text-muted-foreground">{describe(s.query)}</div>

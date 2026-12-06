@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { and, count, eq, gte } from "drizzle-orm";
 import { db, t } from "@/db";
 import { ResumeChecker } from "@/components/resume-checker";
+import { PageHeader } from "@/components/surface";
 import { getViewer } from "@/lib/session";
 
 export const metadata: Metadata = {
@@ -19,10 +20,10 @@ export default async function ResumeCheckerPage() {
   }
   return (
     <div className="mx-auto max-w-4xl px-4 py-12">
-      <div className="max-w-2xl">
-        <h1 className="text-3xl font-semibold tracking-tight">Resume checker</h1>
-        <p className="mt-2 text-muted-foreground">See how applicant tracking systems read your resume, what&apos;s missing for a specific job, and what to fix first. Your file is analysed in memory and never stored.</p>
-      </div>
+      <PageHeader
+        title="Resume checker"
+        intro="See how applicant tracking systems read your resume, what's missing for a specific job, and what to fix first. Your file is analysed in memory and never stored."
+      />
       <ResumeChecker signedIn={!!user} remaining={user ? Math.max(0, ent.features.resumeChecksPerMonth - used) : 0} limit={ent.features.resumeChecksPerMonth} premium={ent.premium} />
     </div>
   );

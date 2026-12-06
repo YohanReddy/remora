@@ -10,9 +10,9 @@ export function Pagination({ page, pages, basePath, params }: { page: number; pa
     const qs = sp.toString();
     return `${basePath}${qs ? `?${qs}` : ""}`;
   };
-  const cls = "inline-flex h-8 items-center gap-1 rounded-lg border px-3 text-sm hover:bg-accent";
+  const cls = "inline-flex h-9 items-center gap-1 rounded-lg bg-card px-3 text-sm font-medium shadow-[0_0_0_1px_var(--border)] transition-[background-color,scale] duration-150 hover:bg-subtle active:scale-[0.96]";
   return (
-    <nav className="flex items-center justify-between pt-4" aria-label="Pagination">
+    <nav className="flex items-center justify-between pt-6" aria-label="Pagination">
       {page > 1 ? (
         <Link className={cls} href={href(page - 1)} rel="prev">
           <ChevronLeft className="size-4" /> Previous
@@ -20,8 +20,8 @@ export function Pagination({ page, pages, basePath, params }: { page: number; pa
       ) : (
         <span />
       )}
-      <span className="tabular text-sm text-muted-foreground">
-        Page {page} of {pages.toLocaleString()}
+      <span className="font-mono text-xs text-muted-foreground">
+        {page} / {pages.toLocaleString()}
       </span>
       {page < pages ? (
         <Link className={cls} href={href(page + 1)} rel="next">
