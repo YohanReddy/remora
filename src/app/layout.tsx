@@ -4,7 +4,8 @@ import { Toaster } from "@/components/ui/sonner";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ThemeProvider } from "@/components/theme-provider";
-import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { OG_BASE } from "@/lib/seo";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const sans = Schibsted_Grotesk({ variable: "--font-sans", subsets: ["latin"] });
@@ -12,11 +13,14 @@ const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: `${SITE_NAME} — Remote jobs and startups, from the source`, template: `%s · ${SITE_NAME}` },
-  description: "Discover remote jobs pulled directly from company career pages, explore startups on a global map, and reach the people who build them.",
-  openGraph: { siteName: SITE_NAME, type: "website", locale: "en_US" },
+  title: { default: `${SITE_NAME} — ${SITE_TAGLINE}`, template: `%s · ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  // No canonical here: it would be inherited by every page that doesn't set its own.
+  openGraph: OG_BASE,
   twitter: { card: "summary_large_image" },
-  alternates: { canonical: "/" },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
+  formatDetection: { telephone: false, email: false, address: false },
 };
 
 export const viewport: Viewport = {

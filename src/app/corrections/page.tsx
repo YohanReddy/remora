@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { CorrectionForm } from "@/components/correction-form";
 import { ProsePage } from "@/components/prose-page";
 
 export const metadata: Metadata = {
   title: "Corrections & removal requests",
   description: "Ask Remora to correct company or job information, remove founder details, or add a missing company.",
-  alternates: { canonical: "/corrections" },
+  ...pageMeta("/corrections"),
 };
 
 export default async function Corrections({ searchParams }: PageProps<"/corrections">) {

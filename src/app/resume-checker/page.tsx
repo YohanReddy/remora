@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { and, count, eq, gte } from "drizzle-orm";
 import { db, t } from "@/db";
 import { ResumeChecker } from "@/components/resume-checker";
@@ -8,7 +9,7 @@ import { getViewer } from "@/lib/session";
 export const metadata: Metadata = {
   title: "Free ATS resume checker",
   description: "Upload your resume PDF and get an ATS readability score, formatting problems, missing skills and a match score against any job description.",
-  alternates: { canonical: "/resume-checker" },
+  ...pageMeta("/resume-checker"),
 };
 
 export default async function ResumeCheckerPage() {

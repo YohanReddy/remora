@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { ProsePage } from "@/components/prose-page";
 import { absUrl } from "@/lib/site";
@@ -6,7 +7,7 @@ import { absUrl } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Use Remora with AI assistants (MCP)",
   description: "Connect Claude, Cursor or any MCP client to Remora to search remote jobs, startups and founders from your AI assistant.",
-  alternates: { canonical: "/mcp" },
+  ...pageMeta("/mcp"),
 };
 
 const TOOLS = [

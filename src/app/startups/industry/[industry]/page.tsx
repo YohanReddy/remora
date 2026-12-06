@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { StartupsListing } from "@/components/startups-listing";
 import { searchCompanies } from "@/lib/companies";
 import { nf } from "@/lib/format";
-import { indexable } from "@/lib/seo";
+import { indexable, pageMeta } from "@/lib/seo";
 import { STARTUP_INDUSTRIES } from "@/lib/taxonomy";
 
 const find = (slug: string) => STARTUP_INDUSTRIES.find((i) => i.slug === slug);
@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: PageProps<"/startups/industry
   return {
     title: `${ind.name} startups (${nf(total)})`,
     description: `Explore ${nf(total)} ${ind.name} startups worldwide. Filter by country, size and stage, and see which are hiring remotely.`,
-    alternates: { canonical: `/startups/industry/${ind.slug}` },
+    ...pageMeta(`/startups/industry/${ind.slug}`),
     robots: indexable(total),
   };
 }

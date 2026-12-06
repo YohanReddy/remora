@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { JobsListing } from "@/components/jobs-listing";
 
 export const metadata: Metadata = {
   title: "Remote jobs",
   description: "Search remote jobs pulled directly from thousands of company career pages. Filter by country, category, level, salary and technology.",
-  alternates: { canonical: "/jobs" },
+  ...pageMeta("/jobs"),
 };
 
 export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {

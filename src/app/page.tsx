@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { and, desc, eq, gt, isNotNull, sql } from "drizzle-orm";
@@ -8,11 +9,31 @@ import { HeroSearch } from "@/components/hero-search";
 import { logoFor } from "@/lib/companies";
 import { formatSalary, nf, remoteLabel, timeAgo } from "@/lib/format";
 import { flag } from "@/lib/geo";
+import { JsonLd, pageMeta } from "@/lib/seo";
+import { absUrl, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 import { countJobs, jobFacets, jobPath, lastSweep, searchJobs, siteStats } from "@/lib/jobs";
 import { CATEGORY_BY_SLUG } from "@/lib/taxonomy";
 import { visitorGeo } from "@/lib/visitor";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = pageMeta("/");
+
+const SITE_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "Organization", "@id": absUrl("/#org"), name: SITE_NAME, url: absUrl("/"), logo: absUrl("/icon") },
+    {
+      "@type": "WebSite",
+      "@id": absUrl("/#website"),
+      name: SITE_NAME,
+      url: absUrl("/"),
+      description: SITE_DESCRIPTION,
+      publisher: { "@id": absUrl("/#org") },
+      potentialAction: { "@type": "SearchAction", target: { "@type": "EntryPoint", urlTemplate: `${absUrl("/jobs")}?q={search_term_string}` }, "query-input": "required name=search_term_string" },
+    },
+  ],
+};
 
 const POPULAR = [
   { label: "Next.js", href: "/jobs/remote-nextjs" },
@@ -64,6 +85,7 @@ export default async function Home() {
 
   return (
     <div className="mx-auto max-w-6xl px-4">
+      <JsonLd data={SITE_LD} />
       {/* Hero: the pitch on the left, the proof (what just came in) on the right. */}
       <section className="relative isolate grid gap-10 pt-12 pb-16 md:pt-20 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
         <HeroBackdrop />

@@ -18,7 +18,7 @@ import { COUNTRY_BY_CODE, flag } from "@/lib/geo";
 import { searchJobs } from "@/lib/jobs";
 import { getViewer } from "@/lib/session";
 import { absUrl } from "@/lib/site";
-import { indexable, JsonLd } from "@/lib/seo";
+import { indexable, JsonLd, pageMeta } from "@/lib/seo";
 
 async function load(slug: string) {
   const { user, ent } = await getViewer();
@@ -34,7 +34,7 @@ export async function generateMetadata({ params }: PageProps<"/startups/company/
   return {
     title: `${c.name} — company profile, founders & remote jobs`,
     description: desc.slice(0, 160),
-    alternates: { canonical: `/startups/company/${c.slug}` },
+    ...pageMeta(`/startups/company/${c.slug}`),
     robots: indexable(c.description || c.remoteJobs ? 10 : 0),
   };
 }

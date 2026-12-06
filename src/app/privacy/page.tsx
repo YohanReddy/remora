@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { ProsePage } from "@/components/prose-page";
 import { SITE_NAME } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Privacy policy", description: "What data Remora collects, why, and your choices.", alternates: { canonical: "/privacy" } };
+export const metadata: Metadata = { title: "Privacy policy", description: "What data Remora collects, why, and your choices.", ...pageMeta("/privacy") };
 
 export default function Privacy() {
   return (

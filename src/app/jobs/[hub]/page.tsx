@@ -5,7 +5,7 @@ import { JobsListing } from "@/components/jobs-listing";
 import { nf } from "@/lib/format";
 import { countJobs } from "@/lib/jobs";
 import { absUrl } from "@/lib/site";
-import { breadcrumbLd, indexable, JsonLd } from "@/lib/seo";
+import { breadcrumbLd, indexable, JsonLd, pageMeta } from "@/lib/seo";
 import { HUB_BY_SLUG, JOB_HUBS } from "@/lib/taxonomy";
 
 export async function generateMetadata({ params }: PageProps<"/jobs/[hub]">): Promise<Metadata> {
@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: PageProps<"/jobs/[hub]">): Pr
   return {
     title: `${hub.title} (${nf(n)} open)`,
     description: `${nf(n)} ${hub.h1} from company career pages. ${hub.blurb}`,
-    alternates: { canonical: `/jobs/${hub.slug}` },
+    ...pageMeta(`/jobs/${hub.slug}`),
     robots: indexable(n),
   };
 }

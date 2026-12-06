@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -38,9 +39,8 @@ export async function generateMetadata({ params }: PageProps<"/job/[slug]">): Pr
   return {
     title,
     description: desc,
-    alternates: { canonical: jobPath(job) },
+    ...pageMeta(jobPath(job), "article"),
     robots: job.status === "active" ? undefined : { index: false, follow: true },
-    openGraph: { title, description: desc, url: jobPath(job), type: "article" },
   };
 }
 

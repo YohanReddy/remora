@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import { db, t } from "@/db";
 import { JobsListing } from "@/components/jobs-listing";
 import { nf } from "@/lib/format";
-import { indexable } from "@/lib/seo";
+import { indexable, pageMeta } from "@/lib/seo";
 
 async function company(slug: string) {
   return db.query.companies.findFirst({ where: eq(t.companies.slug, slug), columns: { id: true, name: true, slug: true, remoteJobs: true, oneLiner: true } });
@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: PageProps<"/jobs/company/[slu
   return {
     title: `${c.name} remote jobs (${nf(c.remoteJobs)} open)`,
     description: `All ${nf(c.remoteJobs)} open remote and hybrid roles at ${c.name}, read from their own job board. ${c.oneLiner ?? ""}`.trim(),
-    alternates: { canonical: `/jobs/company/${c.slug}` },
+    ...pageMeta(`/jobs/company/${c.slug}`),
     robots: indexable(c.remoteJobs >= 1 ? 5 : 0),
   };
 }

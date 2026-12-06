@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { StartupsListing } from "@/components/startups-listing";
 import { countryCounts } from "@/lib/companies";
@@ -9,7 +10,7 @@ import { STARTUP_INDUSTRIES } from "@/lib/taxonomy";
 export const metadata: Metadata = {
   title: "Startup database",
   description: "Search thousands of startups by industry, country, size and stage. See who is hiring remotely and explore their teams.",
-  alternates: { canonical: "/startups" },
+  ...pageMeta("/startups"),
 };
 
 export default async function StartupsPage({ searchParams }: PageProps<"/startups">) {

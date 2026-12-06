@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { asc, eq } from "drizzle-orm";
 import { Check, Minus } from "lucide-react";
@@ -12,7 +13,7 @@ import { visitorGeo } from "@/lib/visitor";
 export const metadata: Metadata = {
   title: "Pricing",
   description: "Search is free. Premium unlocks full job descriptions, direct application links, founder contacts and advanced filters. From $6/week.",
-  alternates: { canonical: "/pricing" },
+  ...pageMeta("/pricing"),
 };
 
 const ROWS: [string, string | boolean, string | boolean][] = [

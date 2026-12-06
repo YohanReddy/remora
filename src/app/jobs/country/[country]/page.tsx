@@ -6,7 +6,7 @@ import { nf } from "@/lib/format";
 import { COUNTRY_BY_SLUG } from "@/lib/geo";
 import { countJobs } from "@/lib/jobs";
 import { absUrl } from "@/lib/site";
-import { breadcrumbLd, indexable, JsonLd } from "@/lib/seo";
+import { breadcrumbLd, indexable, JsonLd, pageMeta } from "@/lib/seo";
 import { CATEGORIES } from "@/lib/taxonomy";
 
 export async function generateMetadata({ params }: PageProps<"/jobs/country/[country]">): Promise<Metadata> {
@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: PageProps<"/jobs/country/[cou
   return {
     title: `Remote jobs you can do from ${c.name} (${nf(n)} open)`,
     description: `${nf(n)} remote jobs open to people living in ${c.name}, including worldwide roles. Verified against each company's own job board.`,
-    alternates: { canonical: `/jobs/country/${c.slug}` },
+    ...pageMeta(`/jobs/country/${c.slug}`),
     robots: indexable(n),
   };
 }

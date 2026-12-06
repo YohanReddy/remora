@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { ProsePage } from "@/components/prose-page";
 import { SITE_NAME } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Terms of service", description: "The terms for using Remora and Remora Premium.", alternates: { canonical: "/terms" } };
+export const metadata: Metadata = { title: "Terms of service", description: "The terms for using Remora and Remora Premium.", ...pageMeta("/terms") };
 
 export default function Terms() {
   return (

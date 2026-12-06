@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -10,7 +11,7 @@ import { SITE_NAME } from "@/lib/site";
 export const metadata: Metadata = {
   title: "About & data sources",
   description: "How Remora collects remote jobs and startup data: directly from public company job boards, refreshed several times a day, with expired roles removed automatically.",
-  alternates: { canonical: "/about" },
+  ...pageMeta("/about"),
 };
 export const dynamic = "force-dynamic";
 
