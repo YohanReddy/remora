@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { annualUsd, canonicalizeUrl, classifyCategory, classifyLevel, dedupeLocations, normalizePosting, parseSalaryFromText, publicId, sanitizeHtml, slugify, type RawPosting } from "@/ingest/normalize";
+import { annualUsd, textToHtml, canonicalizeUrl, classifyCategory, classifyLevel, dedupeLocations, normalizePosting, parseSalaryFromText, publicId, sanitizeHtml, slugify, type RawPosting } from "@/ingest/normalize";
 import { parseLocation } from "@/lib/geo";
 
 const base: RawPosting = { sourceJobId: "1", title: "Senior Software Engineer", applyUrl: "https://boards.example.com/jobs/1", locations: [] };
@@ -105,5 +105,23 @@ describe("normalizePosting", () => {
   it("decodes entity-escaped HTML once", () => {
     const n = normalizePosting({ ...base, descriptionHtml: "&lt;p&gt;Hello &amp;amp; welcome&lt;/p&gt;" });
     expect(n.descriptionHtml).toContain("<p>");
+  });
+});
+
+describe("storage helpers", () => {
+  it("keeps the content hash stable for identical content and changes it when content changes", () => {
+    const a = normalizePosting({ ...base, descriptionHtml: "<p>Build things</p>" });
+    const b = normalizePosting({ ...base, descriptionHtml: "<p>Build things</p>", locations: ["Remote"] });
+    const c = normalizePosting({ ...base, descriptionHtml: "<p>Build other things</p>" });
+    expect(a.contentHash).toBe(b.contentHash); // location isn't part of the large stored columns
+    expect(a.contentHash).not.toBe(c.contentHash);
+  });
+  it("stores text-only descriptions as escaped HTML paragraphs", () => {
+    const n = normalizePosting({ ...base, descriptionHtml: null, descriptionText: "First <para>\n\nSecond & last" });
+    expect(n.descriptionHtml).toBe("<p>First &lt;para&gt;</p><p>Second &amp; last</p>");
+    expect(n.descriptionText).toContain("Second & last");
+  });
+  it("escapes text in textToHtml", () => {
+    expect(textToHtml("a < b\nc")).toBe("<p>a &lt; b<br>c</p>");
   });
 });

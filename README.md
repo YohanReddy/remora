@@ -62,7 +62,7 @@ company boards ──► adapters (greenhouse / lever / ashby)
 
 - A failed fetch or a failed transaction leaves the previous data untouched.
 - A board that returns 404 three times in a row is disabled and its jobs are expired.
-- Jobs not seen for 7 days are expired, even if their board can't be reached.
+- Jobs not seen for 7 days are expired, even if their board can't be reached. Their descriptions are cut to a short excerpt 7 days after expiry.
 - Only remote and hybrid roles are stored (`INGEST_INCLUDE_ONSITE=true` keeps onsite roles too).
 - Health for each source is tracked: last success, consecutive failures, counts and last error. See **Admin → Data & ingestion**, which also has buttons to run each job and a form to add a board.
 
@@ -70,14 +70,23 @@ company boards ──► adapters (greenhouse / lever / ashby)
 
 | Schedule | Cadence | What it does |
 |---|---|---|
-| `ingest-jobs` | every 15 min | refreshes the boards that are most overdue, within a ~4-minute budget |
-| `discover-boards` | hourly | checks imported startups for public ATS boards and verifies each match by company name or domain |
-| `geocode` | hourly | geocodes new HQ cities through Nominatim (≤1 req/s, cached) |
+| `hourly` | every hour | runs three steps back to back: (1) refreshes the boards that are due; each board is re-read every `INGEST_REFRESH_HOURS` (default 6), within a 2.5-minute budget; (2) checks 30 imported startups for public ATS boards, verifying each match by company name or domain; (3) geocodes up to 20 new HQ cities through Nominatim (≤1 req/s, cached) |
 | `import-startups` | daily 03:15 UTC | refreshes the YC directory import |
 | `alert-digests` | daily 07:00 UTC | emails new matching jobs to each active alert |
 | `maintenance` | daily 04:30 UTC | stale-job sweep, expires lapsed subscriptions, prunes logs |
 
 These are `path` schedules that send a GET with `Authorization: Bearer $CRON_SECRET`. Each route rejects any request without that header.
+
+The frequent work is grouped into one hourly run on purpose: a scale-to-zero database (Neon) then wakes once an hour instead of every few minutes, which keeps compute well inside free-tier hours.
+
+### Storage
+
+Remora is built to fit in a 1 GB free database. With about 6,400 jobs it takes ~120 MB.
+
+- Each description is stored once, as sanitized HTML. Plain text is derived from it when needed.
+- Each job stores a hash of its content. When a refresh finds a job unchanged, the existing description and search data are kept rather than rewritten. Only the small tracking columns change, so autovacuum reclaims the old versions.
+- `scripts/db-tune.ts` (run by `pnpm db:push`) sets `fillfactor = 70` on `jobs`, so most routine updates happen in place.
+- Seven days after a job expires, maintenance replaces its description with a short excerpt and drops its search data.
 
 ---
 
@@ -121,6 +130,7 @@ All of them are listed with comments in [.env.example](.env.example).
 | `CRON_SECRET` | yes | 16+ random characters |
 | `INGEST_USER_AGENT` | no | generic bot identifier; no personal data |
 | `INGEST_INCLUDE_ONSITE` | no | default `false` |
+| `INGEST_REFRESH_HOURS` | no | hours between re-reads of each board; default 6 |
 | `DB_POOL_MAX` | no | default 5 per function instance |
 
 ---
@@ -131,13 +141,14 @@ All of them are listed with comments in [.env.example](.env.example).
 2. **Database:** add **Neon Postgres** from the Vercel Marketplace (Storage → Neon). It sets `DATABASE_URL` for you. Then create the schema and plans from your machine:
    ```bash
    vercel env pull .env.production.local
-   node --env-file=.env.production.local node_modules/drizzle-kit/bin.cjs push
+   node --env-file=.env.production.local node_modules/drizzle-kit/bin.cjs migrate   # applies drizzle/*.sql
+   pnpm exec tsx --env-file=.env.production.local scripts/db-tune.ts
    pnpm exec tsx --env-file=.env.production.local scripts/seed-plans.ts
    pnpm exec tsx --env-file=.env.production.local scripts/ingest.ts yc
    pnpm exec tsx --env-file=.env.production.local scripts/ingest.ts seed
    pnpm exec tsx --env-file=.env.production.local scripts/ingest.ts jobs-all
    ```
-   After that, the schedules keep the data fresh. (Or generate SQL migrations with `pnpm db:generate` and apply them with `pnpm db:migrate`.)
+   After that, the schedules keep the data fresh. For later schema changes: edit `src/db/schema.ts`, run `pnpm db:generate` to add a migration under `drizzle/`, commit it, and apply it with the `migrate` command above. `pnpm db:push` is for the local database only.
 3. **Auth:** set `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_SITE_URL` and `ADMIN_EMAILS`. For Google sign-in, create an OAuth client (Web) with redirect URI `https://YOUR_DOMAIN/api/auth/callback/google`.
 4. **Email:** create a Resend account, verify your sending domain (DNS records), then set `RESEND_API_KEY` and `EMAIL_FROM`.
 5. **Payments (Dodo):**
@@ -162,7 +173,7 @@ These features are built, but they need accounts or data that only the owner can
 - **Google sign-in:** needs OAuth credentials. Email magic link works without them.
 - **AI resume review:** needs an AI Gateway key. The deterministic analysis works without it.
 - **Founder data starts empty.** We found no source that permits bulk reuse of founder contact data, so none is scraped. Admins add founders by hand in **Admin → Companies & founders**, and every entry needs a public source URL and an email verification status. Founders can request removal at `/corrections`.
-- **Job coverage** grows as `discover-boards` finds more public ATS boards. Admins can also add boards by hand.
+- **Job coverage** grows as the hourly run finds more public ATS boards. Admins can also add boards by hand.
 
 ## Project layout
 

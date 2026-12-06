@@ -228,8 +228,8 @@ export const jobs = pgTable(
     fingerprint: text("fingerprint").notNull(), // company + normalized title + location (cross-source dedupe)
     title: text("title").notNull(),
     slug: text("slug").notNull(),
-    descriptionHtml: text("description_html"),
-    descriptionText: text("description_text"),
+    descriptionHtml: text("description_html"), // sanitized; plain text is derived from it when needed
+    contentHash: text("content_hash"), // hash of title/department/category/description: unchanged rows skip rewriting large columns
     applyUrl: text("apply_url").notNull(),
     canonicalUrl: text("canonical_url").notNull(),
     locationRaw: text("location_raw"),
@@ -253,10 +253,9 @@ export const jobs = pgTable(
     lastSeenAt: now("last_seen_at"),
     expiredAt: ts("expired_at"),
     updatedAt: now("updated_at"),
-    search: tsvector("search").generatedAlwaysAs(
-      (): SQL =>
-        sql`setweight(to_tsvector('english', coalesce(${jobs.title}, '')), 'A') || setweight(to_tsvector('english', coalesce(${jobs.department}, '') || ' ' || coalesce(${jobs.category}, '')), 'B') || setweight(to_tsvector('english', left(coalesce(${jobs.descriptionText}, ''), 20000)), 'D')`,
-    ),
+    // Written by ingestion only when content changes (a generated column would be recomputed, and its
+    // large value rewritten, on every refresh). See jobSearchVector in src/ingest/publish.ts.
+    search: tsvector("search"),
   },
   (t) => [
     uniqueIndex("jobs_source_uq").on(t.source, t.sourceJobId),

@@ -2,6 +2,7 @@ import { and, desc, eq, gte, ilike, inArray, isNotNull, or, sql, type SQL } from
 import { db, t } from "@/db";
 import type { JobQuery } from "@/db/schema";
 import type { Entitlements } from "./entitlements";
+import { htmlToText } from "@/ingest/normalize";
 
 export const PAGE_SIZE = 30;
 export const PREVIEW_CHARS = 700;
@@ -185,7 +186,6 @@ export async function getJob(publicId: string, ent: Pick<Entitlements, "features
       status: t.jobs.status,
       expiredAt: t.jobs.expiredAt,
       descriptionHtml: t.jobs.descriptionHtml,
-      descriptionText: t.jobs.descriptionText,
       applyUrl: t.jobs.applyUrl,
       source: t.jobs.source,
       remoteRegions: t.jobs.remoteRegions,
@@ -206,7 +206,8 @@ export async function getJob(publicId: string, ent: Pick<Entitlements, "features
     .where(eq(t.jobs.publicId, publicId))
     .limit(1);
   if (!row) return null;
-  const { descriptionHtml, descriptionText, applyUrl, ...rest } = row;
+  const { descriptionHtml, applyUrl, ...rest } = row;
+  const descriptionText = descriptionHtml ? htmlToText(descriptionHtml) : "";
   const full = ent.features.fullDescriptions;
   const preview = (descriptionText ?? "").slice(0, PREVIEW_CHARS);
   return {

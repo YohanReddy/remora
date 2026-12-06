@@ -24,7 +24,9 @@ export type NormalizedJob = {
   title: string;
   slug: string;
   descriptionHtml: string | null;
+  /** Plain text of the description: used during ingestion (search, skills, salary), not stored. */
   descriptionText: string | null;
+  contentHash: string;
   applyUrl: string;
   canonicalUrl: string;
   locationRaw: string | null;
@@ -92,6 +94,17 @@ export function htmlToText(html: string): string {
     .replace(/[ \t]+/g, " ")
     .replace(/\n\s*\n+/g, "\n\n")
     .trim();
+}
+
+/** Escape plain text and split it into paragraphs. */
+export function textToHtml(text: string): string {
+  const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return text
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`)
+    .join("");
 }
 
 export function slugify(s: string, max = 80) {
@@ -256,8 +269,11 @@ export function normalizePosting(p: RawPosting): NormalizedJob {
   const title = decodeEntities(p.title).replace(/\s+/g, " ").trim();
   // Greenhouse returns entity-escaped HTML ("&lt;p&gt;"); decode once before sanitizing.
   const rawHtml = p.descriptionHtml ?? null;
-  const html = rawHtml ? sanitizeHtml(rawHtml.includes("&lt;") ? decodeEntities(rawHtml) : rawHtml) : null;
+  let html = rawHtml?.trim() ? sanitizeHtml(rawHtml.includes("&lt;") ? decodeEntities(rawHtml) : rawHtml) : null;
   const text = p.descriptionText?.trim() || (html ? htmlToText(html) : null);
+  if (!html && text) html = textToHtml(text); // only HTML is stored, so keep text-only descriptions as paragraphs
+  const department = p.department?.trim() || null;
+  const category = p.category ?? classifyCategory(title, p.department);
 
   const locs = dedupeLocations(p.locations);
   const locationRaw = locs.join(" · ") || null;
@@ -298,6 +314,7 @@ export function normalizePosting(p: RawPosting): NormalizedJob {
     slug: slugify(title) || "job",
     descriptionHtml: html,
     descriptionText: text,
+    contentHash: createHash("sha1").update([title, department, category, html].join("\u0000")).digest("hex").slice(0, 16),
     applyUrl: p.applyUrl.trim(),
     canonicalUrl: canonicalizeUrl(p.applyUrl),
     locationRaw,
@@ -307,8 +324,8 @@ export function normalizePosting(p: RawPosting): NormalizedJob {
     remoteRegions: [...regions].sort(),
     employmentType: normalizeEmploymentType(p.employmentType, title),
     experienceLevel: classifyLevel(title),
-    department: p.department?.trim() || null,
-    category: p.category ?? classifyCategory(title, p.department),
+    department,
+    category,
     skills: extractSkills(title, text),
     salaryMin,
     salaryMax,

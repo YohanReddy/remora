@@ -11,6 +11,14 @@ const validJob = z.object({
   applyUrl: z.string().url().refine((u) => /^https?:\/\//.test(u), "must be http(s)"),
 });
 
+/** Characters of description indexed for search; most postings are shorter than this. */
+export const SEARCH_TEXT_CHARS = 10_000;
+
+/** Weighted search vector: title (A), department + category (B), description text (D). */
+export function jobSearchVector(title: string, department: string | null, category: string | null, text: string | null) {
+  return sql`setweight(to_tsvector('english', ${title}), 'A') || setweight(to_tsvector('english', ${`${department ?? ""} ${category ?? ""}`}), 'B') || setweight(to_tsvector('english', ${(text ?? "").slice(0, SEARCH_TEXT_CHARS)}), 'D')`;
+}
+
 export type PublishStats = { fetched: number; kept: number; inserted: number; updated: number; expired: number; rejected: number; anomaly: string | null };
 
 type SourceRow = typeof t.sources.$inferSelect;
@@ -81,8 +89,9 @@ export async function publishBoard(source: SourceRow, postings: RawPosting[], ru
   await db.transaction(async (tx) => {
     const now = new Date();
     for (let i = 0; i < toWrite.length; i += 200) {
-      const chunk = toWrite.slice(i, i + 200).map((j) => ({
+      const chunk = toWrite.slice(i, i + 200).map(({ descriptionText, ...j }) => ({
         ...j,
+        search: jobSearchVector(j.title, j.department, j.category, descriptionText),
         publicId: publicId(source.type, j.sourceJobId),
         companyId,
         sourceId: source.id,
@@ -101,8 +110,11 @@ export async function publishBoard(source: SourceRow, postings: RawPosting[], ru
             title: sql`excluded.title`,
             slug: sql`excluded.slug`,
             fingerprint: sql`excluded.fingerprint`,
-            descriptionHtml: sql`excluded.description_html`,
-            descriptionText: sql`excluded.description_text`,
+            // Keep the stored large values when content is unchanged: Postgres then reuses the existing
+            // out-of-line (TOAST) data instead of writing a new copy on every refresh.
+            descriptionHtml: sql`case when ${t.jobs.contentHash} is distinct from excluded.content_hash then excluded.description_html else ${t.jobs.descriptionHtml} end`,
+            search: sql`case when ${t.jobs.contentHash} is distinct from excluded.content_hash then excluded.search else ${t.jobs.search} end`,
+            contentHash: sql`excluded.content_hash`,
             applyUrl: sql`excluded.apply_url`,
             canonicalUrl: sql`excluded.canonical_url`,
             locationRaw: sql`excluded.location_raw`,

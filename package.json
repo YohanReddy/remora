@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "db:start": "pglite-server --db=./data/pglite --port=5433 --max-connections=10",
-    "db:push": "drizzle-kit push --force",
+    "db:push": "drizzle-kit push --force && tsx scripts/db-tune.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx --env-file=.env.local scripts/seed-plans.ts",

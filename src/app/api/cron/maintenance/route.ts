@@ -8,8 +8,14 @@ export const maxDuration = 300;
 export const GET = cronHandler(async () => {
   const staleJobs = await expireStale();
   const lapsedSubs = await expireLapsedSubscriptions();
-  // Keep operational tables small: drop expired job bodies after 30 days, old logs after 90.
-  await db.execute(sql`update jobs set description_html = null, description_text = left(description_text, 1000) where status = 'expired' and expired_at < now() - interval '30 days' and description_html is not null`);
+  // Keep the database small (free-tier friendly): 7 days after a job expires, keep only a short plain-text
+  // excerpt for its "no longer available" page and drop its search vector. Old logs go after 90/30 days.
+  await db.execute(sql`
+    update jobs set
+      description_html = '<p>' || left(trim(regexp_replace(regexp_replace(description_html, '<[^>]+>', ' ', 'g'), '[[:space:]]+', ' ', 'g')), 600) || '…</p>',
+      search = null,
+      content_hash = null
+    where status = 'expired' and expired_at < now() - interval '7 days' and search is not null`);
   await db.delete(t.searchLogs).where(lt(t.searchLogs.createdAt, sql`now() - interval '90 days'`));
   await db.delete(t.ingestionErrors).where(lt(t.ingestionErrors.createdAt, sql`now() - interval '30 days'`));
   return { staleJobs, lapsedSubs };
