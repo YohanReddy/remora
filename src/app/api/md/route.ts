@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { contactMarkdown, docsMarkdown, mcpMarkdown, notFoundMarkdown } from "@/lib/agent-content";
 import { MD_PATH_HEADER, routeKind } from "@/lib/agent";
+import { agentFrontMatter } from "@/lib/discovery";
 import { getCompany } from "@/lib/companies";
 import { getEntitlements } from "@/lib/entitlements";
 import { formatSalary, nf, remoteLabel } from "@/lib/format";
@@ -18,7 +19,7 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const path = req.headers.get(MD_PATH_HEADER) || url.searchParams.get("path") || (url.pathname !== "/api/md" ? url.pathname : "/");
   const body = routeKind(path) === "markdown" ? await render(path.length > 1 ? path.replace(/\/$/, "") : path) : null;
-  return new Response(body ?? notFoundMarkdown(path), {
+  return new Response(agentFrontMatter() + (body ?? notFoundMarkdown(path)), {
     status: body ? 200 : 404,
     headers: {
       "Content-Type": "text/markdown; charset=utf-8",

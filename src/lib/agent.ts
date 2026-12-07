@@ -49,8 +49,8 @@ export const MD_PATH_HEADER = "x-remora-md-path";
 const MARKDOWN_PAGES = new Set(["/", "/about", "/docs", "/mcp", "/contact"]);
 const MARKDOWN_PATTERNS = [/^\/job\/[^/]+$/, /^\/startups\/company\/[^/]+$/];
 
-/** Every other page the app serves. These stay HTML even when Markdown is asked for. */
-const HTML_PAGES = new Set(["/jobs", "/startups", "/map", "/resume-checker", "/pricing", "/corrections", "/privacy", "/terms", "/login", "/icon", "/apple-icon"]);
+/** Every other route the app serves (pages and well-known documents). These keep their own format even when Markdown is asked for. */
+const HTML_PAGES = new Set(["/mcp/server-card", "/jobs", "/startups", "/map", "/resume-checker", "/pricing", "/corrections", "/privacy", "/terms", "/login", "/icon", "/apple-icon"]);
 const HTML_PATTERNS = [
   /^\/(account|admin)(\/.*)?$/,
   /^\/jobs\/[^/]+$/,
@@ -58,6 +58,7 @@ const HTML_PATTERNS = [
   /^\/startups\/(country|industry)\/[^/]+$/,
   /\/opengraph-image(-\w+)?$/,
   /^\/sitemap\//,
+  /^\/\.well-known\//,
 ];
 
 export type RouteKind = "markdown" | "html" | "unknown";

@@ -4,6 +4,8 @@ import { Toaster } from "@/components/ui/sonner";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ThemeProvider } from "@/components/theme-provider";
+import Script from "next/script";
+import { agentSearchMeta } from "@/lib/discovery";
 import { OG_BASE } from "@/lib/seo";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
 import "./globals.css";
@@ -21,6 +23,8 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
   formatDetection: { telephone: false, email: false, address: false },
+  // Cloudflare "Search for Agents": advertise the site search endpoint to agents.
+  other: Object.fromEntries(Object.entries(agentSearchMeta()).map(([k, v]) => [`agent:${k}`, v])),
 };
 
 export const viewport: Viewport = {
@@ -39,6 +43,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <main className="flex-1">{children}</main>
           <SiteFooter />
           <Toaster position="bottom-center" />
+          {/* WebMCP: registers read-only Remora tools with in-browser agents (document.modelContext). No-op elsewhere. */}
+          <Script src="/api/mcp?webmcp-script" strategy="afterInteractive" />
         </ThemeProvider>
       </body>
     </html>

@@ -59,6 +59,10 @@ ${list(HOW_TO_CALL)}
 
 ${link(`${SITE_NAME} API docs`, "/docs", "API overview: MCP tools, authentication, limits and Markdown content negotiation")}
 ${link(`${SITE_NAME} MCP server`, "/mcp", "Connect Claude, Cursor or any MCP client; tool reference and example prompts")}
+${link(`${SITE_NAME} MCP server card`, "/mcp/server-card", "MCP Server Card (SEP-2127) describing the Streamable HTTP endpoint")}
+${link("Agent search", "/.well-known/search?q=rust", "Site search for agents, Markdown results (`?q=<query>`)")}
+${link("Agent skill", "/.well-known/agent-skills/index.json", "Agent Skills index with a SKILL.md for searching Remora")}
+${link("API catalog", "/.well-known/api-catalog", "RFC 9727 API catalog")}
 ${link("About & data sources", "/about", "Where the jobs and startup data come from, freshness and expiry rules")}
 
 ## Browse
@@ -172,6 +176,11 @@ curl -H 'Accept: text/markdown' ${absUrl("/")}
 ## Machine-readable files
 
 - [llms.txt](${absUrl("/llms.txt")})
+- [MCP Server Card](${absUrl("/mcp/server-card")}) (also at \`/.well-known/mcp/server-card.json\`)
+- [API catalog](${absUrl("/.well-known/api-catalog")}) (RFC 9727), [AI catalog](${absUrl("/.well-known/ai-catalog.json")}), [ARD manifest](${absUrl("/.well-known/ard.json")})
+- [Agent Skills index](${absUrl("/.well-known/agent-skills/index.json")})
+- Agent search: \`GET ${absUrl("/.well-known/search")}?q=<query>\` returns Markdown results
+- [Health](${absUrl("/api/health")})
 - [robots.txt](${absUrl("/robots.txt")}) and sitemaps listed in it
 `;
 }

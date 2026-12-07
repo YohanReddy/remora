@@ -35,6 +35,11 @@ export default function Docs() {
       <h2>Machine-readable files</h2>
       <ul>
         <li><a href="/llms.txt">llms.txt</a> — what {SITE_NAME} is, when to use it and how to call it.</li>
+        <li><a href="/mcp/server-card">MCP Server Card</a> (also at <code>/.well-known/mcp/server-card.json</code>).</li>
+        <li><a href="/.well-known/api-catalog">API catalog</a> (RFC 9727), <a href="/.well-known/ai-catalog.json">AI catalog</a> and <a href="/.well-known/ard.json">ARD manifest</a>.</li>
+        <li><a href="/.well-known/agent-skills/index.json">Agent Skills index</a> with a SKILL.md for searching {SITE_NAME}.</li>
+        <li>Agent search: <code>GET /.well-known/search?q=&lt;query&gt;</code> returns Markdown results.</li>
+        <li><a href="/api/health">Health</a> status endpoint.</li>
         <li><a href="/robots.txt">robots.txt</a> and the sitemaps it lists.</li>
       </ul>
       <p>Data is the same live index as the website, including the freshness and expiry rules on <Link href="/about">About</Link>. Questions: <Link href="/contact">Contact</Link>.</p>

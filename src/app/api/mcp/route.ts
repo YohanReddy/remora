@@ -7,6 +7,7 @@ import { getCompany, logoFor, searchCompanies } from "@/lib/companies";
 import { getEntitlements } from "@/lib/entitlements";
 import { formatSalary, remoteLabel } from "@/lib/format";
 import { getJob, jobPath, searchJobs } from "@/lib/jobs";
+import { MCP_VERSION, WEBMCP_TOOLS } from "@/lib/discovery";
 import { absUrl } from "@/lib/site";
 
 export const maxDuration = 60;
@@ -114,7 +115,7 @@ const handler = createMcpHandler(
       },
     );
   },
-  { serverInfo: { name: "remora", version: "1.0.0" } },
+  { serverInfo: { name: "remora", version: MCP_VERSION }, experimental_webMcp: { tools: WEBMCP_TOOLS } },
 );
 
 /** API keys: `Authorization: Bearer rmr_...`. Missing key → anonymous free tier. */

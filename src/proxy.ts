@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { addVary, isMcpRequest, MD_PATH_HEADER, prefersMarkdown, routeKind } from "@/lib/agent";
+import { agentLinkHeader } from "@/lib/discovery";
 
 /**
  * Agent-facing routing, before pages render:
@@ -25,6 +26,8 @@ export function proxy(req: NextRequest) {
     res = NextResponse.rewrite(target, { request: { headers } });
   } else {
     res = NextResponse.next();
+    // RFC 8288: point agents at the API catalog, docs, MCP server card and AI catalog.
+    if (pathname === "/") res.headers.append("Link", agentLinkHeader());
   }
   res.headers.set("Vary", addVary(res.headers.get("Vary"), "Accept"));
   return res;

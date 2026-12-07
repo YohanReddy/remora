@@ -54,6 +54,8 @@ describe("routeKind", () => {
     expect(routeKind("/about/opengraph-image")).toBe("html");
     expect(routeKind("/__ora-404-probe")).toBe("unknown");
     expect(routeKind("/jobs/a/b/c")).toBe("unknown");
+    expect(routeKind("/.well-known/search")).toBe("html"); // own route, keeps its own format
+    expect(routeKind("/mcp/server-card")).toBe("html");
   });
 });
 
@@ -70,6 +72,8 @@ describe("proxy", () => {
   it("leaves HTML requests alone but still varies on Accept", () => {
     const res = proxy(req("/", { accept: "text/html" }));
     expect(rewriteOf(res)).toBeNull();
+    expect(res.headers.get("link")).toContain('</.well-known/api-catalog>; rel="api-catalog"');
+    expect(res.headers.get("link")).toContain('rel="service-doc"');
     expect(res.headers.get("vary")).toContain("Accept");
   });
   it("sends unknown paths to the Markdown 404 and keeps HTML-only pages as HTML", () => {
@@ -90,7 +94,9 @@ describe("Markdown route", () => {
       expect(res.status).toBe(200);
       expect(res.headers.get("content-type")).toMatch(/^text\/markdown/);
       expect(res.headers.get("vary")).toBe("Accept");
-      expect(await res.text()).toMatch(/^# /);
+      const body = await res.text();
+      expect(body).toMatch(/^---\nagent:\n/); // Search for Agents front matter
+      expect(body).toMatch(/^# /m);
     }
   });
   it("returns a Markdown 404 with links for unknown paths", async () => {
