@@ -117,7 +117,7 @@ All of them are listed with comments in [.env.example](.env.example).
 | Variable | Required | Notes |
 |---|---|---|
 | `DATABASE_URL` | yes | Postgres 15+. Use the **pooled** URL in production. |
-| `NEXT_PUBLIC_SITE_URL` | yes | e.g. `https://remora.jobs`. Used for canonical URLs, sitemaps, emails and OAuth. |
+| `NEXT_PUBLIC_SITE_URL` | yes | e.g. `https://www.remora.works`. Used for canonical URLs, sitemaps, emails and OAuth. |
 | `NEXT_PUBLIC_SITE_NAME` | no | default `Remora` |
 | `BETTER_AUTH_SECRET` | yes | 32+ random characters |
 | `BETTER_AUTH_URL` | yes | same as the site URL |
