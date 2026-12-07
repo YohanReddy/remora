@@ -19,7 +19,7 @@ export default async function sitemap(props: { id: Promise<string> }): Promise<M
   const id = Number(await props.id);
   const now = new Date();
   if (id === 0) {
-    const statics = ["/", "/jobs", "/startups", "/map", "/resume-checker", "/pricing", "/mcp", "/about", "/corrections", "/privacy", "/terms"].map((p) => ({ url: absUrl(p), lastModified: now, changeFrequency: "daily" as const, priority: p === "/" ? 1 : 0.8 }));
+    const statics = ["/", "/jobs", "/startups", "/map", "/resume-checker", "/pricing", "/mcp", "/docs", "/about", "/contact", "/corrections", "/privacy", "/terms"].map((p) => ({ url: absUrl(p), lastModified: now, changeFrequency: "daily" as const, priority: p === "/" ? 1 : 0.8 }));
     // Count live jobs per hub/country in one pass each, then keep only indexable pages.
     const [cats, skills, countries, startupCountries] = await Promise.all([
       db.execute<{ k: string; n: number }>(sql`select category k, count(*)::int n from jobs where status='active' and remote_type='remote' group by 1`),

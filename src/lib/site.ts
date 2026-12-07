@@ -6,3 +6,18 @@ export const SITE_NAME = process.env.NEXT_PUBLIC_SITE_NAME || "Remora";
 export const SITE_TAGLINE = "Remote jobs and startups, from the source";
 export const SITE_DESCRIPTION = "Discover remote jobs pulled directly from company career pages, explore startups on a global map, and reach the people who build them.";
 export const absUrl = (path: string) => `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
+
+/** Public contact address. Set CONTACT_EMAIL; falls back to the address transactional email is sent from. */
+export const CONTACT_EMAIL = process.env.CONTACT_EMAIL || (process.env.EMAIL_FROM || "Remora <hello@remora.jobs>").match(/<([^>]+)>/)?.[1] || null;
+/** Optional public profiles (e.g. a GitHub org), comma-separated. Linked from the footer and Organization JSON-LD. */
+export const SAME_AS = (process.env.NEXT_PUBLIC_SAME_AS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+/** Registered business address, published only when configured (CONTACT_ADDRESS_COUNTRY at minimum). */
+export const POSTAL_ADDRESS = process.env.CONTACT_ADDRESS_COUNTRY
+  ? {
+      streetAddress: process.env.CONTACT_ADDRESS_STREET || undefined,
+      addressLocality: process.env.CONTACT_ADDRESS_LOCALITY || undefined,
+      addressRegion: process.env.CONTACT_ADDRESS_REGION || undefined,
+      postalCode: process.env.CONTACT_ADDRESS_POSTAL_CODE || undefined,
+      addressCountry: process.env.CONTACT_ADDRESS_COUNTRY,
+    }
+  : null;

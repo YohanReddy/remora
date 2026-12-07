@@ -9,6 +9,7 @@ import { HeroSearch } from "@/components/hero-search";
 import { logoFor } from "@/lib/companies";
 import { formatSalary, nf, remoteLabel, timeAgo } from "@/lib/format";
 import { flag } from "@/lib/geo";
+import { organizationLd } from "@/lib/agent-content";
 import { JsonLd, pageMeta } from "@/lib/seo";
 import { absUrl, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 import { countJobs, jobFacets, jobPath, lastSweep, searchJobs, siteStats } from "@/lib/jobs";
@@ -22,7 +23,7 @@ export const metadata: Metadata = pageMeta("/");
 const SITE_LD = {
   "@context": "https://schema.org",
   "@graph": [
-    { "@type": "Organization", "@id": absUrl("/#org"), name: SITE_NAME, url: absUrl("/"), logo: absUrl("/icon") },
+    organizationLd(),
     {
       "@type": "WebSite",
       "@id": absUrl("/#website"),

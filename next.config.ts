@@ -25,6 +25,8 @@ const nextConfig: NextConfig = {
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
         ],
       },
+      // Pages answer `Accept: text/markdown` with Markdown (see src/proxy.ts), so caches must key on Accept.
+      { source: "/((?!api/|_next/|.*\\.[\\w]+$).*)", headers: [{ key: "Vary", value: "Accept" }] },
     ];
   },
 };

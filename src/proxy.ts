@@ -1,0 +1,36 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { addVary, isMcpRequest, MD_PATH_HEADER, prefersMarkdown, routeKind } from "@/lib/agent";
+
+/**
+ * Agent-facing routing, before pages render:
+ * - `/mcp` speaks MCP Streamable HTTP to MCP clients (rewritten to /api/mcp) and stays a docs page for browsers.
+ * - `Accept: text/markdown` gets a Markdown rendition (or a Markdown 404) from /api/md.
+ * Every page response carries `Vary: Accept`, since its body depends on it.
+ */
+export function proxy(req: NextRequest) {
+  const { pathname } = req.nextUrl;
+  const accept = req.headers.get("accept");
+
+  if (pathname === "/mcp" && isMcpRequest(req.method, accept)) {
+    return NextResponse.rewrite(new URL("/api/mcp", req.url));
+  }
+
+  let res: NextResponse;
+  if ((req.method === "GET" || req.method === "HEAD") && prefersMarkdown(accept) && routeKind(pathname) !== "html") {
+    const target = new URL("/api/md", req.url);
+    target.searchParams.set("path", pathname);
+    // The handler sees the original URL on a rewrite, so pass the page path as a header too.
+    const headers = new Headers(req.headers);
+    headers.set(MD_PATH_HEADER, pathname);
+    res = NextResponse.rewrite(target, { request: { headers } });
+  } else {
+    res = NextResponse.next();
+  }
+  res.headers.set("Vary", addVary(res.headers.get("Vary"), "Accept"));
+  return res;
+}
+
+export const config = {
+  // Pages only: skip API routes, Next internals and any path with a file extension (llms.txt, robots.txt, images).
+  matcher: ["/((?!api/|_next/|.*\\.[\\w]+$).*)"],
+};

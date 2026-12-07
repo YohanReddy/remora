@@ -1,12 +1,13 @@
 import Link from "next/link";
+import { SAME_AS } from "@/lib/site";
 import { CATEGORIES } from "@/lib/taxonomy";
 import { Wordmark } from "./site-header";
 
 const COLS = [
-  { title: "Product", links: [["/jobs", "Remote jobs"], ["/startups", "Startups"], ["/map", "Startup map"], ["/resume-checker", "Resume checker"], ["/pricing", "Pricing"], ["/mcp", "Use with AI (MCP)"]] },
+  { title: "Product", links: [["/jobs", "Remote jobs"], ["/startups", "Startups"], ["/map", "Startup map"], ["/resume-checker", "Resume checker"], ["/pricing", "Pricing"], ["/mcp", "Use with AI (MCP)"], ["/docs", "API docs"]] },
   { title: "Popular", links: CATEGORIES.slice(0, 6).map((c) => [`/jobs/remote-${c.slug}`, `Remote ${c.name}`]) },
   { title: "Countries", links: [["/jobs/country/united-states", "Remote jobs in the US"], ["/jobs/country/india", "Remote jobs in India"], ["/jobs/country/germany", "Remote jobs in Germany"], ["/jobs/country/united-kingdom", "Remote jobs in the UK"], ["/jobs/country/canada", "Remote jobs in Canada"], ["/startups/country/india", "Startups in India"]] },
-  { title: "Company", links: [["/about", "About & data sources"], ["/corrections", "Corrections & removal"], ["/privacy", "Privacy"], ["/terms", "Terms"]] },
+  { title: "Company", links: [["/about", "About & data sources"], ["/contact", "Contact"], ["/corrections", "Corrections & removal"], ["/privacy", "Privacy"], ["/terms", "Terms"], ...SAME_AS.filter((u) => u.includes("github.com")).slice(0, 1).map((u) => [u, "GitHub"])] },
 ];
 
 export function SiteFooter() {

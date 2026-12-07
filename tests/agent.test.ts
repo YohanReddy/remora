@@ -1,0 +1,134 @@
+import { describe, expect, it } from "vitest";
+import { NextRequest } from "next/server";
+import { addVary, isMcpRequest, parseAccept, prefersMarkdown, routeKind } from "@/lib/agent";
+import { llmsTxt, notFoundMarkdown, organizationLd } from "@/lib/agent-content";
+import { proxy } from "@/proxy";
+import { GET as markdownGET } from "@/app/api/md/route";
+import { GET as llmsGET } from "@/app/llms.txt/route";
+
+describe("Accept negotiation", () => {
+  it("parses q-values", () => {
+    expect(parseAccept("text/html;q=0.8, text/markdown")).toEqual([{ type: "text/html", q: 0.8 }, { type: "text/markdown", q: 1 }]);
+  });
+  it("serves Markdown only when asked for explicitly", () => {
+    expect(prefersMarkdown("text/markdown")).toBe(true);
+    expect(prefersMarkdown("text/markdown, text/html;q=0.9")).toBe(true);
+    expect(prefersMarkdown("text/html, text/markdown")).toBe(true); // tie: explicit Markdown wins
+    expect(prefersMarkdown("text/html, text/markdown;q=0.5")).toBe(false);
+    expect(prefersMarkdown("text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")).toBe(false);
+    expect(prefersMarkdown("*/*")).toBe(false);
+    expect(prefersMarkdown(null)).toBe(false);
+    expect(prefersMarkdown("text/markdown;q=0")).toBe(false);
+  });
+  it("adds Accept to Vary once", () => {
+    expect(addVary("rsc, next-router-state-tree", "Accept")).toBe("rsc, next-router-state-tree, Accept");
+    expect(addVary("accept", "Accept")).toBe("accept");
+    expect(addVary(null, "Accept")).toBe("Accept");
+  });
+});
+
+describe("MCP detection on /mcp", () => {
+  it("routes JSON-RPC and SSE requests to the MCP server", () => {
+    expect(isMcpRequest("POST", "application/json, text/event-stream")).toBe(true);
+    expect(isMcpRequest("DELETE", null)).toBe(true);
+    expect(isMcpRequest("GET", "text/event-stream")).toBe(true);
+    expect(isMcpRequest("GET", "application/json")).toBe(true);
+  });
+  it("keeps the docs page for browsers, curl and Markdown readers", () => {
+    expect(isMcpRequest("GET", "text/html,*/*;q=0.8")).toBe(false);
+    expect(isMcpRequest("GET", "*/*")).toBe(false);
+    expect(isMcpRequest("GET", "text/markdown")).toBe(false);
+    expect(isMcpRequest("HEAD", "application/json")).toBe(false);
+  });
+});
+
+describe("routeKind", () => {
+  it("classifies paths", () => {
+    expect(routeKind("/")).toBe("markdown");
+    expect(routeKind("/docs/")).toBe("markdown");
+    expect(routeKind("/job/senior-engineer-0123456789ab")).toBe("markdown");
+    expect(routeKind("/startups/company/acme")).toBe("markdown");
+    expect(routeKind("/jobs")).toBe("html");
+    expect(routeKind("/jobs/country/india")).toBe("html");
+    expect(routeKind("/account/settings")).toBe("html");
+    expect(routeKind("/about/opengraph-image")).toBe("html");
+    expect(routeKind("/__ora-404-probe")).toBe("unknown");
+    expect(routeKind("/jobs/a/b/c")).toBe("unknown");
+  });
+});
+
+const req = (path: string, init: { method?: string; accept?: string } = {}) =>
+  new NextRequest(`https://remora.works${path}`, { method: init.method ?? "GET", headers: init.accept ? { accept: init.accept } : {} });
+const rewriteOf = (res: Response) => res.headers.get("x-middleware-rewrite");
+
+describe("proxy", () => {
+  it("rewrites Markdown requests for the homepage and sets Vary: Accept", () => {
+    const res = proxy(req("/", { accept: "text/markdown" }));
+    expect(rewriteOf(res)).toBe("https://remora.works/api/md?path=%2F");
+    expect(res.headers.get("vary")).toContain("Accept");
+  });
+  it("leaves HTML requests alone but still varies on Accept", () => {
+    const res = proxy(req("/", { accept: "text/html" }));
+    expect(rewriteOf(res)).toBeNull();
+    expect(res.headers.get("vary")).toContain("Accept");
+  });
+  it("sends unknown paths to the Markdown 404 and keeps HTML-only pages as HTML", () => {
+    expect(rewriteOf(proxy(req("/nope", { accept: "text/markdown" })))).toContain("/api/md?path=%2Fnope");
+    expect(rewriteOf(proxy(req("/jobs", { accept: "text/markdown" })))).toBeNull();
+  });
+  it("rewrites MCP clients on /mcp to the MCP handler", () => {
+    expect(rewriteOf(proxy(req("/mcp", { method: "POST", accept: "application/json, text/event-stream" })))).toBe("https://remora.works/api/mcp");
+    expect(rewriteOf(proxy(req("/mcp", { accept: "text/html" })))).toBeNull();
+  });
+});
+
+describe("Markdown route", () => {
+  const get = (path: string) => markdownGET(new Request(`https://remora.works/api/md?path=${encodeURIComponent(path)}`));
+  it("renders static pages as Markdown", async () => {
+    for (const p of ["/docs", "/mcp", "/contact"]) {
+      const res = await get(p);
+      expect(res.status).toBe(200);
+      expect(res.headers.get("content-type")).toMatch(/^text\/markdown/);
+      expect(res.headers.get("vary")).toBe("Accept");
+      expect(await res.text()).toMatch(/^# /);
+    }
+  });
+  it("returns a Markdown 404 with links for unknown paths", async () => {
+    const res = await get("/__ora-404-probe");
+    expect(res.status).toBe(404);
+    expect(res.headers.get("content-type")).toMatch(/^text\/markdown/);
+    const body = await res.text();
+    expect(body).toContain("404");
+    expect(body).toContain("/llms.txt");
+  });
+  it("reads the page path from the proxy header on a rewrite", async () => {
+    const res = await markdownGET(new Request("https://remora.works/__ora-404-probe", { headers: { "x-remora-md-path": "/__ora-404-probe" } }));
+    expect(res.status).toBe(404);
+    expect(await res.text()).toContain("`/__ora-404-probe`");
+  });
+  it("404 body is self-explanatory", () => {
+    expect(notFoundMarkdown("/x").length).toBeGreaterThan(20);
+  });
+});
+
+describe("llms.txt", () => {
+  it("follows the llmstxt.org shape and says when to use Remora", async () => {
+    const res = llmsGET();
+    expect(res.headers.get("content-type")).toMatch(/^text\/plain/);
+    const body = llmsTxt();
+    expect(body).toMatch(/^# \S+/);
+    expect(body.split("\n")[2]).toMatch(/^> /);
+    expect(body).toMatch(/^## When to use /m);
+    expect(body).toMatch(/^## How to call /m);
+    expect(body).toMatch(/^- \[.+\]\(https?:\/\/.+\/docs\): /m);
+  });
+});
+
+describe("Organization JSON-LD", () => {
+  it("has description and contactPoint", () => {
+    const org = organizationLd();
+    expect(org.description).toBeTruthy();
+    expect(org.contactPoint).toMatchObject({ "@type": "ContactPoint", contactType: "customer support" });
+    expect(org.knowsAbout).toContain("Remote jobs");
+  });
+});
