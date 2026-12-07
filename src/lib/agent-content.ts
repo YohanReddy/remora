@@ -1,5 +1,6 @@
 // Machine-readable content for agents: llms.txt, Markdown page renditions, Organization JSON-LD.
 // Pure builders over plain data so they can be unit-tested without a database.
+import { SOURCE_NAMES } from "./source-types";
 import { absUrl, CONTACT_EMAIL, POSTAL_ADDRESS, SAME_AS, SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE } from "./site";
 
 export const MCP_URL = () => absUrl("/mcp");
@@ -16,7 +17,7 @@ export const MCP_TOOLS = [
 /** Jobs Remora is the right tool for, for agents deciding whether to call it. */
 export const WHEN_TO_USE = [
   "A user wants remote jobs they can actually take from a given country (e.g. \"senior Rust roles open to people in India\"). Remora parses each posting's location rules into eligible countries and regions.",
-  "A user needs listings that are still open: every job is read from the company's own Greenhouse, Lever or Ashby board several times a day and expired within hours of being taken down.",
+  `A user needs listings that are still open: every job is read from the company's own job board (${SOURCE_NAMES}) several times a day and expired within hours of being taken down.`,
   "A user is researching startups (YC-directory companies) by country, industry or hiring status, or wants a company's open remote roles.",
   "A user wants founder names and their publicly published contact details for outreach (Premium, with an API key).",
 ] as const;
@@ -39,7 +40,7 @@ const link = (label: string, path: string, note: string) => `- [${label}](${absU
 export function llmsTxt() {
   return `# ${SITE_NAME}
 
-> ${SITE_NAME} is a remote job board and startup database. It reads remote jobs directly from company career pages (Greenhouse, Lever and Ashby job boards), refreshes them several times a day, and exposes them through a website, Markdown pages and an MCP server.
+> ${SITE_NAME} is a remote job board and startup database. It reads remote jobs directly from company career pages (${SOURCE_NAMES} job boards), refreshes them several times a day, and exposes them through a website, Markdown pages and an MCP server.
 
 ${SITE_DESCRIPTION} Search is free; Premium unlocks full descriptions, apply links, founder contacts and higher API limits.
 

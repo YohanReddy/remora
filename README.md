@@ -25,7 +25,7 @@ pnpm ingest geocode 400          # place company HQs on the map (1 req/s, cached
 pnpm dev
 ```
 
-Other ingestion commands: `pnpm ingest discover 60` (look for more ATS boards among imported startups), `pnpm ingest jobs 150` (refresh boards that are due). These run the same code as the scheduled jobs.
+Other ingestion commands: `pnpm ingest discover 60` (look for more ATS boards among imported startups), `pnpm ingest jobs 150` (refresh boards that are due), `pnpm ingest rediscover 300 <ISO time>` (recheck companies without a board against the newer systems: Workable, Recruitee, Personio, SmartRecruiters; pass the same cutoff to every batch of one pass). These run the same code as the scheduled jobs.
 
 **Signing in locally:** without `RESEND_API_KEY`, magic links are printed to the dev server console. To use the admin panel, put your email in `ADMIN_EMAILS`, sign in, then open `/admin`.
 
@@ -45,8 +45,8 @@ PGlite runs locally only. It accepts one connection at a time, so the local pool
 ## How data collection works
 
 ```
-company boards ──► adapters (greenhouse / lever / ashby)
-                    │  public JSON job-board APIs; retries, timeouts, polite User-Agent
+company boards ──► adapters (greenhouse / lever / ashby / workable / recruitee / smartrecruiters / personio)
+                    │  public job-board feeds (JSON; Personio XML); retries, timeouts, polite User-Agent
                     ▼
                  normalize ── title/level/category/skills, location → countries/regions,
                     │         remote/hybrid/onsite, salary (structured or "$120k–$160k"), sanitized HTML

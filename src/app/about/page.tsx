@@ -7,6 +7,7 @@ import { ProsePage } from "@/components/prose-page";
 import { nf, timeAgo } from "@/lib/format";
 import { LiveMeta } from "@/components/surface";
 import { SITE_NAME } from "@/lib/site";
+import { SOURCE_NAMES } from "@/lib/source-types";
 
 export const metadata: Metadata = {
   title: "About & data sources",
@@ -33,7 +34,7 @@ export default async function About() {
         {s.last && <> The last successful refresh finished {new Date(s.last).toUTCString()}.</>}
       </p>
       <h2>Where jobs come from</h2>
-      <p>Every job is read from the public job-board feed a company publishes for exactly this purpose — currently Greenhouse, Lever and Ashby boards. We don&apos;t repost from other job sites, accept paid placements, or write listings ourselves. Each listing links to the company&apos;s original posting.</p>
+      <p>Every job is read from the public job-board feed a company publishes for exactly this purpose — currently {SOURCE_NAMES} boards. We don&apos;t repost from other job sites, accept paid placements, or write listings ourselves. Each listing links to the company&apos;s original posting.</p>
       <ul>
         <li><b>Freshness.</b> Boards are re-read on a rolling schedule, several times a day. Each job shows when it was last verified on the source.</li>
         <li><b>Expiry.</b> When a role disappears from the company&apos;s board it is marked expired and removed from search. Jobs not seen for 7 days are expired even if a board can&apos;t be reached.</li>

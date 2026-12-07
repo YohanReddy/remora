@@ -4,6 +4,7 @@ import { adminAddFounder, adminAddSource, adminExpireJob, adminRemoveFounder, ad
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
+import { SOURCE_TYPES } from "@/lib/source-types";
 
 const sel = "h-9 rounded-lg border bg-background px-2 text-sm";
 
@@ -11,7 +12,7 @@ export function AddSourceForm() {
   const [state, action, pending] = useActionState(adminAddSource, null);
   return (
     <form action={action} className="flex flex-wrap items-center gap-2">
-      <select name="type" className={sel}><option>greenhouse</option><option>lever</option><option>ashby</option></select>
+      <select name="type" className={sel}>{SOURCE_TYPES.map((s) => <option key={s}>{s}</option>)}</select>
       <Input name="token" placeholder="board token, e.g. vercel" className="h-9 w-48" required />
       <Input name="name" placeholder="Company name (optional)" className="h-9 w-48" />
       <Input name="domain" placeholder="domain.com (optional)" className="h-9 w-44" />

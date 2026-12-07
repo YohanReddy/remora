@@ -10,12 +10,13 @@ import { runAlerts } from "@/lib/alerts";
 import { emailLayout, sendEmail } from "@/lib/email";
 import type { Features } from "@/lib/entitlements";
 import { requireAdmin } from "@/lib/session";
+import { SOURCE_TYPES } from "@/lib/source-types";
 
 export async function adminAddSource(_: unknown, form: FormData) {
   await requireAdmin();
   const type = String(form.get("type")) as SourceType;
   const token = String(form.get("token") ?? "").trim();
-  if (!["greenhouse", "lever", "ashby"].includes(type) || !/^[\w.-]{1,80}$/.test(token)) return { msg: "Invalid type or token" };
+  if (!(SOURCE_TYPES as readonly string[]).includes(type) || !/^[\w.-]{1,80}$/.test(token)) return { msg: "Invalid type or token" };
   try {
     const r = await addSource(type, token, { name: String(form.get("name") || "") || undefined, domain: String(form.get("domain") || "") || null });
     if (r.source) await runJobIngestion({ sourceIds: [r.source.id] });

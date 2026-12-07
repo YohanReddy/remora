@@ -1,5 +1,5 @@
 import { runJobIngestion } from "@/ingest/run";
-import { runDiscovery, runGeocode } from "@/ingest/startups";
+import { retryDiscovery, runDiscovery, runGeocode } from "@/ingest/startups";
 import { cronHandler } from "@/lib/cron";
 
 export const maxDuration = 300;
@@ -12,6 +12,7 @@ export const maxDuration = 300;
 export const GET = cronHandler(async () => {
   const jobs = await runJobIngestion({ limit: 250, concurrency: 8, deadlineMs: 150_000 });
   const discovery = await runDiscovery({ limit: 30 });
+  const discoveryRetry = await retryDiscovery({ limit: 10 });
   const geocode = await runGeocode({ limit: 20 });
-  return { jobs, discovery, geocode };
+  return { jobs, discovery, discoveryRetry, geocode };
 });

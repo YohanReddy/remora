@@ -223,7 +223,7 @@ export const jobs = pgTable(
     publicId: text("public_id").notNull().unique(), // short stable hash for URLs
     companyId: integer("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
     sourceId: integer("source_id").references(() => sources.id, { onDelete: "set null" }),
-    source: text("source").notNull(), // greenhouse | lever | ashby
+    source: text("source").notNull(), // a SOURCE_TYPES value (src/lib/source-types.ts)
     sourceJobId: text("source_job_id").notNull(),
     fingerprint: text("fingerprint").notNull(), // company + normalized title + location (cross-source dedupe)
     title: text("title").notNull(),
@@ -276,7 +276,7 @@ export const sources = pgTable(
   "sources",
   {
     id: serial("id").primaryKey(),
-    type: text("type").notNull(), // greenhouse | lever | ashby
+    type: text("type").notNull(), // a SOURCE_TYPES value (src/lib/source-types.ts)
     token: text("token").notNull(),
     companyId: integer("company_id").references(() => companies.id, { onDelete: "cascade" }),
     enabled: boolean("enabled").notNull().default(true),

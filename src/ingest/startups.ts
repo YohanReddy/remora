@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { db, t } from "@/db";
 import { CITIES, COUNTRY_BY_CODE, parseLocation } from "@/lib/geo";
 import { ADAPTERS, type SourceType } from "./adapters";
@@ -161,12 +161,29 @@ export function tokenCandidates(name: string, domain: string | null): string[] {
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 /** Probe the public ATS APIs. Returns a confirmed board or null. */
-export async function discoverBoard(company: { name: string; domain: string | null }): Promise<{ type: SourceType; token: string; count: number } | null> {
+/** `atsCheckedAt` of a company whose last probe was inconclusive. `retryDiscovery()` picks these up. */
+export const RETRY_DISCOVERY = new Date(0);
+
+/** Retry companies whose last probe was inconclusive (rate-limited or unreachable). */
+export function retryDiscovery({ limit = 10 } = {}) {
+  return runDiscovery({ limit, checkedBefore: new Date(RETRY_DISCOVERY.getTime() + 1) });
+}
+
+/** Probe order: the systems startups use most first, so most hits cost the fewest requests. */
+export const DISCOVERY_ORDER: readonly SourceType[] = ["ashby", "greenhouse", "lever", "workable", "recruitee", "personio", "smartrecruiters"];
+/** Added after the first full discovery pass: rechecked on boardless companies by `ingest rediscover`. */
+export const NEW_SOURCE_TYPES: readonly SourceType[] = ["workable", "recruitee", "personio", "smartrecruiters"];
+
+export async function discoverBoard(
+  company: { name: string; domain: string | null },
+  types: readonly SourceType[] = DISCOVERY_ORDER,
+): Promise<{ type: SourceType; token: string; count: number } | null> {
   const n = norm(company.name);
+  let transient: unknown = null;
   for (const token of tokenCandidates(company.name, company.domain)) {
-    for (const type of ["ashby", "greenhouse", "lever"] as SourceType[]) {
+    for (const type of types) {
       try {
-        const board = await ADAPTERS[type].fetchBoard(token);
+        const board = await ADAPTERS[type].fetchBoard(token, { probe: true });
         if (!board.postings.length) continue;
         // Confirm the board belongs to this company (slugs collide across companies).
         const nameOk = board.companyName ? norm(board.companyName).includes(n) || n.includes(norm(board.companyName)) : false;
@@ -176,24 +193,45 @@ export async function discoverBoard(company: { name: string; domain: string | nu
         });
         if (nameOk || mention) return { type, token, count: board.postings.length };
       } catch (e) {
-        if (!(e instanceof FetchError) || e.retriable) await new Promise((r) => setTimeout(r, 300));
+        // 404 and the like mean "no board under this token". Anything retriable (429, 5xx, network) means we don't know.
+        if (!(e instanceof FetchError) || e.retriable) transient ??= e;
       }
     }
   }
+  // "No board" is only a finding when every probe got a definite answer.
+  if (transient) throw transient;
   return null;
 }
 
-export async function runDiscovery({ limit = 60, concurrency = 4 } = {}) {
+/**
+ * Probe companies for a public job board.
+ * By default only companies never checked; pass `checkedBefore` (with `types`) to recheck boardless
+ * companies last checked before that time, e.g. after adding a job system.
+ */
+export async function runDiscovery({ limit = 60, concurrency = 4, types = DISCOVERY_ORDER, checkedBefore }: { limit?: number; concurrency?: number; types?: readonly SourceType[]; checkedBefore?: Date } = {}) {
   const [run] = await db.insert(t.ingestionRuns).values({ kind: "discovery" }).returning();
+  const notChecked = checkedBefore
+    ? or(isNull(t.companies.atsCheckedAt), lt(t.companies.atsCheckedAt, checkedBefore))
+    : isNull(t.companies.atsCheckedAt);
   const todo = await db
     .select({ id: t.companies.id, name: t.companies.name, domain: t.companies.domain })
     .from(t.companies)
-    .where(and(isNull(t.companies.atsCheckedAt), isNull(t.companies.atsType), eq(t.companies.status, "active")))
+    .where(and(notChecked, isNull(t.companies.atsType), eq(t.companies.status, "active")))
     .orderBy(sql`${t.companies.isHiring} desc`, asc(t.companies.id))
     .limit(limit);
   let found = 0;
+  let inconclusive = 0;
   await pool(todo, concurrency, async (c) => {
-    const hit = await discoverBoard(c).catch(() => null);
+    let hit: Awaited<ReturnType<typeof discoverBoard>>;
+    try {
+      hit = await discoverBoard(c, types);
+    } catch {
+      // A probe was rate-limited or failed temporarily, so "no board" isn't known. Mark the company for retry
+      // rather than leaving it unchecked: a host that keeps refusing must not stall discovery of new companies.
+      inconclusive++;
+      await db.update(t.companies).set({ atsCheckedAt: RETRY_DISCOVERY }).where(eq(t.companies.id, c.id));
+      return;
+    }
     await db.transaction(async (tx) => {
       await tx
         .update(t.companies)
@@ -205,8 +243,11 @@ export async function runDiscovery({ limit = 60, concurrency = 4 } = {}) {
       }
     });
   });
-  await db.update(t.ingestionRuns).set({ status: "success", finishedAt: new Date(), sourcesTotal: todo.length, inserted: found }).where(eq(t.ingestionRuns.id, run.id));
-  return { checked: todo.length, found };
+  await db
+    .update(t.ingestionRuns)
+    .set({ status: "success", finishedAt: new Date(), sourcesTotal: todo.length, inserted: found, notes: inconclusive ? `${inconclusive} inconclusive (rate-limited or unreachable), left for retry` : null })
+    .where(eq(t.ingestionRuns.id, run.id));
+  return { checked: todo.length - inconclusive, found, inconclusive };
 }
 
 /** Add a known board (admin / seed). Creates the company if needed. */

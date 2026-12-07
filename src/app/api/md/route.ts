@@ -8,6 +8,7 @@ import { getEntitlements } from "@/lib/entitlements";
 import { formatSalary, nf, remoteLabel } from "@/lib/format";
 import { getJob, jobPath, parseJobParam, searchJobs, siteStats } from "@/lib/jobs";
 import { absUrl, SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE } from "@/lib/site";
+import { SOURCE_NAMES } from "@/lib/source-types";
 
 export const dynamic = "force-dynamic";
 
@@ -80,7 +81,7 @@ Remote jobs and startups, read directly from the companies themselves. ${SITE_NA
 
 ## Where jobs come from
 
-Every job is read from the public job-board feed a company publishes (Greenhouse, Lever and Ashby boards). ${SITE_NAME} doesn't repost from other job sites, accept paid placements, or write listings. Each listing links to the company's original posting.
+Every job is read from the public job-board feed a company publishes (${SOURCE_NAMES} boards). ${SITE_NAME} doesn't repost from other job sites, accept paid placements, or write listings. Each listing links to the company's original posting.
 
 - Freshness: boards are re-read several times a day; each job shows when it was last verified.
 - Expiry: roles that disappear from the company's board are removed from search; jobs not seen for 7 days are expired.

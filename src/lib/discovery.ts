@@ -5,6 +5,7 @@
 import { createHash } from "node:crypto";
 import { MCP_TOOLS, WHEN_TO_USE } from "./agent-content";
 import { absUrl, SITE_NAME, SITE_URL } from "./site";
+import { SOURCE_NAMES } from "./source-types";
 
 export const MCP_VERSION = "1.0.0";
 export const MCP_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26"];
@@ -159,7 +160,7 @@ license: Proprietary
 
 # ${SITE_NAME} job search
 
-${SITE_NAME} reads remote jobs directly from companies' own job boards (Greenhouse, Lever, Ashby) several times a day and expires them when they close.
+${SITE_NAME} reads remote jobs directly from companies' own job boards (${SOURCE_NAMES}) several times a day and expires them when they close.
 
 ## When to use
 
