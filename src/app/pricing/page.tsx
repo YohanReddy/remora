@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { JsonLd, pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { asc, eq } from "drizzle-orm";
 import { Check, Minus } from "lucide-react";
@@ -32,6 +32,21 @@ const ROWS: [string, string | boolean, string | boolean][] = [
   ["Resume checks", "3 / month", "50 / month + AI review"],
   ["MCP access for AI assistants", "5 results", "15/page + founders"],
 ];
+
+const FAQ = [
+  ["Where do the jobs come from?", "Directly from companies' own job boards (Greenhouse, Lever, Ashby and others). We don't repost from aggregators, and every listing links to the original posting."],
+  ["How fresh is the data?", "Each company board is re-read several times a day. When a role disappears from the company's board, it's marked expired and removed from search within hours."],
+  ["What does Premium unlock?", "Full job descriptions, direct application links, salary/technology/department filters, full startup profiles, founder names and contacts, more alerts, saved searches and more resume checks."],
+  ["Can I cancel anytime?", "Yes. Plans are week, month or quarter. Cancel from your account and you keep access until the end of the period you paid for."],
+  ["Is the founder data public?", "We only show information that founders or companies have published publicly, marked with its source and verification status. Anyone can request a correction or removal."],
+  ["Do you support payment in INR?", "Yes. Checkout is handled by our merchant of record, which supports cards and local payment methods, with INR pricing for India."],
+];
+
+const FAQ_LD = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+};
 
 const ERRORS: Record<string, string> = {
   unavailable: "Checkout isn't available yet — payments are being configured. Please try again soon.",
@@ -138,7 +153,20 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
           </table>
         </div>
       </section>
-      <p className="mt-6 max-w-2xl text-xs leading-relaxed text-muted-foreground">
+      {/* FAQ: answers visible, no accordion to click through. */}
+      <section className="mt-16">
+        <JsonLd data={FAQ_LD} />
+        <SectionHeading title="Questions" note="The ones people ask before signing up" />
+        <dl className="grid gap-x-10 gap-y-7 sm:grid-cols-2">
+          {FAQ.map(([q, a]) => (
+            <div key={q}>
+              <dt className="text-[15px] font-semibold">{q}</dt>
+              <dd className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{a}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <p className="mt-12 max-w-2xl text-xs leading-relaxed text-muted-foreground">
         Payments are processed by Dodo Payments, our merchant of record, which handles tax and supports cards and local payment methods. Access is granted only after the payment is confirmed.
       </p>
     </div>

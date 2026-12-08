@@ -248,13 +248,33 @@
   .bar { background: var(--bar); }
   .group:hover .bar { background: var(--bar-hover); }
 
-  /* Landing hero backdrop: a sea chart printed as a two-ink halftone
-     (drawn by <HalftoneChart>), fading out toward the content. */
-  .hero-backdrop {
-    mask-image: linear-gradient(to bottom, black 70%, transparent);
+  /* Landing hero: a framed coral panel with the sea chart printed across it
+     in two inks (drawn by <HalftoneChart>). Fixed colours, same in both themes. */
+  .hero-panel {
+    --hero-bg: oklch(0.6 0.165 36);
+    --hero-fg: oklch(0.985 0.012 75);
+    background: var(--hero-bg);
+    color: var(--hero-fg);
   }
-  .hero-chart { color: var(--tint); opacity: 0.62; }
-  .dark .hero-chart { opacity: 0.5; }
+  .hero-chart {
+    color: oklch(0.93 0.05 60);
+    --chart-deep: oklch(0.42 0.14 31);
+    opacity: 0.85;
+  }
+  /* Footer wordmark: coral first ink, darker coral for the deep cores. */
+  .footer-mark {
+    color: var(--tint);
+    --chart-deep: var(--tint-ink);
+  }
+  .dark .footer-mark { --chart-deep: oklch(0.5 0.15 33); }
+  /* Vertical dot-screen bars for the field chart. */
+  .print-col {
+    background: radial-gradient(circle, var(--tint) 1.1px, transparent 1.6px) 0 0 / 5px 5px;
+    opacity: 0.55;
+    mask-image: linear-gradient(to top, black 30%, rgb(0 0 0 / 0.6));
+    transition: opacity 150ms;
+  }
+  .group:hover .print-col { opacity: 0.9; }
 }
 
 /* Landing data in print: serif numerals, mono labels, dot-screen bars.
