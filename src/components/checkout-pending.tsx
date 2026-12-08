@@ -18,7 +18,7 @@ export function CheckoutPending() {
   return (
     <div className="flex items-center gap-2 rounded-lg border bg-subtle px-4 py-3 text-sm">
       {tries <= 20 ? <Loader2 className="size-4 animate-spin" /> : null}
-      {tries <= 20 ? "Confirming your payment with the payment provider… this usually takes a few seconds." : "Still waiting for confirmation. If you were charged, access will unlock automatically shortly — or contact support."}
+      {tries <= 20 ? "Confirming your payment with the payment provider… this usually takes a few seconds." : "Still waiting for confirmation. If you were charged, access will unlock automatically shortly - or contact support."}
     </div>
   );
 }

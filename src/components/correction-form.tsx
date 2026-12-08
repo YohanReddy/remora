@@ -7,7 +7,7 @@ import { Textarea } from "./ui/textarea";
 
 export function CorrectionForm({ company, kind }: { company?: string; kind?: string }) {
   const [state, action, pending] = useActionState(submitRemovalRequest, null);
-  if (state?.ok) return <div className="rounded-xl surface-inset p-6 text-sm">Thanks — your request is in our review queue. We&apos;ll reply by email, usually within a few working days.</div>;
+  if (state?.ok) return <div className="rounded-xl surface-inset p-6 text-sm">Thanks - your request is in our review queue. We&apos;ll reply by email, usually within a few working days.</div>;
   return (
     <form action={action} className="space-y-4 rounded-xl surface p-5">
       <label className="block space-y-1 text-sm">

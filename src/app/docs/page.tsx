@@ -34,7 +34,7 @@ export default function Docs() {
       <pre>{`curl -H 'Accept: text/markdown' ${absUrl("/")}`}</pre>
       <h2>Machine-readable files</h2>
       <ul>
-        <li><a href="/llms.txt">llms.txt</a> — what {SITE_NAME} is, when to use it and how to call it.</li>
+        <li><a href="/llms.txt">llms.txt</a> - what {SITE_NAME} is, when to use it and how to call it.</li>
         <li><a href="/mcp/server-card">MCP Server Card</a> (also at <code>/.well-known/mcp/server-card.json</code>).</li>
         <li><a href="/.well-known/api-catalog">API catalog</a> (RFC 9727), <a href="/.well-known/ai-catalog.json">AI catalog</a> and <a href="/.well-known/ard.json">ARD manifest</a>.</li>
         <li><a href="/.well-known/agent-skills/index.json">Agent Skills index</a> with a SKILL.md for searching {SITE_NAME}.</li>

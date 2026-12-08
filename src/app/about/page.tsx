@@ -34,13 +34,13 @@ export default async function About() {
         {s.last && <> The last successful refresh finished {new Date(s.last).toUTCString()}.</>}
       </p>
       <h2>Where jobs come from</h2>
-      <p>Every job is read from the public job-board feed a company publishes for exactly this purpose — currently {SOURCE_NAMES} boards. We don&apos;t repost from other job sites, accept paid placements, or write listings ourselves. Each listing links to the company&apos;s original posting.</p>
+      <p>Every job is read from the public job-board feed a company publishes for exactly this purpose - currently {SOURCE_NAMES} boards. We don&apos;t repost from other job sites, accept paid placements, or write listings ourselves. Each listing links to the company&apos;s original posting.</p>
       <ul>
         <li><b>Freshness.</b> Boards are re-read on a rolling schedule, several times a day. Each job shows when it was last verified on the source.</li>
         <li><b>Expiry.</b> When a role disappears from the company&apos;s board it is marked expired and removed from search. Jobs not seen for 7 days are expired even if a board can&apos;t be reached.</li>
         <li><b>Safety.</b> If a board suddenly returns nothing or far fewer roles than usual, we treat it as a possible outage and keep the last good data instead of wiping it.</li>
         <li><b>Duplicates.</b> The same role posted in several places is collapsed into one listing.</li>
-        <li><b>Remote only.</b> We keep roles marked remote or hybrid, and parse location text into the countries and regions you can work from. Parsing is automatic and can be wrong — always confirm eligibility in the original posting.</li>
+        <li><b>Remote only.</b> We keep roles marked remote or hybrid, and parse location text into the countries and regions you can work from. Parsing is automatic and can be wrong - always confirm eligibility in the original posting.</li>
       </ul>
       <h2>Where startup data comes from</h2>
       <p>Company profiles start from the openly licensed Y Combinator company directory dataset, enriched with each company&apos;s public job board and geocoded headquarters (via OpenStreetMap Nominatim). Hiring status is computed from live job data.</p>
@@ -49,7 +49,7 @@ export default async function About() {
       <h2>Salaries and classification</h2>
       <p>Salaries come from the pay ranges companies publish (structured pay-transparency data or the posting text). Annualised USD figures used for filtering are approximate conversions. Seniority, category and skills are inferred from the job text and may be imperfect.</p>
       <h2>Contact</h2>
-      <p>Spotted something wrong? Use the <Link href="/corrections">corrections & removal form</Link> — it goes straight to our review queue.</p>
+      <p>Spotted something wrong? Use the <Link href="/corrections">corrections & removal form</Link> - it goes straight to our review queue.</p>
     </ProsePage>
   );
 }

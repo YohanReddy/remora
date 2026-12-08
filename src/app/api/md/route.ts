@@ -44,8 +44,8 @@ async function render(path: string): Promise<string | null> {
 
 async function home() {
   const [stats, feed] = await Promise.all([siteStats(), searchJobs({}, 1, 10)]);
-  const jobs = feed.jobs.map((j) => `- [${j.title}](${absUrl(jobPath(j))}) — ${j.company.name} · ${remoteLabel(j)}${formatSalary(j) ? ` · ${formatSalary(j)}` : ""}`).join("\n");
-  return `# ${SITE_NAME} — ${SITE_TAGLINE}
+  const jobs = feed.jobs.map((j) => `- [${j.title}](${absUrl(jobPath(j))}) - ${j.company.name} · ${remoteLabel(j)}${formatSalary(j) ? ` · ${formatSalary(j)}` : ""}`).join("\n");
+  return `# ${SITE_NAME} - ${SITE_TAGLINE}
 
 ${SITE_DESCRIPTION}
 
@@ -136,7 +136,7 @@ async function company(slug: string) {
     ["Team size", c.teamSize ? String(c.teamSize) : null],
     ["Founded", c.foundedYear ? String(c.foundedYear) : null],
     ["Batch", c.batch],
-    ["Open remote roles", c.remoteJobs > 0 ? `${nf(c.remoteJobs)} — ${absUrl(`/jobs/company/${c.slug}`)}` : "None right now"],
+    ["Open remote roles", c.remoteJobs > 0 ? `${nf(c.remoteJobs)} - ${absUrl(`/jobs/company/${c.slug}`)}` : "None right now"],
   ].filter(([, v]) => v) as [string, string][];
   return `# ${c.name}
 

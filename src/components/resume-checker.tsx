@@ -19,7 +19,7 @@ export function ResumeChecker({ signedIn, remaining, limit, premium }: { signedI
     return (
       <div className="mt-8 rounded-2xl surface p-8 text-center">
         <FileUp className="mx-auto size-6" />
-        <p className="mt-3 font-medium">Sign in to check your resume — free accounts get {limit || 3} checks a month.</p>
+        <p className="mt-3 font-medium">Sign in to check your resume - free accounts get {limit || 3} checks a month.</p>
         <Button asChild className="mt-4"><Link href="/login?next=/resume-checker">Sign in</Link></Button>
       </div>
     );
@@ -97,7 +97,7 @@ function Results({ r }: { r: ResumeAnalysis }) {
         <section className="grid gap-4 rounded-xl surface p-5 md:grid-cols-2">
           <div>
             <h3 className="mb-2 text-sm font-medium">Missing skills from the job</h3>
-            <div className="flex flex-wrap gap-1.5">{r.match.missing.length ? r.match.missing.map((s) => <span key={s} className="rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-xs text-red-700 dark:border-red-400/25 dark:bg-red-400/10 dark:text-red-300">{SKILL_LABELS[s] ?? s}</span>) : <span className="text-sm text-muted-foreground">None — nice.</span>}</div>
+            <div className="flex flex-wrap gap-1.5">{r.match.missing.length ? r.match.missing.map((s) => <span key={s} className="rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-xs text-red-700 dark:border-red-400/25 dark:bg-red-400/10 dark:text-red-300">{SKILL_LABELS[s] ?? s}</span>) : <span className="text-sm text-muted-foreground">None - nice.</span>}</div>
             <h3 className="mt-4 mb-2 text-sm font-medium">Matched</h3>
             <div className="flex flex-wrap gap-1.5">{r.match.matched.map((s) => <span key={s} className="rounded-md border px-2 py-0.5 text-xs">{SKILL_LABELS[s] ?? s}</span>)}</div>
           </div>
@@ -138,7 +138,7 @@ function Results({ r }: { r: ResumeAnalysis }) {
       </section>
       <section className="rounded-xl surface p-5">
         <h3 className="mb-2 text-sm font-medium">Skills we detected</h3>
-        <div className="flex flex-wrap gap-1.5">{r.skills.length ? r.skills.map((s) => <Link key={s} href={`/jobs/remote-${s}`} className="rounded-md border px-2 py-0.5 text-xs hover:bg-accent">{SKILL_LABELS[s] ?? s}</Link>) : <span className="text-sm text-muted-foreground">No recognised technical skills — list them explicitly in a Skills section.</span>}</div>
+        <div className="flex flex-wrap gap-1.5">{r.skills.length ? r.skills.map((s) => <Link key={s} href={`/jobs/remote-${s}`} className="rounded-md border px-2 py-0.5 text-xs hover:bg-accent">{SKILL_LABELS[s] ?? s}</Link>) : <span className="text-sm text-muted-foreground">No recognised technical skills - list them explicitly in a Skills section.</span>}</div>
       </section>
     </div>
   );

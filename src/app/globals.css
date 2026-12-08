@@ -57,7 +57,7 @@
 
 :root {
   /* "Reef": warm paper, near-black ink, one coral accent. Green is reserved for
-     "live" and "new" — nothing else. */
+     "live" and "new" - nothing else. */
   --background: oklch(0.993 0.005 70);
   --foreground: oklch(0.2 0.006 260);
   --card: oklch(1 0 0);

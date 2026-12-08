@@ -49,7 +49,7 @@ const FAQ_LD = {
 };
 
 const ERRORS: Record<string, string> = {
-  unavailable: "Checkout isn't available yet — payments are being configured. Please try again soon.",
+  unavailable: "Checkout isn't available yet - payments are being configured. Please try again soon.",
   checkout: "We couldn't start checkout. Please try again.",
   plan: "That plan isn't available.",
 };

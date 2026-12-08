@@ -59,7 +59,7 @@ export async function runAlerts({ limit = 500, deadlineMs = 240_000 } = {}) {
           `<table width="100%" cellspacing="0" cellpadding="0">${rows}</table>
            <p style="margin-top:20px"><a href="${absUrl("/account/alerts")}" style="font-size:13px;color:#0a0a0a">Manage alerts</a> · <a href="${unsub}" style="font-size:13px;color:#737373">Unsubscribe</a></p>`,
         ),
-        text: jobs.map((j) => `${j.title} — ${j.company.name}\n${absUrl(jobPath(j))}`).join("\n\n") + `\n\nUnsubscribe: ${unsub}`,
+        text: jobs.map((j) => `${j.title} - ${j.company.name}\n${absUrl(jobPath(j))}`).join("\n\n") + `\n\nUnsubscribe: ${unsub}`,
         headers: { "List-Unsubscribe": `<${unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
       });
       await db.update(t.alerts).set({ lastSentAt: new Date(), lastJobIdSent: Math.max(...jobs.map((j) => j.id)) }).where(eq(t.alerts.id, a.id));

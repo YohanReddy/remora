@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: PageProps<"/startups/company/
   const { c } = r;
   const desc = `${c.oneLiner ?? `${c.name} company profile`}. ${c.hqCity ? `Based in ${c.hqCity}. ` : ""}${c.remoteJobs ? `${c.remoteJobs} open remote roles.` : ""}`;
   return {
-    title: `${c.name} — company profile, founders & remote jobs`,
+    title: `${c.name} - company profile, founders & remote jobs`,
     description: desc.slice(0, 160),
     ...pageMeta(`/startups/company/${c.slug}`),
     robots: indexable(c.description || c.remoteJobs ? 10 : 0),
@@ -208,7 +208,7 @@ export default async function CompanyPage({ params }: PageProps<"/startups/compa
             )}
           </Card>
           <p className="px-1 text-[11px] text-muted-foreground">
-            Data sources: {c.source === "yc" ? "Y Combinator public directory" : "company job board"}{c.atsType ? `, ${c.atsType} job board` : ""}. Last verified {c.lastVerifiedAt ? new Date(c.lastVerifiedAt).toLocaleDateString() : "—"}.
+            Data sources: {c.source === "yc" ? "Y Combinator public directory" : "company job board"}{c.atsType ? `, ${c.atsType} job board` : ""}. Last verified {c.lastVerifiedAt ? new Date(c.lastVerifiedAt).toLocaleDateString() : "-"}.
           </p>
         </aside>
       </div>

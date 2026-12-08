@@ -11,7 +11,7 @@ export const MCP_TOOLS = [
   ["get_job_details", "Full details for a job id, including skills, salary and last-verified time.", "Preview description", "Full description + apply link"],
   ["search_startups", "Search startups by name/keywords, country, industry and hiring status.", "6 results", "20 per page"],
   ["get_company_details", "Company profile by slug.", "Public profile", "Careers page, LinkedIn, founders"],
-  ["search_founders", "Founders and published/verified contacts for up to 10 companies.", "—", "50 companies / day"],
+  ["search_founders", "Founders and published/verified contacts for up to 10 companies.", "-", "50 companies / day"],
 ] as const;
 
 /** Jobs Remora is the right tool for, for agents deciding whether to call it. */
@@ -23,8 +23,8 @@ export const WHEN_TO_USE = [
 ] as const;
 
 export const WHEN_NOT_TO_USE = [
-  "Onsite-only roles, or general job-market statistics — Remora keeps remote and hybrid roles only.",
-  "Applying to jobs on the user's behalf — Remora links to the employer's original posting; applications happen there.",
+  "Onsite-only roles, or general job-market statistics - Remora keeps remote and hybrid roles only.",
+  "Applying to jobs on the user's behalf - Remora links to the employer's original posting; applications happen there.",
 ] as const;
 
 export const HOW_TO_CALL = [
@@ -126,7 +126,7 @@ ${SITE_NAME} runs a Model Context Protocol (MCP) server, so assistants like Clau
 
 ## Endpoint
 
-\`${MCP_URL()}\` — Streamable HTTP transport. Works without a key on the free tier; add an API key (created in ${absUrl("/account/settings")}) for Premium limits.
+\`${MCP_URL()}\` - Streamable HTTP transport. Works without a key on the free tier; add an API key (created in ${absUrl("/account/settings")}) for Premium limits.
 
 ## Connect
 
@@ -199,7 +199,7 @@ export function contactMarkdown() {
 
 ${list(lines)}
 
-${SITE_NAME} — ${SITE_TAGLINE}.
+${SITE_NAME} - ${SITE_TAGLINE}.
 `;
 }
 

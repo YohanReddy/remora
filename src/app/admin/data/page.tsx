@@ -29,7 +29,7 @@ export default async function AdminData({ searchParams }: PageProps<"/admin/data
       <H>Recent runs</H>
       <Table head={["Kind", "Status", "Started", "Duration", "Sources (failed)", "Fetched", "New", "Updated", "Expired", "Rejected", "Notes"]} rows={runs.map((r) => [r.kind, r.status, timeAgo(r.startedAt), r.finishedAt ? `${Math.round((r.finishedAt.getTime() - r.startedAt.getTime()) / 1000)}s` : "…", `${r.sourcesTotal} (${r.sourcesFailed})`, r.fetched, r.inserted, r.updated, r.expired, r.rejected, <span key="n" className="text-xs text-muted-foreground">{r.notes}</span>])} />
       <H>Recent errors</H>
-      <Table head={["When", "Stage", "Source", "Message"]} rows={errors.map((e) => [timeAgo(e.createdAt), e.stage, e.sourceId ?? "—", <span key="m" className="text-xs">{e.message}</span>])} />
+      <Table head={["When", "Stage", "Source", "Message"]} rows={errors.map((e) => [timeAgo(e.createdAt), e.stage, e.sourceId ?? "-", <span key="m" className="text-xs">{e.message}</span>])} />
       <H>
         Sources ({sources.length}) · <a href="/admin/data?filter=failing" className="text-sm font-normal underline">failing only</a> · <a href="/admin/data" className="text-sm font-normal underline">all</a>
       </H>

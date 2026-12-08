@@ -63,7 +63,7 @@ export function analyzeResume(text: string, pages: number, jobDescription?: stri
   const add = (id: string, label: string, ok: boolean | "warn", detail: string) => checks.push({ id, label, status: ok === true ? "pass" : ok === "warn" ? "warn" : "fail", detail });
 
   const readable = wordCount >= 150;
-  add("text", "Text is machine-readable", readable, readable ? "ATS software can extract your text." : "Very little text could be extracted — the PDF may be a scanned image. Export it from a word processor instead.");
+  add("text", "Text is machine-readable", readable, readable ? "ATS software can extract your text." : "Very little text could be extracted - the PDF may be a scanned image. Export it from a word processor instead.");
   add("length", "Length", wordCount >= 350 && wordCount <= 1100 ? true : wordCount < 250 || wordCount > 1500 ? false : "warn", `${wordCount} words across ${pages} page${pages > 1 ? "s" : ""}. Aim for 400–900 words (1–2 pages).`);
   add("contact", "Contact details", contact.email && contact.phone ? true : contact.email ? "warn" : false, [contact.email ? "email ✓" : "no email", contact.phone ? "phone ✓" : "no phone", contact.linkedin ? "LinkedIn ✓" : "no LinkedIn URL"].join(" · "));
   add("experience", "Experience section", sections.experience, sections.experience ? "Found a clearly labelled experience section." : "Add a section titled “Experience” so ATS parsers can find your work history.");
@@ -72,9 +72,9 @@ export function analyzeResume(text: string, pages: number, jobDescription?: stri
   add("bullets", "Bullet points", bullets.length >= 6 ? true : bullets.length >= 3 ? "warn" : false, `${bullets.length} bullet points detected. Use concise bullets to describe impact.`);
   add("impact", "Quantified impact", bullets.length && quantified.length / bullets.length >= 0.3 ? true : quantified.length >= 2 ? "warn" : false, `${quantified.length} of ${bullets.length} bullets include numbers. Aim for at least a third.`);
   add("verbs", "Strong action verbs", actions >= 8 && weak <= 2 ? true : actions >= 4 ? "warn" : false, `${actions} action verbs, ${weak} weak phrases (“responsible for”, “worked on”).`);
-  add("pronouns", "No first-person pronouns", pronouns <= 2 ? true : pronouns <= 6 ? "warn" : false, pronouns ? `${pronouns} uses of I/me/my.` : "Good — written in implied first person.");
+  add("pronouns", "No first-person pronouns", pronouns <= 2 ? true : pronouns <= 6 ? "warn" : false, pronouns ? `${pronouns} uses of I/me/my.` : "Good - written in implied first person.");
   add("chars", "Clean characters", oddChars <= 15 ? true : oddChars <= 60 ? "warn" : false, oddChars ? `${oddChars} unusual symbols or icons, which some ATS can't read.` : "No problematic symbols.");
-  add("layout", "Simple layout", longLines <= 2 ? true : "warn", longLines ? `${longLines} very long lines — may indicate multi-column layout or tables that ATS read out of order.` : "Single-column text order looks fine.");
+  add("layout", "Simple layout", longLines <= 2 ? true : "warn", longLines ? `${longLines} very long lines - may indicate multi-column layout or tables that ATS read out of order.` : "Single-column text order looks fine.");
   add("dates", "Dates on roles", dates >= 4 ? true : dates >= 2 ? "warn" : false, `${dates} years detected. Include start/end dates for every role.`);
 
   const weight: Record<string, number> = { text: 16, length: 8, contact: 8, experience: 10, education: 4, skills: 6, bullets: 8, impact: 10, verbs: 8, pronouns: 4, chars: 6, layout: 6, dates: 6 };
@@ -103,7 +103,7 @@ export function analyzeResume(text: string, pages: number, jobDescription?: stri
     .sort((a, b) => (weight[b.id] ?? 0) - (weight[a.id] ?? 0))
     .map((c) => `${c.label}: ${c.detail}`)
     .slice(0, 6);
-  if (match?.missing.length) suggestions.unshift(`If you have experience with ${match.missing.slice(0, 5).map((s) => SKILL_LABELS[s] ?? s).join(", ")}, mention it — the job asks for it.`);
+  if (match?.missing.length) suggestions.unshift(`If you have experience with ${match.missing.slice(0, 5).map((s) => SKILL_LABELS[s] ?? s).join(", ")}, mention it - the job asks for it.`);
 
   return { score, atsScore, wordCount, pages, sections, contact, skills, checks, match, suggestions };
 }

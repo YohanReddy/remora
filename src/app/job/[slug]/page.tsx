@@ -58,7 +58,7 @@ export default async function JobPage({ params }: PageProps<"/job/[slug]">) {
     user ? db.query.savedJobs.findFirst({ where: and(eq(t.savedJobs.userId, user.id), eq(t.savedJobs.jobId, job.id)) }) : null,
     visitorGeo(),
   ]);
-  // "Can I do this from where I am?" — the first question on a remote job, answered from the visitor's location.
+  // "Can I do this from where I am?" - the first question on a remote job, answered from the visitor's location.
   const here = geo.country;
   const fit = eligibility(job, here?.code);
   const h = await headers();

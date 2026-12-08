@@ -17,7 +17,7 @@ const serif = Instrument_Serif({ variable: "--font-serif", subsets: ["latin"], w
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: `${SITE_NAME} — ${SITE_TAGLINE}`, template: `%s · ${SITE_NAME}` },
+  title: { default: `${SITE_NAME} - ${SITE_TAGLINE}`, template: `%s · ${SITE_NAME}` },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
   // No canonical here: it would be inherited by every page that doesn't set its own.

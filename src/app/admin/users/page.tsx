@@ -21,9 +21,9 @@ export default async function AdminUsers({ searchParams }: PageProps<"/admin/use
       <H>Users</H>
       <Table head={["Email", "Name", "Role", "Joined", ""]} rows={users.map((u) => [u.email, u.name, u.role, timeAgo(u.createdAt), <RoleToggle key="r" userId={u.id} role={u.role} />])} />
       <H>Subscriptions</H>
-      <Table head={["User", "Plan", "Status", "Period end", "Cancel at end", "Provider id", "Updated"]} rows={subs.map(({ s, email }) => [email, s.planId, s.status, s.currentPeriodEnd?.toLocaleDateString() ?? "—", s.cancelAtPeriodEnd ? "yes" : "", <span key="i" className="font-mono text-xs">{s.providerSubscriptionId}</span>, timeAgo(s.updatedAt)])} />
+      <Table head={["User", "Plan", "Status", "Period end", "Cancel at end", "Provider id", "Updated"]} rows={subs.map(({ s, email }) => [email, s.planId, s.status, s.currentPeriodEnd?.toLocaleDateString() ?? "-", s.cancelAtPeriodEnd ? "yes" : "", <span key="i" className="font-mono text-xs">{s.providerSubscriptionId}</span>, timeAgo(s.updatedAt)])} />
       <H>Payments</H>
-      <Table head={["When", "User", "Amount", "Status", "Provider id"]} rows={payments.map(({ p, email }) => [timeAgo(p.createdAt), email ?? "—", `${(p.amountCents / 100).toFixed(2)} ${p.currency}`, p.status, <span key="i" className="font-mono text-xs">{p.providerPaymentId}</span>])} />
+      <Table head={["When", "User", "Amount", "Status", "Provider id"]} rows={payments.map(({ p, email }) => [timeAgo(p.createdAt), email ?? "-", `${(p.amountCents / 100).toFixed(2)} ${p.currency}`, p.status, <span key="i" className="font-mono text-xs">{p.providerPaymentId}</span>])} />
       <H>Webhook events</H>
       <Table head={["Received", "Type", "Status", "Error"]} rows={hooks.map((h) => [timeAgo(h.receivedAt), h.type, h.status, <span key="e" className="text-xs text-destructive">{h.error}</span>])} />
     </div>

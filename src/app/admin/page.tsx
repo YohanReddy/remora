@@ -59,7 +59,7 @@ export default async function AdminHome() {
         <Stat label="Expired 24h" value={nf(d.expired)} />
         <Stat label="Companies" value={nf(d.companies)} sub={`+${d.newCompanies} this week`} />
         <Stat label="Sources" value={nf(d.sources)} sub={`${d.failing} failing · ${d.stale} stale >24h`} />
-        <Stat label="Freshness" value={d.freshest ? timeAgo(d.freshest) : "—"} sub={`${d.alerts} active alerts`} />
+        <Stat label="Freshness" value={d.freshest ? timeAgo(d.freshest) : "-"} sub={`${d.alerts} active alerts`} />
       </div>
       <div className="mt-2 grid gap-6 lg:grid-cols-2">
         <div><H>Top searches (30d)</H><Table head={["Query", "Searches", "Avg results"]} rows={searches.map((s) => [s.q, s.n, s.avg])} /></div>

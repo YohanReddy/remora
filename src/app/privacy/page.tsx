@@ -17,7 +17,7 @@ export default function Privacy() {
         <li><b>Resumes</b> you upload to the resume checker are processed in memory to produce your report. We store the score and findings, not the file. Premium AI reviews send the extracted text to our AI provider for that one request.</li>
       </ul>
       <h2>Payments</h2>
-      <p>Payments are processed by our merchant of record, Dodo Payments, which collects your payment details directly. We receive subscription status, amounts and a customer reference — never your card number.</p>
+      <p>Payments are processed by our merchant of record, Dodo Payments, which collects your payment details directly. We receive subscription status, amounts and a customer reference - never your card number.</p>
       <h2>Usage data</h2>
       <p>We record searches, page views of jobs and companies, and daily activity, linked to your account if signed in, to improve search and show aggregate statistics. We don&apos;t sell personal data or use third-party advertising trackers.</p>
       <h2>Founder and company data</h2>
