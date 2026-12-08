@@ -16,7 +16,9 @@ type Card = { id: number; slug: string; name: string; logo: string | null; oneLi
 const styleUrl = (dark: boolean) => `https://tiles.openfreemap.org/styles/${dark ? "dark" : "positron"}`;
 
 /** Our marker layers, coloured for the basemap underneath. Green = hiring. */
+const coral = (dark: boolean) => (dark ? "#f5785a" : "#ee6c4d");
 function startupLayers(dark: boolean): LayerSpecification[] {
+  const accent = coral(dark);
   const green = dark ? "#22c55e" : "#16a34a";
   const halo = dark ? "rgba(15,18,24,0.85)" : "rgba(255,255,255,0.85)";
   return [
@@ -26,7 +28,7 @@ function startupLayers(dark: boolean): LayerSpecification[] {
       source: "startups",
       filter: ["has", "point_count"],
       paint: {
-        "circle-color": ["case", [">", ["get", "hiring"], 0], green, dark ? "#5b6170" : "#2b2d33"],
+        "circle-color": ["case", [">", ["get", "hiring"], 0], green, accent],
         "circle-opacity": 0.88,
         "circle-radius": ["step", ["get", "point_count"], 14, 25, 18, 100, 24, 500, 32],
         "circle-stroke-width": 3,
@@ -46,14 +48,45 @@ function startupLayers(dark: boolean): LayerSpecification[] {
       type: "circle",
       source: "startups",
       filter: ["!", ["has", "point_count"]],
-      paint: { "circle-color": ["case", ["==", ["get", "hiring"], 1], green, dark ? "#9097a3" : "#6b6f78"], "circle-radius": 6, "circle-stroke-width": 2, "circle-stroke-color": dark ? "#0f1218" : "#fff" },
+      paint: { "circle-color": ["case", ["==", ["get", "hiring"], 1], green, accent], "circle-radius": 6, "circle-stroke-width": 2, "circle-stroke-color": dark ? "#0f1218" : "#fff" },
     },
   ];
 }
 const OUR_LAYERS = new Set(["clusters", "cluster-count", "point"]);
 maplibregl.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 
-const WORLD = { center: [-20, 28] as [number, number], zoom: 1.5 };
+/** Basemap labels we keep: a few names, only once zoomed in: countries from zoom 3, cities from 6, towns from 9. Everything else is hidden. */
+const KEEP_LABELS: Record<string, number> = { label_country_1: 3, label_country_2: 3, label_country_3: 3, label_city: 6, label_town: 9, place_country_major: 3, place_country_minor: 4, place_country_other: 5, place_city_large: 5, place_city: 6, place_town: 9 };
+const isLabel = (l: { type: string; id: string }) => l.type === "symbol" && !OUR_LAYERS.has(l.id);
+const quietLabels = (layers: LayerSpecification[]) =>
+  layers.map((l) => {
+    if (!isLabel(l)) return l;
+    if (!(l.id in KEEP_LABELS)) return { ...l, layout: { ...l.layout, visibility: "none" } } as LayerSpecification;
+    return { ...l, minzoom: Math.max(l.minzoom ?? 0, KEEP_LABELS[l.id]) } as LayerSpecification;
+  });
+
+/** Zoom-out-and-spin button, sits in the same control group as the zoom buttons. */
+class GlobeControl implements maplibregl.IControl {
+  private el = document.createElement("div");
+  constructor(private onClick: () => void) {
+    this.el.className = "maplibregl-ctrl maplibregl-ctrl-group";
+    const b = document.createElement("button");
+    b.type = "button";
+    b.title = "Back to globe";
+    b.setAttribute("aria-label", "Back to globe");
+    b.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin:auto"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>';
+    b.addEventListener("click", this.onClick);
+    this.el.append(b);
+  }
+  onAdd() {
+    return this.el;
+  }
+  onRemove() {
+    this.el.remove();
+  }
+}
+
+const WORLD = { center: [-20, 28] as [number, number], zoom: 2.2 };
 export type MapStart = { center: [number, number]; zoom: number };
 
 export function StartupMap({ start = WORLD }: { start?: MapStart }) {
@@ -72,6 +105,7 @@ export function StartupMap({ start = WORLD }: { start?: MapStart }) {
   const cache = useRef(new Map<number, Card>());
   const { resolvedTheme } = useTheme();
   const dark = resolvedTheme === "dark";
+  const spinning = useRef(false); // idle globe spin; the globe button turns it back on
   const shownDark = useRef<boolean | null>(null); // which basemap the map currently has
 
   const fetchCards = useCallback(async (ids: number[]) => {
@@ -119,9 +153,23 @@ export function StartupMap({ start = WORLD }: { start?: MapStart }) {
     shownDark.current = isDark;
     const m = new maplibregl.Map({ container: el.current, style: styleUrl(isDark), center: startAt.current.center, zoom: startAt.current.zoom, attributionControl: { compact: true } });
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
+    m.addControl(
+      new GlobeControl(() => {
+        // Resume the spin only once the fly-out lands, or the first spin frame would cancel it.
+        m.flyTo({ ...WORLD, essential: true });
+        m.once("moveend", () => (spinning.current = true));
+      }),
+      "bottom-right",
+    );
     map.current = m;
     m.on("load", () => {
+      m.setProjection({ type: "globe" });
       m.addSource("startups", { type: "geojson", data: { type: "FeatureCollection", features: [] }, cluster: true, clusterRadius: 44, clusterMaxZoom: 13, clusterProperties: { hiring: ["+", ["get", "hiring"]] } });
+      for (const l of m.getStyle().layers) {
+        if (!isLabel(l)) continue;
+        if (l.id in KEEP_LABELS) m.setLayerZoomRange(l.id, Math.max(l.minzoom ?? 0, KEEP_LABELS[l.id]), l.maxzoom ?? 24);
+        else m.setLayoutProperty(l.id, "visibility", "none");
+      }
       for (const l of startupLayers(isDark)) m.addLayer(l);
       m.on("click", "clusters", async (e) => {
         const f = m.queryRenderedFeatures(e.point, { layers: ["clusters"] })[0];
@@ -140,7 +188,24 @@ export function StartupMap({ start = WORLD }: { start?: MapStart }) {
       }
       setReady(true);
     });
+    // Slow spin while the whole globe is in view; stops for good once the user touches the map.
+    let frame = 0;
+    let last = 0;
+    spinning.current = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const stop = () => (spinning.current = false);
+    for (const ev of ["mousedown", "touchstart", "wheel"] as const) m.on(ev, stop);
+    const tick = (t: number) => {
+      const dt = Math.min(t - last, 100);
+      last = t;
+      if (spinning.current && !document.hidden && m.getZoom() < 3.5) {
+        const c = m.getCenter();
+        m.jumpTo({ center: [c.lng + dt * 0.004, c.lat] }, { spin: true });
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
     return () => {
+      cancelAnimationFrame(frame);
       m.remove();
       map.current = null;
     };
@@ -154,8 +219,9 @@ export function StartupMap({ start = WORLD }: { start?: MapStart }) {
     m.setStyle(styleUrl(dark), {
       transformStyle: (prev, next) => ({
         ...next,
+        projection: { type: "globe" },
         sources: { ...next.sources, ...(prev?.sources.startups ? { startups: prev.sources.startups } : {}) },
-        layers: [...next.layers.filter((l) => !OUR_LAYERS.has(l.id)), ...startupLayers(dark)],
+        layers: [...quietLabels(next.layers.filter((l) => !OUR_LAYERS.has(l.id))), ...startupLayers(dark)],
       }),
     });
     m.once("style.load", () => (m.getSource("startups") as GeoJSONSource | undefined)?.setData(geojson));
@@ -172,9 +238,19 @@ export function StartupMap({ start = WORLD }: { start?: MapStart }) {
   useEffect(() => {
     const m = map.current;
     if (!m) return;
-    m.on("moveend", refreshVisible);
+    // The idle spin moves the map every frame; refresh the list for it only every couple of seconds.
+    let lastSpin = 0;
+    const onMoveEnd = (e: { spin?: boolean } & object) => {
+      if ((e as { spin?: boolean }).spin) {
+        const now = performance.now();
+        if (now - lastSpin < 2000) return;
+        lastSpin = now;
+      }
+      refreshVisible();
+    };
+    m.on("moveend", onMoveEnd as () => void);
     return () => {
-      m.off("moveend", refreshVisible);
+      m.off("moveend", onMoveEnd as () => void);
     };
   }, [refreshVisible]);
 
