@@ -9,6 +9,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
+  --font-serif: var(--font-serif);
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
   --color-subtle: var(--subtle);
@@ -247,42 +248,33 @@
   .bar { background: var(--bar); }
   .group:hover .bar { background: var(--bar-hover); }
 
-  /* Highlighter stroke behind a headline phrase. */
-  .hl {
-    background: linear-gradient(to top, var(--tint-wash) 0.32em, transparent 0.32em);
-    box-decoration-break: clone;
-    -webkit-box-decoration-break: clone;
-    padding-inline: 0.04em;
-  }
-
-  /* Landing hero backdrop: a sea chart on toned paper. Coral pools with grain
-     inside them, depth contours on top, all fading out toward the content. */
+  /* Landing hero backdrop: a sea chart printed as a two-ink halftone
+     (drawn by <HalftoneChart>), fading out toward the content. */
   .hero-backdrop {
-    color: var(--tint);
-    mask-image: linear-gradient(to bottom, black 55%, transparent);
+    mask-image: linear-gradient(to bottom, black 70%, transparent);
   }
-  .hero-wash {
-    background:
-      radial-gradient(42% 60% at 100% 0%, color-mix(in oklch, var(--tint) 36%, transparent), transparent 75%),
-      radial-gradient(45% 75% at 12% 8%, color-mix(in oklch, var(--tint) 30%, transparent), transparent 72%),
-      radial-gradient(30% 40% at 55% 100%, color-mix(in oklch, var(--tint) 18%, transparent), transparent 70%);
-  }
-  .hero-wash::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.4 -.45'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 180px;
-    opacity: 0.22;
-    mix-blend-mode: multiply;
-    mask-image:
-      radial-gradient(50% 70% at 100% 0%, black, transparent 78%),
-      radial-gradient(55% 85% at 12% 8%, black, transparent 75%);
-  }
-  .hero-contours { opacity: 0.1; }
-
-  /* On dark water the coral pools glow rather than stain: lighter wash, grain
-     lifted with screen instead of multiplied, contours a touch brighter. */
-  .dark .hero-wash { opacity: 0.6; }
-  .dark .hero-wash::after { mix-blend-mode: screen; opacity: 0.12; filter: invert(1); }
-  .dark .hero-contours { opacity: 0.16; }
+  .hero-chart { color: var(--tint); opacity: 0.62; }
+  .dark .hero-chart { opacity: 0.5; }
 }
+
+/* Landing data in print: serif numerals, mono labels, dot-screen bars.
+   Unlayered on purpose so it wins over the font and size utilities. */
+.print-num {
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 1.45em;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+}
+.print-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.print-bar {
+  background: radial-gradient(circle, var(--tint) 0.95px, transparent 1.35px) 0 0 / 4px 4px;
+  opacity: 0.45;
+  mask-image: linear-gradient(to right, black 40%, rgb(0 0 0 / 0.55));
+}
+.group:hover .print-bar { opacity: 0.7; }

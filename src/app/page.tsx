@@ -89,25 +89,10 @@ export default async function Home() {
       <JsonLd data={SITE_LD} />
       {/* Hero: the pitch on the left, the proof (what just came in) on the right. */}
       <section className="relative isolate grid gap-10 pt-12 pb-16 md:pt-20 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
-        <HeroBackdrop />
+        {/* Soundings on the chart are real counts: roles per field and per company. */}
+        <HeroBackdrop soundings={[...categories.map((c) => c.n), ...leaders.map((c) => c.remoteJobs)]} />
         <div className="flex min-w-0 flex-col justify-center">
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-muted-foreground">
-            <span className="live-dot" aria-hidden />
-            <span className="text-foreground">Live</span>
-            {lastRun?.finishedAt && (
-              <>
-                <span aria-hidden>·</span>
-                <span>last sweep {timeAgo(lastRun.finishedAt)}</span>
-              </>
-            )}
-            {boardTotal > 0 && (
-              <>
-                <span aria-hidden>·</span>
-                <span>{nf(boardTotal)} boards watched</span>
-              </>
-            )}
-          </p>
-          <h1 className="mt-5 text-[2.6rem] leading-[1.02] font-semibold tracking-[-0.035em] md:text-[3.6rem]">Remote jobs, <span className="hl">the hour</span> companies post&nbsp;them.</h1>
+          <h1 className="font-serif text-[3.3rem] leading-[0.95] font-normal tracking-[-0.015em] md:text-[4.9rem]">Remote jobs, the hour companies post&nbsp;them.</h1>
           <p className="mt-5 max-w-lg text-[17px] leading-relaxed text-muted-foreground">
             Remora reads {boardTotal > 0 && <span className="text-foreground">{nf(boardTotal)} </span>}companies&apos; own career pages around the clock. No recruiters, no reposts, and no
             &ldquo;remote&rdquo; that turns out to mean &ldquo;US only.&rdquo;
@@ -128,8 +113,19 @@ export default async function Home() {
         <div className="min-w-0 rounded-2xl bg-subtle p-1.5 shadow-[inset_0_0_0_1px_var(--border)]">
           <div className="flex items-center justify-between px-3.5 pt-2.5 pb-3">
             <h2 className="text-sm font-semibold">Newest on company boards</h2>
-            <span className="font-mono text-xs text-muted-foreground">
-              <span className="tint-ink">+{nf(stats.today)}</span> today
+            <span className="flex shrink-0 items-center gap-2 font-mono text-xs whitespace-nowrap text-muted-foreground">
+              <span className="live-dot" aria-hidden />
+              {lastRun?.finishedAt && (
+                <>
+                  <span className="hidden sm:inline">swept {timeAgo(lastRun.finishedAt)}</span>
+                  <span className="hidden sm:inline" aria-hidden>
+                    ·
+                  </span>
+                </>
+              )}
+              <span>
+                <span className="print-num tint-ink">+{nf(stats.today)}</span> today
+              </span>
             </span>
           </div>
           <ol className="overflow-hidden rounded-[10px] surface">
@@ -179,9 +175,9 @@ export default async function Home() {
             {categories.map((f) => (
               <li key={f.category}>
                 <Link href={`/jobs/remote-${f.category}`} className="group relative flex items-center justify-between gap-4 rounded-md px-2 py-2 text-sm transition-colors hover:bg-subtle">
-                  <span className="absolute inset-y-1 left-0 bar rounded-[5px] transition-colors" style={{ width: `${Math.max(6, (f.n / maxCat) * 100)}%` }} aria-hidden />
+                  <span className="absolute inset-y-1 left-0 print-bar rounded-[5px] transition-colors" style={{ width: `${Math.max(6, (f.n / maxCat) * 100)}%` }} aria-hidden />
                   <span className="relative font-medium">{CATEGORY_BY_SLUG.get(f.category!)?.name}</span>
-                  <span className="tabular relative font-mono text-xs text-muted-foreground group-hover:text-foreground">{nf(f.n)}</span>
+                  <span className="print-num tabular relative font-mono text-xs text-muted-foreground group-hover:text-foreground">{nf(f.n)}</span>
                 </Link>
               </li>
             ))}
@@ -200,7 +196,7 @@ export default async function Home() {
                     <div className="text-sm font-medium">{c.name}</div>
                     <div className="truncate text-[12.5px] text-muted-foreground">{c.oneLiner}</div>
                   </div>
-                  <span className="tabular shrink-0 font-mono text-xs text-muted-foreground group-hover:text-foreground">{nf(c.remoteJobs)} roles</span>
+                  <span className="tabular shrink-0 font-mono text-xs text-muted-foreground group-hover:text-foreground"><span className="print-num">{nf(c.remoteJobs)}</span> roles</span>
                 </Link>
               </li>
             ))}
@@ -293,7 +289,7 @@ function Heading({ title, note }: { title: string; note?: string }) {
   return (
     <div>
       <h2 className="text-xl font-semibold tracking-[-0.02em]">{title}</h2>
-      {note && <p className="mt-1 text-sm text-muted-foreground">{note}</p>}
+      {note && <p className="print-label mt-1 text-sm text-muted-foreground">{note}</p>}
     </div>
   );
 }
