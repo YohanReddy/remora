@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import { Geist_Mono, Instrument_Serif, Schibsted_Grotesk } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { SiteFooter } from "@/components/site-footer";
@@ -48,6 +49,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {/* WebMCP: registers read-only Remora tools with in-browser agents (document.modelContext). No-op elsewhere. */}
           <Script src="/api/mcp?webmcp-script" strategy="afterInteractive" />
         </ThemeProvider>
+        <Analytics />
       </body>
     </html>
   );
