@@ -5,7 +5,7 @@ import { CATEGORIES } from "@/lib/taxonomy";
 import { HalftoneWordmark } from "./halftone";
 
 const COLS = [
-  { title: "Product", links: [["/jobs", "Remote jobs"], ["/startups", "Startups"], ["/map", "Startup map"], ["/resume-checker", "Resume checker"], ["/pricing", "Pricing"]] },
+  { title: "Product", links: [["/jobs", "Remote jobs"], ["/startups", "Startups"], ["/map", "Startup map"], ["/resume-checker", "Resume checker"], ["/resume-worth", "Resume worth"], ["/pricing", "Pricing"]] },
   { title: "Popular", links: CATEGORIES.slice(0, 5).map((c) => [`/jobs/remote-${c.slug}`, c.name]) },
   { title: "Countries", links: [["/jobs/country/united-states", "United States"], ["/jobs/country/india", "India"], ["/jobs/country/germany", "Germany"], ["/jobs/country/united-kingdom", "United Kingdom"], ["/jobs/country/canada", "Canada"]] },
 ];

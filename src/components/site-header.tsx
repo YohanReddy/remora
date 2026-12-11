@@ -11,6 +11,7 @@ export const NAV = [
   { href: "/startups", label: "Startups" },
   { href: "/map", label: "Map" },
   { href: "/resume-checker", label: "Resume Checker" },
+  { href: "/resume-worth", label: "Resume Worth" },
   { href: "/pricing", label: "Pricing" },
 ];
 

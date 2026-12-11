@@ -8,6 +8,13 @@
       "when": 1796557154601,
       "tag": "0000_closed_juggernaut",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797004373289,
+      "tag": "0001_resume_valuations",
+      "breakpoints": true
     }
   ]
 }

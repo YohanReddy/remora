@@ -36,6 +36,9 @@ function keywords(text: string) {
   return [...freq.entries()].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).slice(0, 40).map(([w]) => w);
 }
 
+/** How much each check counts toward the overall score (out of their sum). */
+export const CHECK_WEIGHTS: Record<string, number> = { text: 16, length: 8, contact: 8, experience: 10, education: 4, skills: 6, bullets: 8, impact: 10, verbs: 8, pronouns: 4, chars: 6, layout: 6, dates: 6 };
+
 /** Deterministic, zero-cost analysis. AI review (if any) is layered on top. */
 export function analyzeResume(text: string, pages: number, jobDescription?: string | null): ResumeAnalysis {
   const clean = text.replace(/\u0000/g, "").trim();
@@ -77,7 +80,7 @@ export function analyzeResume(text: string, pages: number, jobDescription?: stri
   add("layout", "Simple layout", longLines <= 2 ? true : "warn", longLines ? `${longLines} very long lines - may indicate multi-column layout or tables that ATS read out of order.` : "Single-column text order looks fine.");
   add("dates", "Dates on roles", dates >= 4 ? true : dates >= 2 ? "warn" : false, `${dates} years detected. Include start/end dates for every role.`);
 
-  const weight: Record<string, number> = { text: 16, length: 8, contact: 8, experience: 10, education: 4, skills: 6, bullets: 8, impact: 10, verbs: 8, pronouns: 4, chars: 6, layout: 6, dates: 6 };
+  const weight = CHECK_WEIGHTS;
   const val = (c: Check) => (c.status === "pass" ? 1 : c.status === "warn" ? 0.5 : 0);
   const total = Object.values(weight).reduce((a, b) => a + b, 0);
   let score = Math.round((checks.reduce((s, c) => s + val(c) * (weight[c.id] ?? 0), 0) / total) * 100);

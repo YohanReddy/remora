@@ -422,6 +422,34 @@ export const resumeChecks = pgTable(
   (t) => [index("resume_checks_user_idx").on(t.userId, t.createdAt)],
 );
 
+/**
+ * "What's your resume worth?" results. The resume itself is never stored: only the inferred profile,
+ * the price and the band it came from. Anyone can be valued; only signed-in owners can go on the board.
+ */
+export const resumeValuations = pgTable(
+  "resume_valuations",
+  {
+    id: serial("id").primaryKey(),
+    publicId: text("public_id").notNull().unique(), // share link id
+    claimHash: text("claim_hash").notNull(), // sha256 of the token the uploader's browser holds
+    visitor: text("visitor").notNull(), // user id or hashed IP, for rate limits
+    userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
+    displayName: text("display_name"), // "Jane D.", set when joining the board
+    headline: text("headline").notNull(), // inferred current title
+    category: text("category"),
+    level: text("level"),
+    years: integer("years"),
+    country: text("country"), // ISO2
+    score: integer("score").notNull(),
+    valueUsd: integer("value_usd").notNull(),
+    result: jsonb("result").notNull(), // band + fixes, for the share page
+    onBoard: boolean("on_board").notNull().default(false),
+    joinedAt: ts("joined_at"),
+    createdAt: now("created_at"),
+  },
+  (t) => [index("resume_valuations_board_idx").on(t.onBoard, t.joinedAt), index("resume_valuations_user_idx").on(t.userId), index("resume_valuations_visitor_idx").on(t.visitor, t.createdAt)],
+);
+
 /* ───────────────────────── Analytics / ops ───────────────────────── */
 
 export const searchLogs = pgTable(
