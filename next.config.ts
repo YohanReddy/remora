@@ -15,6 +15,11 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // app/sitemap.ts owns the /sitemap.xml name but, with generateSitemaps, only serves /sitemap/{id}.xml.
+  // Serve the sitemap index there instead.
+  async rewrites() {
+    return { beforeFiles: [{ source: "/sitemap.xml", destination: "/sitemap-index.xml" }], afterFiles: [], fallback: [] };
+  },
   async headers() {
     return [
       {
