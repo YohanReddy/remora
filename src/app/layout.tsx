@@ -3,6 +3,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { Geist_Mono, Instrument_Serif, Schibsted_Grotesk } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { SiteFooter } from "@/components/site-footer";
+import { FooterGate } from "@/components/footer-gate";
 import { ThemeProvider } from "@/components/theme-provider";
 import Script from "next/script";
 import { agentSearchMeta } from "@/lib/discovery";
@@ -42,7 +43,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         <ThemeProvider>
           <main className="flex-1">{children}</main>
-          <SiteFooter />
+          <FooterGate>
+            <SiteFooter />
+          </FooterGate>
           <Toaster position="bottom-center" />
           {/* WebMCP: registers read-only Remora tools with in-browser agents (document.modelContext). No-op elsewhere. */}
           <Script src="/api/mcp?webmcp-script" strategy="afterInteractive" />
