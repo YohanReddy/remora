@@ -25,7 +25,33 @@ const SECTION_RE: Record<string, RegExp> = {
   certifications: /^\s*(certifications?|licenses|courses)\b/im,
 };
 
-const ACTION_VERBS = /\b(led|built|launched|designed|shipped|created|developed|improved|reduced|increased|grew|owned|drove|managed|architected|implemented|automated|delivered|scaled|optimized|migrated|mentored|negotiated|founded)\b/gi;
+const ACTION_VERBS = /\b(led|built|rebuilt|launched|designed|shipped|created|developed|improved|reduced|increased|grew|owned|drove|managed|architected|implemented|automated|delivered|scaled|optimized|migrated|mentored|negotiated|founded|introduced|integrated|spearheaded|streamlined|accelerated|established|engineered|redesigned)\b/gi;
+
+const GLYPH_BULLET = /^[•\-–▪●*◦]\s?|^\d+\.\s/;
+/** A line that opens with a verb: "Rebuilt…", "Led…", "Build…". Many PDF exporters draw list bullets as shapes, so the text has no glyph. */
+const VERB_LED = /^(?:[A-Z][a-z]{2,}(?:ed|ised|ized)|Led|Built|Rebuilt|Ran|Won|Grew|Drove|Made|Wrote|Set|Cut|Sold|Taught|Brought|Began|Own|Lead|Build|Design|Develop|Manage|Drive|Ship|Create|Deliver|Scale|Mentor|Run)\b/;
+
+/** Bullet points, with lines wrapped by the PDF joined back on. Glyph bullets win; verb-led lines are the fallback. */
+export function bulletPoints(lines: string[]): string[] {
+  const collect = (isStart: (l: string) => boolean) => {
+    const out: string[] = [];
+    let open = false;
+    for (const l of lines) {
+      if (isStart(l)) {
+        out.push(l);
+        open = !/[.!?]$/.test(l);
+      } else if (open && out.length && /^[a-z0-9$%(]/.test(l)) {
+        out[out.length - 1] += " " + l;
+        open = !/[.!?]$/.test(l);
+      } else open = false;
+    }
+    return out;
+  };
+  const glyph = collect((l) => GLYPH_BULLET.test(l));
+  if (glyph.length >= 3) return glyph;
+  const verbLed = collect((l) => VERB_LED.test(l) && l.split(/\s+/).length >= 4);
+  return verbLed.length > glyph.length ? verbLed : glyph;
+}
 const WEAK = /\b(responsible for|duties included|worked on|helped with|tasked with)\b/gi;
 const STOP = new Set("the and for with you our are will this that from have your team work who what about their they all can has been more able into such across within strong experience years using including other must should etc ability skills role job new also well both than help make".split(" "));
 
@@ -53,7 +79,7 @@ export function analyzeResume(text: string, pages: number, jobDescription?: stri
     github: /github\.com\//i.test(clean),
   };
   const skills = extractSkills("", clean);
-  const bullets = lines.filter((l) => /^[•\-–▪●*◦]\s?/.test(l) || /^\d+\.\s/.test(l));
+  const bullets = bulletPoints(lines);
   const quantified = bullets.filter((b) => /\d+%|\$\s?\d|\d+[kKmMx]\b|\b\d{2,}\b/.test(b));
   const actions = clean.match(ACTION_VERBS)?.length ?? 0;
   const weak = clean.match(WEAK)?.length ?? 0;

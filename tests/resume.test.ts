@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyzeResume } from "@/lib/resume";
+import { analyzeResume, bulletPoints } from "@/lib/resume";
 
 const good = `Jane Doe
 jane@example.com · +1 415 555 0100 · linkedin.com/in/janedoe · github.com/janedoe
@@ -44,5 +44,26 @@ describe("analyzeResume", () => {
     expect(r.match).not.toBeNull();
     expect(r.match!.matched).toContain("go");
     expect(r.match!.missing).toEqual(expect.arrayContaining(["rust"]));
+  });
+});
+
+describe("bulletPoints", () => {
+  it("finds bullets a PDF exporter drew as shapes, and joins wrapped lines", () => {
+    const lines = [
+      "Experience",
+      "Senior Frontend Engineer, Example Analytics (2021 – present)",
+      "Rebuilt the analytics dashboard in Next.js and React Server Components, cutting page load time by",
+      "45%.",
+      "Created a shared component library adopted by six product teams.",
+      "Mentored four engineers and ran the frontend hiring loop.",
+      "Introduced Playwright end-to-end tests, reducing production regressions by 30%.",
+      "Skills",
+    ];
+    const b = bulletPoints(lines);
+    expect(b).toHaveLength(4);
+    expect(b[0]).toMatch(/by 45%\.$/);
+  });
+  it("prefers glyph bullets when the text has them", () => {
+    expect(bulletPoints(["• Shipped A to 10k users", "• Cut costs 20%", "• Led a team of 4", "Managed the roadmap for two quarters"])).toHaveLength(3);
   });
 });
