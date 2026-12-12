@@ -169,6 +169,8 @@ export async function countJobs(q: JobQuery) {
 
 /** A listing posted longer ago than this is "old": still on the company's board, but often an evergreen or forgotten post. */
 export const STALE_DAYS = 120;
+/** True when a listing was posted more than STALE_DAYS ago. */
+export const isStale = (posted: Date | string, now = Date.now()) => now - new Date(posted).getTime() > STALE_DAYS * 86_400_000;
 
 /** When a job went up: the company's posting date, else when Remora first saw it. Bulk-importing a new board doesn't make its old jobs "new". */
 const postedOrSeen = sql<Date>`coalesce(${t.jobs.postedAt}, ${t.jobs.firstSeenAt})`;

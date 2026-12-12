@@ -20,7 +20,7 @@ import { trackView } from "@/lib/analytics";
 import { logoFor } from "@/lib/companies";
 import { categoryName, formatDate, formatSalary, levelName, nf, remoteLabel, skillName, timeAgo, typeName } from "@/lib/format";
 import { countryName, eligibility } from "@/lib/geo";
-import { getJob, jobPath, parseJobParam, similarJobs } from "@/lib/jobs";
+import { getJob, jobPath, parseJobParam, isStale, similarJobs } from "@/lib/jobs";
 import { getViewer } from "@/lib/session";
 import { absUrl } from "@/lib/site";
 import { visitorGeo } from "@/lib/visitor";
@@ -70,6 +70,7 @@ export default async function JobPage({ params }: PageProps<"/job/[slug]">) {
   const salary = formatSalary(job);
   const active = job.status === "active";
   const posted = job.postedAt ?? job.firstSeenAt;
+  const stale = isStale(posted);
   const validThrough = new Date(new Date(job.lastSeenAt).getTime() + 30 * 86400_000);
 
   const jsonLd = active
@@ -167,6 +168,12 @@ export default async function JobPage({ params }: PageProps<"/job/[slug]">) {
                   <span>Still open</span>
                   <span aria-hidden>·</span>
                   <span>verified on {job.company.name}&apos;s {sourceName} board {timeAgo(job.lastSeenAt)}</span>
+                  {stale && (
+                    <>
+                      <span aria-hidden>·</span>
+                      <span>posted {timeAgo(posted)}, so it may be an evergreen listing</span>
+                    </>
+                  )}
                 </p>
               )}
             </div>
