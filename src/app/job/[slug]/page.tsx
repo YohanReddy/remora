@@ -212,6 +212,22 @@ export default async function JobPage({ params }: PageProps<"/job/[slug]">) {
           <div className={job.skills.length ? "mt-8 border-t pt-8" : ""}>
             {job.descriptionHtml ? (
               <div className="prose-job" dangerouslySetInnerHTML={{ __html: job.descriptionHtml }} />
+            ) : !job.descriptionPreview.trim() ? (
+              <Card className="rounded-2xl bg-subtle text-center [--card-spacing:--spacing(6)]">
+                <CardHeader>
+                  <CardTitle className="font-semibold">The full description is on {job.company.name}&apos;s job board.</CardTitle>
+                  <CardDescription className="mx-auto max-w-md">
+                    {job.company.name}&apos;s {sourceName} board didn&apos;t share the text with us yet. We re-read it several times a day.
+                  </CardDescription>
+                </CardHeader>
+                {!ent.features.applyLinks && (
+                  <CardContent className="flex flex-col items-center gap-3">
+                    <Button asChild size="lg" className="px-4">
+                      <Link href="/pricing">See plans for the direct link</Link>
+                    </Button>
+                  </CardContent>
+                )}
+              </Card>
             ) : (
               <div className="relative">
                 <p className="prose-job whitespace-pre-line">{job.descriptionPreview}</p>
