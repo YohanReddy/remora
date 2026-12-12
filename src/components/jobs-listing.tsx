@@ -7,6 +7,7 @@ import type { JobQuery } from "@/db/schema";
 import { countryName, flag } from "@/lib/geo";
 import { categoryName, levelName, nf, skillName, timeAgo, typeName } from "@/lib/format";
 import { countJobs, enforceQuery, lastSweep, parseJobQuery, searchJobs } from "@/lib/jobs";
+import { getShellCounts } from "@/lib/home";
 import { getViewer } from "@/lib/session";
 import { visitorGeo } from "@/lib/visitor";
 import { AlertButton } from "./alert-button";
@@ -25,6 +26,7 @@ export async function JobsListing({ searchParams, fixed = {}, basePath, heading,
   const { user, ent } = await getViewer();
   const requested = { ...parseJobQuery(searchParams), ...fixed };
   const { query, stripped } = enforceQuery(requested, ent);
+  const alertUse = user ? { used: (await getShellCounts(user.id)).alerts, max: ent.features.maxAlerts } : null;
   // Fixed page filters (e.g. /jobs/remote-react uses skill) always apply, even for free users.
   Object.assign(query, fixed);
   const page = Math.min(500, Math.max(1, Number(searchParams.page) || 1));
@@ -114,7 +116,7 @@ export async function JobsListing({ searchParams, fixed = {}, basePath, heading,
             </p>
             <div className="flex items-center gap-2">
               <MobileFilters query={query} advanced={ent.features.advancedFilters} here={here?.code} />
-              <AlertButton query={query} defaultName={query.q ? `${query.q} jobs` : (categoryName(query.category ?? null) ?? "Remote jobs")} signedIn={!!user} canSaveSearch={ent.features.savedSearches > 0} />
+              <AlertButton query={query} defaultName={query.q ? `${query.q} jobs` : (categoryName(query.category ?? null) ?? "Remote jobs")} signedIn={!!user} canSaveSearch={ent.features.savedSearches > 0} alerts={alertUse} />
               <SortSelect value={query.sort} hasQuery={!!query.q} advanced={ent.features.advancedFilters} />
             </div>
           </div>

@@ -12,11 +12,25 @@ import { Input } from "./ui/input";
 import { Field, FieldGroup, FieldLabel } from "./ui/field";
 import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
 
-export function AlertButton({ query, defaultName, signedIn, canSaveSearch }: { query: JobQuery; defaultName: string; signedIn: boolean; canSaveSearch: boolean }) {
+export function AlertButton({
+  query,
+  defaultName,
+  signedIn,
+  canSaveSearch,
+  alerts,
+}: {
+  query: JobQuery;
+  defaultName: string;
+  signedIn: boolean;
+  canSaveSearch: boolean;
+  /** How many alerts the user has and their plan allows, so the dialog can say so before they try. */
+  alerts?: { used: number; max: number } | null;
+}) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(defaultName);
   const [freq, setFreq] = useState<"daily" | "weekly">("daily");
   const [pending, start] = useTransition();
+  const full = !!alerts && alerts.used >= alerts.max;
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams().toString();
@@ -58,6 +72,20 @@ export function AlertButton({ query, defaultName, signedIn, canSaveSearch }: { q
             <DialogTitle>Email me new jobs like these</DialogTitle>
             <DialogDescription>We&apos;ll send a digest of new matching roles. You can pause or delete it anytime.</DialogDescription>
           </DialogHeader>
+          {full ? (
+            <p className="rounded-lg bg-subtle px-3 py-2.5 text-sm">
+              You&apos;re using {alerts!.used} of {alerts!.max} alert{alerts!.max === 1 ? "" : "s"} on your plan. Delete one under{" "}
+              <Link href="/account/alerts" className="font-medium underline underline-offset-4">Alerts</Link>
+              {alerts!.max < 20 && (
+                <>
+                  , or <Link href="/pricing" className="font-medium underline underline-offset-4">upgrade for 20</Link>
+                </>
+              )}
+              .
+            </p>
+          ) : (
+            alerts && <p className="text-xs text-muted-foreground">{alerts.used} of {alerts.max} alert{alerts.max === 1 ? "" : "s"} used on your plan.</p>
+          )}
           <FieldGroup className="gap-3">
             <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Alert name" aria-label="Alert name" />
             <RadioGroup value={freq} onValueChange={(v) => setFreq(v as typeof freq)} className="flex gap-4" aria-label="Frequency">
@@ -71,7 +99,7 @@ export function AlertButton({ query, defaultName, signedIn, canSaveSearch }: { q
           </FieldGroup>
           <DialogFooter>
             <Button
-              disabled={pending}
+              disabled={pending || full}
               onClick={() =>
                 start(async () => {
                   const r = await createAlert({ name, query, frequency: freq });
