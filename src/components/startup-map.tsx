@@ -159,6 +159,7 @@ export function StartupMap({ start = WORLD }: { start?: MapStart }) {
   const [visibleCount, setVisibleCount] = useState(0);
   const [selected, setSelected] = useState<Card | null>(null);
   const [place, setPlace] = useState("");
+  const [placeError, setPlaceError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const cache = useRef(new Map<number, Card>());
   const { resolvedTheme } = useTheme();
@@ -316,10 +317,14 @@ export function StartupMap({ start = WORLD }: { start?: MapStart }) {
   const flyTo = (q: string) => {
     const s = q.trim().toLowerCase();
     if (!s) return;
+    // Stop the idle spin first: its next frame would otherwise cancel the flight.
+    spinning.current = false;
     const city = CITIES[s] ?? Object.entries(CITIES).find(([k]) => k.startsWith(s))?.[1];
-    if (city) return map.current?.flyTo({ center: [city[2], city[1]], zoom: 10 });
-    const c = COUNTRIES.find((c) => c.name.toLowerCase().startsWith(s) || c.code.toLowerCase() === s || c.aliases?.includes(s));
-    if (c) map.current?.flyTo({ center: [c.lng, c.lat], zoom: c.code === "US" || c.code === "CA" || c.code === "AU" || c.code === "BR" || c.code === "IN" || c.code === "CN" ? 3.2 : 5 });
+    const c = city ? null : COUNTRIES.find((c) => c.name.toLowerCase().startsWith(s) || c.code.toLowerCase() === s || c.aliases?.includes(s));
+    if (!city && !c) return setPlaceError(`No city or country called “${q.trim()}” on the map.`);
+    setPlaceError(null);
+    if (city) map.current?.flyTo({ center: [city[2], city[1]], zoom: 10, essential: true });
+    else if (c) map.current?.flyTo({ center: [c.lng, c.lat], zoom: c.code === "US" || c.code === "CA" || c.code === "AU" || c.code === "BR" || c.code === "IN" || c.code === "CN" ? 3.2 : 5, essential: true });
   };
 
   const sel = "w-full bg-card";
@@ -331,7 +336,23 @@ export function StartupMap({ start = WORLD }: { start?: MapStart }) {
         <div className="flex flex-col gap-2 border-b p-3">
           <form onSubmit={(e) => { e.preventDefault(); flyTo(place); }} className="relative">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input value={place} onChange={(e) => setPlace(e.target.value)} placeholder="Go to a city or country…" className="h-9 bg-card pr-9 pl-8" aria-label="Search location" list="places" />
+            <Input
+              value={place}
+              onChange={(e) => {
+                const v = e.target.value;
+                setPlace(v);
+                setPlaceError(null);
+                // Picking a suggestion from the list goes there straight away.
+                const k = v.trim().toLowerCase();
+                if (e.nativeEvent instanceof InputEvent && e.nativeEvent.inputType === "insertReplacementText" && (CITIES[k] || COUNTRIES.some((c) => c.name.toLowerCase() === k))) flyTo(v);
+              }}
+              placeholder="Go to a city or country…"
+              className="h-9 bg-card pr-9 pl-8"
+              aria-label="Search location"
+              aria-invalid={!!placeError}
+              aria-describedby={placeError ? "place-error" : undefined}
+              list="places"
+            />
             <datalist id="places">
               {COUNTRIES.map((c) => <option key={c.code} value={c.name} />)}
               {Object.keys(CITIES).filter((k) => !k.includes(",")).map((k) => <option key={k} value={k.replace(/\b\w/g, (m) => m.toUpperCase())} />)}
@@ -340,6 +361,7 @@ export function StartupMap({ start = WORLD }: { start?: MapStart }) {
               <LocateFixed />
             </Button>
           </form>
+          {placeError && <p id="place-error" role="status" className="-mt-1 text-xs text-muted-foreground">{placeError}</p>}
           <div className="grid grid-cols-2 gap-2">
             <OptionSelect aria-label="Industry" className={sel} anyLabel="All industries" value={filters.industry} onValueChange={(v) => set("industry", v ?? "")} options={STARTUP_INDUSTRIES.map((i) => ({ value: i.slug, label: i.name }))} />
             <OptionSelect aria-label="Team size" className={sel} anyLabel="Any size" value={filters.size} onValueChange={(v) => set("size", v ?? "")} options={TEAM_SIZES.map((s) => ({ value: s.slug, label: s.name }))} />
