@@ -1,7 +1,7 @@
 "use client";
 import { Bell, BookmarkPlus } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { createAlert, saveSearch } from "@/app/actions";
@@ -18,10 +18,13 @@ export function AlertButton({ query, defaultName, signedIn, canSaveSearch }: { q
   const [freq, setFreq] = useState<"daily" | "weekly">("daily");
   const [pending, start] = useTransition();
   const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams().toString();
   if (!signedIn)
     return (
       <Button asChild variant="outline" size="sm">
-        <Link href="/login?next=/jobs">
+        {/* Come back to this exact search after signing in, not to an unfiltered /jobs. */}
+        <Link href={`/login?next=${encodeURIComponent(params ? `${pathname}?${params}` : pathname)}`}>
           <Bell /> Get alerts
         </Link>
       </Button>
