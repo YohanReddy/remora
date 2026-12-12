@@ -61,7 +61,8 @@ export default async function CompanyPage({ params }: PageProps<"/startups/compa
     c.stage && ["Stage", c.stage],
     c.batch && ["Accelerator", `Y Combinator ${c.batch}`],
   ].filter(Boolean) as [string, string][];
-  const tags = [c.industry, c.subindustry, ...c.tags.slice(0, 5)].filter(Boolean) as string[];
+  // Industry and YC tags overlap ("B2B" twice); show each once, ignoring case.
+  const tags = [...new Map(([c.industry, c.subindustry, ...c.tags.slice(0, 5)].filter(Boolean) as string[]).map((x) => [x.toLowerCase(), x])).values()];
 
   return (
     <>
