@@ -115,6 +115,13 @@ maplibregl.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 
 /** Basemap labels we keep: a few names, only once zoomed in: countries from zoom 3, cities from 6, towns from 9. Everything else is hidden. */
 const KEEP_LABELS: Record<string, number> = { label_country_1: 3, label_country_2: 3, label_country_3: 3, label_city: 6, label_town: 9, place_country_major: 3, place_country_minor: 4, place_country_other: 5, place_city_large: 5, place_city: 6, place_town: 9 };
+/** Whether a point faces the viewer on a globe centred at `c` (within 75° of the centre, short of the limb). */
+function nearSide(c: { lng: number; lat: number }, lng: number, lat: number) {
+  const r = Math.PI / 180;
+  const cos = Math.sin(c.lat * r) * Math.sin(lat * r) + Math.cos(c.lat * r) * Math.cos(lat * r) * Math.cos((lng - c.lng) * r);
+  return cos > Math.cos(75 * r);
+}
+
 const isLabel = (l: { type: string; id: string }) => l.type === "symbol" && !OUR_LAYERS.has(l.id);
 const quietLabels = (layers: LayerSpecification[]) =>
   layers.map((l) => {
@@ -198,8 +205,8 @@ export function StartupMap({ start = WORLD }: { start?: MapStart }) {
   const refreshVisible = useCallback(async () => {
     const m = map.current;
     if (!m || !points) return;
-    const b = m.getBounds();
-    const inView = points.filter(([, lng, lat]) => b.contains([lng, lat]));
+    // Zoomed out, the globe's bounds cover the whole world, so keep what is on the near side instead.
+    const inView = m.getZoom() < 3 ? points.filter(([, lng, lat]) => nearSide(m.getCenter(), lng, lat)) : points.filter(([, lng, lat]) => m.getBounds().contains([lng, lat]));
     setVisibleCount(inView.length);
     const top = inView.sort((a, b) => b[3] - a[3] || b[4] - a[4]).slice(0, 12);
     setVisible(await fetchCards(top.map((p) => p[0])));
