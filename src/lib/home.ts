@@ -115,7 +115,7 @@ export async function getHomeData(userId: string) {
       .slice(0, 6),
     followedTotal: followed.length,
     companyFresh: [...freshByCompany.values()].reduce((a, n) => a + n, 0),
-    recent: byId(recentJobs, recent.map((r) => r.id)),
+    recent: byId(recentJobs, recent.map((r) => r.id)).map((j) => ({ ...j, viewedAt: recent.find((r) => r.id === j.id)!.at })),
     resume: { check: check ?? null, valuation: valuation ?? null },
   };
 }

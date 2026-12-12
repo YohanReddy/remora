@@ -157,7 +157,8 @@ export function SonarDashboard({ data, dock }: { data: HomeData; dock: React.Rea
                   <Link href={jobPath(job)} className="min-w-0 flex-1 truncate text-[14px] after:absolute after:inset-0 group-hover:text-tint-ink">
                     {job.title} <span className="text-muted-foreground">· {job.company.name}</span>
                   </Link>
-                  <span className="font-mono text-[11px] text-muted-foreground">{timeAgo(job.postedAt ?? job.firstSeenAt)}</span>
+                  {/* When you looked, not when it was posted: under "Recently viewed" a posting age read as a view time. */}
+                  <span className="font-mono text-[11px] text-muted-foreground">viewed {timeAgo(job.viewedAt)}</span>
                 </li>
               ))}
             </ul>
