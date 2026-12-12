@@ -167,10 +167,12 @@ export async function countJobs(q: JobQuery) {
 
 /** When a job went up: the company's posting date, else when Remora first saw it. Bulk-importing a new board doesn't make its old jobs "new". */
 const postedOrSeen = sql<Date>`coalesce(${t.jobs.postedAt}, ${t.jobs.firstSeenAt})`;
+/** `postedOrSeen >= since`. A raw SQL expression has no column type for drizzle to encode a Date with, so pass an ISO string. */
+export const postedOrSeenSince = (since: Date) => sql`${postedOrSeen} >= ${since.toISOString()}::timestamptz`;
 
 /** Open jobs matching a query posted at or after `since`: the "new since your last visit" count. */
 export async function countJobsSince(q: JobQuery, since: Date, companyIds: number[] = []) {
-  const conds = [where(q), gte(postedOrSeen, since)];
+  const conds = [where(q), postedOrSeenSince(since)];
   if (companyIds.length) conds.push(inArray(t.jobs.companyId, companyIds));
   const [{ total }] = await db
     .select({ total: sql<number>`count(*)::int` })
@@ -182,7 +184,7 @@ export async function countJobsSince(q: JobQuery, since: Date, companyIds: numbe
 
 /** Newest open jobs matching a query posted at or after `since`. */
 export async function jobsSeenSince(q: JobQuery, since: Date, companyIds: number[] = [], limit = 8) {
-  const conds = [where(q), gte(postedOrSeen, since)];
+  const conds = [where(q), postedOrSeenSince(since)];
   if (companyIds.length) conds.push(inArray(t.jobs.companyId, companyIds));
   return (await db
     .select(cardColumns)
@@ -199,7 +201,7 @@ export async function newRolesByCompany(companyIds: number[], since: Date) {
   const rows = await db
     .select({ companyId: t.jobs.companyId, n: sql<number>`count(*)::int` })
     .from(t.jobs)
-    .where(and(eq(t.jobs.status, "active"), eq(t.jobs.remoteType, "remote"), inArray(t.jobs.companyId, companyIds), gte(postedOrSeen, since)))
+    .where(and(eq(t.jobs.status, "active"), eq(t.jobs.remoteType, "remote"), inArray(t.jobs.companyId, companyIds), postedOrSeenSince(since)))
     .groupBy(t.jobs.companyId);
   return new Map(rows.map((r) => [r.companyId, r.n]));
 }
