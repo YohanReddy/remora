@@ -154,7 +154,7 @@ const MIN_SAMPLE = 20;
 /** Pay band for a field, level and country, widening until there are enough priced postings to trust. */
 export async function priceBand(p: WorthProfile): Promise<PayBand> {
   const cat = p.category !== "other" ? sql`category = ${p.category}` : sql`true`;
-  const lvl = sql`experience_level = ${p.level}`;
+  const lvl = p.level === "mid" ? sql`(experience_level = 'mid' or experience_level is null)` : sql`experience_level = ${p.level}`;
   const here = p.country ? sql`${p.country} = any(countries)` : null;
   const levelName = LEVELS.find((l) => l.slug === p.level)?.name ?? "";
   const catName = CATEGORIES.find((c) => c.slug === p.category)?.name;

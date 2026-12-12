@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, ilike, inArray, isNotNull, or, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, gte, ilike, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
 import { db, t } from "@/db";
 import type { JobQuery } from "@/db/schema";
 import type { Entitlements } from "./entitlements";
@@ -105,7 +105,7 @@ function where(q: JobQuery): SQL {
   else if (q.remote !== "any") c.push(eq(t.jobs.remoteType, "remote"));
   if (q.q) c.push(sql`${t.jobs.search} @@ websearch_to_tsquery('english', ${q.q})`);
   if (q.category) c.push(eq(t.jobs.category, q.category));
-  if (q.level) c.push(eq(t.jobs.experienceLevel, q.level));
+  if (q.level) c.push(q.level === "mid" ? or(eq(t.jobs.experienceLevel, "mid"), isNull(t.jobs.experienceLevel))! : eq(t.jobs.experienceLevel, q.level));
   if (q.type) c.push(eq(t.jobs.employmentType, q.type));
   if (q.department) c.push(ilike(t.jobs.department, `%${q.department.replace(/[%_]/g, "")}%`));
   if (q.skill) c.push(sql`${q.skill} = any(${t.jobs.skills})`);

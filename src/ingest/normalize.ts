@@ -163,7 +163,10 @@ export function classifyLevel(title: string): string | null {
   if (/\b(staff|principal|lead|architect|distinguished|founding|engineering manager|manager, engineering)\b/.test(t)) return "lead";
   if (/\b(senior|sr\.?|iii|iv|l5|l6)\b/.test(t)) return "senior";
   if (/\b(junior|jr\.?|entry[- ]level|graduate|new grad|associate|i\b|l3)\b/.test(t)) return "junior";
-  return "mid";
+  if (/\b(mid|mid-level|intermediate|ii|l4)\b/.test(t)) return "mid";
+  // Most titles say nothing about seniority. Leave it unknown rather than call every one of them mid-level;
+  // the mid-level filter still includes these.
+  return null;
 }
 
 export function classifyCategory(title: string, department?: string | null): string | null {

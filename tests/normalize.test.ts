@@ -28,6 +28,8 @@ describe("classification", () => {
     expect(classifyLevel("Senior Backend Engineer")).toBe("senior");
     expect(classifyLevel("Software Engineering Intern")).toBe("intern");
     expect(classifyLevel("Staff Engineer")).not.toBeNull();
+    expect(classifyLevel("Software Engineer II")).toBe("mid");
+    expect(classifyLevel("Product Designer")).toBeNull();
   });
   it("does not tag every 'manager' as a lead role", () => {
     expect(classifyLevel("Account Manager")).not.toBe("lead");
