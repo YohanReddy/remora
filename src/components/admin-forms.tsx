@@ -1,6 +1,6 @@
 "use client";
 import { useActionState, useState, useTransition } from "react";
-import { adminAddFounder, adminAddSource, adminExpireJob, adminRemoveFounder, adminResolveRequest, adminRun, adminSavePlan, adminSendCampaign, adminSetRole, adminToggleSource } from "@/app/admin/actions";
+import { adminAddFounder, adminAddSource, adminExpireJob, adminRemoveFounder, adminResolveRequest, adminRun, adminSavePlan, adminSendCampaign, adminSetRole, adminReviewSource, adminToggleSource } from "@/app/admin/actions";
 import { OptionSelect } from "./option-select";
 import { Button } from "./ui/button";
 import { Card, CardAction, CardContent, CardFooter, CardHeader, CardTitle } from "./ui/card";
@@ -43,8 +43,15 @@ export function RunButtons() {
   );
 }
 
-export function SourceActions({ id, enabled }: { id: number; enabled: boolean }) {
+export function SourceActions({ id, enabled, held }: { id: number; enabled: boolean; held?: boolean }) {
   const [pending, start] = useTransition();
+  if (held)
+    return (
+      <div className="flex gap-1">
+        <Button size="xs" variant="ghost" disabled={pending} onClick={() => start(() => adminReviewSource(id, true))}>Approve</Button>
+        <Button size="xs" variant="ghost" disabled={pending} onClick={() => start(() => adminReviewSource(id, false))}>Reject</Button>
+      </div>
+    );
   return (
     <div className="flex gap-1">
       <Button size="xs" variant="ghost" disabled={pending} onClick={() => start(async () => void (await adminRun("jobs", id)))}>Run</Button>

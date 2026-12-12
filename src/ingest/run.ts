@@ -5,27 +5,68 @@ import { FetchError, pool } from "./http";
 import { publishBoard, refreshCompanyCounts } from "./publish";
 
 const REFRESH_HOURS = Number(process.env.INGEST_REFRESH_HOURS ?? 6);
+/** Boards with no remote or hybrid job right now publish nothing, so they are checked less often. */
+const QUIET_REFRESH_HOURS = Number(process.env.INGEST_QUIET_REFRESH_HOURS ?? 24);
+/** Ratio of refreshes to first fetches in a run, so a large import can't hold back refreshes of live boards (or vice versa). */
+const MIX = { refresh: 3, fresh: 2 };
 const STALE_DAYS = 7; // a job not seen for this long is expired even if its source keeps failing
 const DISABLE_AFTER_404 = 3;
 
 export type RunOptions = { limit?: number; concurrency?: number; sourceIds?: number[]; deadlineMs?: number };
 
+/**
+ * Merge boards due for a refresh with never-fetched ones, `mix.refresh` to `mix.fresh`, oldest first in each.
+ * When one list runs out the other fills the rest. Runs stop at their deadline, so the order decides who waits.
+ */
+export function interleaveDue<T>(refresh: T[], fresh: T[], limit: number, mix = MIX): T[] {
+  const out: T[] = [];
+  let r = 0;
+  let f = 0;
+  while (out.length < limit && (r < refresh.length || f < fresh.length)) {
+    for (let i = 0; i < mix.refresh && r < refresh.length && out.length < limit; i++) out.push(refresh[r++]);
+    for (let i = 0; i < mix.fresh && f < fresh.length && out.length < limit; i++) out.push(fresh[f++]);
+  }
+  return out;
+}
+
+export async function selectDue(limit: number) {
+  const dueBefore = new Date(Date.now() - REFRESH_HOURS * 3600_000);
+  const quietBefore = new Date(Date.now() - QUIET_REFRESH_HOURS * 3600_000);
+  const [refresh, fresh] = await Promise.all([
+    db
+      .select({ s: t.sources })
+      .from(t.sources)
+      .leftJoin(t.companies, eq(t.companies.id, t.sources.companyId))
+      .where(
+        and(
+          eq(t.sources.enabled, true),
+          or(
+            lt(t.sources.lastRunAt, quietBefore),
+            and(lt(t.sources.lastRunAt, dueBefore), or(isNull(t.companies.id), sql`${t.companies.remoteJobs} > 0`)),
+          ),
+        ),
+      )
+      .orderBy(asc(t.sources.lastRunAt), asc(t.sources.id))
+      .limit(limit),
+    db
+      .select({ s: t.sources })
+      .from(t.sources)
+      .where(and(eq(t.sources.enabled, true), isNull(t.sources.lastRunAt)))
+      .orderBy(asc(t.sources.id))
+      .limit(limit),
+  ]);
+  return interleaveDue(refresh.map((r) => r.s), fresh.map((r) => r.s), limit);
+}
+
+/** Refresh due boards (or exactly `sourceIds`) until `limit` boards or `deadlineMs`, whichever comes first. */
 export async function runJobIngestion(opts: RunOptions = {}) {
   const { limit = 150, concurrency = 8, deadlineMs = 240_000 } = opts;
   const started = Date.now();
   const [run] = await db.insert(t.ingestionRuns).values({ kind: "jobs" }).returning();
 
-  const dueBefore = new Date(Date.now() - REFRESH_HOURS * 3600_000);
-  const due = await db
-    .select()
-    .from(t.sources)
-    .where(
-      opts.sourceIds?.length
-        ? inArray(t.sources.id, opts.sourceIds)
-        : and(eq(t.sources.enabled, true), or(isNull(t.sources.lastRunAt), lt(t.sources.lastRunAt, dueBefore))),
-    )
-    .orderBy(sql`${t.sources.lastRunAt} asc nulls first`, asc(t.sources.id))
-    .limit(limit);
+  const due = opts.sourceIds?.length
+    ? await db.select().from(t.sources).where(inArray(t.sources.id, opts.sourceIds)).orderBy(asc(t.sources.id)).limit(limit)
+    : await selectDue(limit);
 
   const totals = { sourcesTotal: 0, sourcesFailed: 0, fetched: 0, inserted: 0, updated: 0, expired: 0, rejected: 0 };
 

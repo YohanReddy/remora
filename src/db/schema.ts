@@ -170,7 +170,7 @@ export const companies = pgTable(
     isHiring: boolean("is_hiring").notNull().default(false),
     openJobs: integer("open_jobs").notNull().default(0),
     remoteJobs: integer("remote_jobs").notNull().default(0),
-    status: text("status").notNull().default("active"), // active | inactive | acquired
+    status: text("status").notNull().default("active"), // active | inactive | acquired | review (held board, hidden)
     source: text("source").notNull(),
     sourceRef: text("source_ref"),
     atsCheckedAt: ts("ats_checked_at"),
@@ -287,6 +287,9 @@ export const sources = pgTable(
     totalRuns: integer("total_runs").notNull().default(0),
     totalFailures: integer("total_failures").notNull().default(0),
     lastError: text("last_error"),
+    // Set when the board import's quality gate held this board (src/ingest/board-import.ts). Disabled until reviewed;
+    // "rejected: …" once an admin turns it down.
+    holdReason: text("hold_reason"),
     createdAt: now("created_at"),
   },
   (t) => [uniqueIndex("sources_type_token_uq").on(t.type, t.token), index("sources_due_idx").on(t.enabled, t.lastRunAt)],

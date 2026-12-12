@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db, t } from "@/db";
 import type { SourceType } from "@/ingest/adapters";
+import { reviewHeldSource } from "@/ingest/board-import";
 import { runJobIngestion } from "@/ingest/run";
 import { addSource, importYc, runDiscovery, runGeocode } from "@/ingest/startups";
 import { runAlerts } from "@/lib/alerts";
@@ -41,7 +42,17 @@ export async function adminRun(kind: "jobs" | "discover" | "yc" | "geocode" | "a
 
 export async function adminToggleSource(id: number, enabled: boolean) {
   await requireAdmin();
-  await db.update(t.sources).set({ enabled, consecutiveFailures: 0 }).where(eq(t.sources.id, id));
+  const src = await db.query.sources.findFirst({ where: eq(t.sources.id, id) });
+  // Enabling a board the import gate held is an approval: it also unhides the company.
+  if (enabled && src?.holdReason && !src.holdReason.startsWith("rejected:")) await reviewHeldSource(id, true);
+  else await db.update(t.sources).set({ enabled, consecutiveFailures: 0 }).where(eq(t.sources.id, id));
+  revalidatePath("/admin/data");
+}
+
+export async function adminReviewSource(id: number, approve: boolean) {
+  await requireAdmin();
+  await reviewHeldSource(id, approve);
+  if (approve) await runJobIngestion({ sourceIds: [id] });
   revalidatePath("/admin/data");
 }
 

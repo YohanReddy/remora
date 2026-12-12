@@ -2,16 +2,20 @@ import { desc, sql } from "drizzle-orm";
 import { db, t } from "@/db";
 import { H, Table } from "@/components/admin-ui";
 import { AddSourceForm, RunButtons, SourceActions } from "@/components/admin-forms";
+import { ADAPTERS, type SourceType } from "@/ingest/adapters";
 import { timeAgo } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminData({ searchParams }: PageProps<"/admin/data">) {
   const sp = await searchParams;
-  const filter = sp.filter === "failing" ? sql`consecutive_failures > 0 or not enabled` : sql`true`;
+  const filter =
+    sp.filter === "failing" ? sql`(consecutive_failures > 0 or not enabled) and hold_reason is null`
+    : sp.filter === "held" ? sql`hold_reason is not null and hold_reason not like 'rejected:%'`
+    : sql`true`;
   const [sources, runs, errors, health] = await Promise.all([
-    db.execute<{ id: number; type: string; token: string; name: string; enabled: boolean; last_success_at: string | null; last_job_count: number; consecutive_failures: number; total_runs: number; total_failures: number; last_error: string | null; remote: number }>(sql`
-      select s.id, s.type, s.token, c.name, s.enabled, s.last_success_at, s.last_job_count, s.consecutive_failures, s.total_runs, s.total_failures, s.last_error, c.remote_jobs remote
+    db.execute<{ id: number; type: string; token: string; name: string; enabled: boolean; last_success_at: string | null; last_job_count: number; consecutive_failures: number; total_runs: number; total_failures: number; last_error: string | null; hold_reason: string | null; remote: number }>(sql`
+      select s.id, s.type, s.token, c.name, s.enabled, s.last_success_at, s.last_job_count, s.consecutive_failures, s.total_runs, s.total_failures, s.last_error, s.hold_reason, c.remote_jobs remote
       from sources s left join companies c on c.id = s.company_id where ${filter} order by s.consecutive_failures desc, s.last_success_at asc nulls first limit 300`),
     db.select().from(t.ingestionRuns).orderBy(desc(t.ingestionRuns.startedAt)).limit(25),
     db.select().from(t.ingestionErrors).orderBy(desc(t.ingestionErrors.createdAt)).limit(30),
@@ -31,9 +35,9 @@ export default async function AdminData({ searchParams }: PageProps<"/admin/data
       <H>Recent errors</H>
       <Table head={["When", "Stage", "Source", "Message"]} rows={errors.map((e) => [timeAgo(e.createdAt), e.stage, e.sourceId ?? "-", <span key="m" className="text-xs">{e.message}</span>])} />
       <H>
-        Sources ({sources.length}) · <a href="/admin/data?filter=failing" className="text-sm font-normal underline">failing only</a> · <a href="/admin/data" className="text-sm font-normal underline">all</a>
+        Sources ({sources.length}) · <a href="/admin/data?filter=failing" className="text-sm font-normal underline">failing only</a> · <a href="/admin/data?filter=held" className="text-sm font-normal underline">held for review</a> · <a href="/admin/data" className="text-sm font-normal underline">all</a>
       </H>
-      <Table head={["Company", "Adapter / token", "Status", "Last success", "Postings", "Remote", "Runs (fail)", "Last error", ""]} rows={sources.map((s) => [s.name, `${s.type}/${s.token}`, s.enabled ? (s.consecutive_failures ? `failing ×${s.consecutive_failures}` : "ok") : "disabled", s.last_success_at ? timeAgo(s.last_success_at) : "never", s.last_job_count, s.remote, `${s.total_runs} (${s.total_failures})`, <span key="e" className="text-xs text-muted-foreground">{s.last_error?.slice(0, 80)}</span>, <SourceActions key="a" id={s.id} enabled={s.enabled} />])} />
+      <Table head={["Company", "Adapter / token", "Status", "Last success", "Postings", "Remote", "Runs (fail)", "Hold reason / last error", ""]} rows={sources.map((s) => [s.name, <a key="b" href={ADAPTERS[s.type as SourceType]?.boardUrl(s.token)} target="_blank" rel="noreferrer" className="underline">{`${s.type}/${s.token}`}</a>, s.hold_reason ? (s.hold_reason.startsWith("rejected:") ? "rejected" : "held") : s.enabled ? (s.consecutive_failures ? `failing ×${s.consecutive_failures}` : "ok") : "disabled", s.last_success_at ? timeAgo(s.last_success_at) : "never", s.last_job_count, s.remote, `${s.total_runs} (${s.total_failures})`, <span key="e" className="text-xs text-muted-foreground">{(s.hold_reason ?? s.last_error)?.slice(0, 80)}</span>, <SourceActions key="a" id={s.id} enabled={s.enabled} held={!!s.hold_reason && !s.hold_reason.startsWith("rejected:")} />])} />
     </div>
   );
 }
