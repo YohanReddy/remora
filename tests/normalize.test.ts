@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { annualUsd, textToHtml, canonicalizeUrl, classifyCategory, classifyLevel, dedupeLocations, normalizePosting, parseSalaryFromText, publicId, sanitizeHtml, slugify, type RawPosting } from "@/ingest/normalize";
+import { annualUsd, textToHtml, canonicalizeUrl, cleanTitle, classifyCategory, classifyLevel, dedupeLocations, normalizePosting, parseSalaryFromText, publicId, sanitizeHtml, slugify, type RawPosting } from "@/ingest/normalize";
 import { parseLocation } from "@/lib/geo";
 
 const base: RawPosting = { sourceJobId: "1", title: "Senior Software Engineer", applyUrl: "https://boards.example.com/jobs/1", locations: [] };
@@ -125,5 +125,14 @@ describe("storage helpers", () => {
   });
   it("escapes text in textToHtml", () => {
     expect(textToHtml("a < b\nc")).toBe("<p>a &lt; b<br>c</p>");
+  });
+});
+
+describe("cleanTitle", () => {
+  it("drops leading internal codes", () => {
+    expect(cleanTitle("[ISO] Senior Front-end Software Engineer")).toBe("Senior Front-end Software Engineer");
+    expect(cleanTitle("[FNG] [VKS] - Mobile Engineer")).toBe("Mobile Engineer");
+    expect(cleanTitle("Engineer [Remote]")).toBe("Engineer [Remote]");
+    expect(cleanTitle("  Data   Analyst ")).toBe("Data Analyst");
   });
 });

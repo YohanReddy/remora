@@ -135,6 +135,13 @@ export function canonicalizeUrl(u: string): string {
   }
 }
 
+/** Display title: collapse whitespace and drop leading internal codes such as "[ISO]" or "[FNG]" (team or requisition tags). */
+export function cleanTitle(t: string) {
+  const s = t.replace(/\s+/g, " ").trim();
+  const stripped = s.replace(/^(?:\[[A-Z0-9]{2,6}\]\s*[-–:|]?\s*)+/, "");
+  return stripped.length >= 3 ? stripped : s;
+}
+
 export function normalizeTitle(t: string) {
   return t
     .toLowerCase()
@@ -271,7 +278,7 @@ export function dedupeLocations(list: (string | null | undefined)[]): string[] {
 /* ─── main normalize ─── */
 
 export function normalizePosting(p: RawPosting): NormalizedJob {
-  const title = decodeEntities(p.title).replace(/\s+/g, " ").trim();
+  const title = cleanTitle(decodeEntities(p.title));
   // Greenhouse returns entity-escaped HTML ("&lt;p&gt;"); decode once before sanitizing.
   const rawHtml = p.descriptionHtml ?? null;
   let html = rawHtml?.trim() ? sanitizeHtml(rawHtml.includes("&lt;") ? decodeEntities(rawHtml) : rawHtml) : null;
