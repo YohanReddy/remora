@@ -98,7 +98,7 @@
   --tint: oklch(0.68 0.17 38);
   --tint-ink: oklch(0.56 0.17 35);
   --tint-wash: oklch(0.75 0.15 45 / 0.22);
-  --mark: oklch(0.64 0.18 36);
+  --mark: oklch(0.6 0.165 36);   /* brand coral: the hero panel colour */
   --bar: oklch(0.68 0.17 38 / 0.13);
   --bar-hover: oklch(0.68 0.17 38 / 0.22);
   --tint-halo: oklch(0.68 0.17 38 / 0.14);  /* soft focus glow around inputs */
@@ -146,7 +146,7 @@
   --tint: oklch(0.72 0.16 40);
   --tint-ink: oklch(0.78 0.13 45);
   --tint-wash: oklch(0.72 0.16 40 / 0.3);
-  --mark: oklch(0.7 0.17 38);
+  --mark: oklch(0.6 0.165 36);
   --bar: oklch(0.72 0.16 40 / 0.16);
   --bar-hover: oklch(0.72 0.16 40 / 0.28);
   --tint-halo: oklch(0.72 0.16 40 / 0.2);

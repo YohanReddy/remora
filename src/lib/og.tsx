@@ -9,7 +9,7 @@ import { SITE_NAME, SITE_URL } from "./site";
 export const OG_SIZE = { width: 1200, height: 630 };
 export const OG_TYPE = "image/png";
 
-const C = { paper: "#fffcf9", ink: "#141619", muted: "#6d6059", line: "#eae1da", wash: "#f9f2ec", coral: "#ed6b42", coralInk: "#c44323", live: "#00b753" };
+const C = { paper: "#fffcf9", ink: "#141619", muted: "#6d6059", line: "#eae1da", wash: "#f9f2ec", coral: "#cf5331", coralInk: "#c44323", live: "#00b753" };
 
 let fontsP: Promise<{ name: string; data: ArrayBuffer; weight: 500 | 700; style: "normal" }[]> | null = null;
 
