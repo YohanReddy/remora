@@ -20,7 +20,7 @@ export function AppShell({ name, plan, children }: { name: string; plan: string;
       <PanelHeader title="Your account" meta={<span>{name} · {plan}</span>}>
         <PanelTabs label="Account" items={TABS} />
       </PanelHeader>
-      <main className="mx-auto max-w-4xl px-4 pt-10 pb-20 sm:px-6">{children}</main>
+      <div className="mx-auto max-w-4xl px-4 pt-10 pb-20 sm:px-6">{children}</div>
     </div>
   );
 }
