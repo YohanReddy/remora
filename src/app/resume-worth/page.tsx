@@ -7,6 +7,9 @@ import { db, t } from "@/db";
 import { HalftoneChart } from "@/components/halftone";
 import { ResumeWorth } from "@/components/resume-worth";
 import { EmptyState } from "@/components/surface";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { nf } from "@/lib/format";
 import { countryName } from "@/lib/geo";
 import { usdK } from "@/lib/resume-worth";
@@ -79,16 +82,16 @@ export default async function ResumeWorthPage({ searchParams }: { searchParams: 
         <section id="board" className="scroll-mt-20 py-16">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2 className="font-serif text-[2.4rem] leading-[1] tracking-[-0.02em] md:text-[3.2rem]">Leaderboard</h2>
-            <div className="flex rounded-lg bg-subtle p-0.5 text-[13px] shadow-[inset_0_0_0_1px_var(--border)]">
-              {[
-                ["This week", "/resume-worth#board", !allTime],
-                ["All time", "/resume-worth?board=all#board", allTime],
-              ].map(([label, href, on]) => (
-                <Link key={label as string} href={href as string} scroll={false} className={cn("rounded-md px-3 py-1.5 font-medium", on ? "bg-card shadow-[0_0_0_1px_var(--border)]" : "text-muted-foreground hover:text-foreground")}>
-                  {label}
-                </Link>
-              ))}
-            </div>
+            <Tabs value={allTime ? "all" : "week"}>
+              <TabsList aria-label="Leaderboard period">
+                <TabsTrigger value="week" asChild>
+                  <Link href="/resume-worth#board" scroll={false}>This week</Link>
+                </TabsTrigger>
+                <TabsTrigger value="all" asChild>
+                  <Link href="/resume-worth?board=all#board" scroll={false}>All time</Link>
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
           </div>
 
           {board.length === 0 ? (
@@ -101,17 +104,19 @@ export default async function ResumeWorthPage({ searchParams }: { searchParams: 
             <>
               <Podium entries={board.slice(0, 3)} />
               {board.length > 3 && (
-                <ol className="mt-6 divide-y overflow-hidden rounded-xl surface">
-                  {board.slice(3).map((e, i) => (
-                    <Row key={e.publicId} e={e} rank={i + 4} max={board[0].valueUsd} />
-                  ))}
-                </ol>
+                <Card className="mt-6 py-0">
+                  <ol className="divide-y">
+                    {board.slice(3).map((e, i) => (
+                      <Row key={e.publicId} e={e} rank={i + 4} max={board[0].valueUsd} />
+                    ))}
+                  </ol>
+                </Card>
               )}
               <div className="mt-5 flex flex-col items-center gap-2">
                 {!sp.more && total > board.length && (
-                  <Link href={`/resume-worth?${allTime ? "board=all&" : ""}more=1#board`} scroll={false} className="rounded-full bg-foreground px-4 py-2 text-[13px] font-medium text-background">
-                    Show more
-                  </Link>
+                  <Button asChild className="rounded-full px-4">
+                    <Link href={`/resume-worth?${allTime ? "board=all&" : ""}more=1#board`} scroll={false}>Show more</Link>
+                  </Button>
                 )}
                 <p className="font-mono text-[11.5px] text-muted-foreground">
                   {board.length} of {nf(total)} on the board
@@ -121,15 +126,19 @@ export default async function ResumeWorthPage({ searchParams }: { searchParams: 
           )}
         </section>
 
-        <section className="mb-16 flex flex-col gap-5 rounded-2xl bg-subtle p-6 shadow-[inset_0_0_0_1px_var(--border)] md:flex-row md:items-center md:justify-between md:p-8">
+        <Card className="mb-16 rounded-2xl bg-subtle [--card-spacing:--spacing(6)] md:[--card-spacing:--spacing(8)]">
+          <CardContent className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
           <div>
             <h2 className="font-serif text-[2rem] leading-none tracking-[-0.02em]">Now go get paid it.</h2>
             <p className="mt-2 max-w-md text-sm text-muted-foreground">Every number here comes from a role that is open right now. Filter them by the pay you&apos;re worth.</p>
           </div>
-          <Link href="/jobs?minSalary=150000" className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium">
-            Roles paying $150K+ <ArrowRight className="size-4" />
-          </Link>
-        </section>
+          <Button asChild variant="link" className="shrink-0 px-0 text-foreground">
+            <Link href="/jobs?minSalary=150000">
+              Roles paying $150K+ <ArrowRight data-icon="inline-end" />
+            </Link>
+          </Button>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

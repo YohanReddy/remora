@@ -1,32 +1,50 @@
 "use client";
+import { CircleCheck } from "lucide-react";
 import { useActionState } from "react";
 import { submitRemovalRequest } from "@/app/actions";
+import { OptionSelect } from "./option-select";
+import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { Button } from "./ui/button";
+import { Card, CardContent } from "./ui/card";
+import { Field, FieldError, FieldGroup, FieldLabel } from "./ui/field";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
 
 export function CorrectionForm({ company, kind }: { company?: string; kind?: string }) {
   const [state, action, pending] = useActionState(submitRemovalRequest, null);
-  if (state?.ok) return <div className="rounded-xl surface-inset p-6 text-sm">Thanks - your request is in our review queue. We&apos;ll reply by email, usually within a few working days.</div>;
+  if (state?.ok)
+    return (
+      <Alert>
+        <CircleCheck />
+        <AlertTitle>Thanks - your request is in our review queue.</AlertTitle>
+        <AlertDescription>We&apos;ll reply by email, usually within a few working days.</AlertDescription>
+      </Alert>
+    );
   return (
-    <form action={action} className="space-y-4 rounded-xl surface p-5">
-      <label className="block space-y-1 text-sm">
-        <span className="font-medium">Request type</span>
-        <select name="kind" defaultValue={kind ?? "correction"} className="h-9 w-full rounded-lg bg-card px-2 shadow-[0_0_0_1px_var(--border)] outline-none">
-          <option value="correction">Correct company or job information</option>
-          <option value="founder_removal">Remove my founder profile or contact details</option>
-          <option value="company_missing">My company is missing</option>
-        </select>
-      </label>
-      <label className="block space-y-1 text-sm"><span className="font-medium">Your email *</span><Input name="email" type="email" required autoComplete="email" /></label>
+    <Card>
+    <CardContent>
+    <form action={action}>
+      <FieldGroup className="gap-4">
+      <Field className="gap-1.5">
+        <FieldLabel htmlFor="cf-kind">Request type</FieldLabel>
+        <OptionSelect id="cf-kind" name="kind" defaultValue={kind ?? "correction"} className="w-full data-[size=default]:h-9" options={[
+          { value: "correction", label: "Correct company or job information" },
+          { value: "founder_removal", label: "Remove my founder profile or contact details" },
+          { value: "company_missing", label: "My company is missing" },
+        ]} />
+      </Field>
+      <Field className="gap-1.5"><FieldLabel htmlFor="cf-email">Your email *</FieldLabel><Input id="cf-email" name="email" type="email" required autoComplete="email" /></Field>
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="block space-y-1 text-sm"><span className="font-medium">Company (name or URL slug)</span><Input name="companySlug" defaultValue={company} /></label>
-        <label className="block space-y-1 text-sm"><span className="font-medium">Founder name (if relevant)</span><Input name="founderName" /></label>
+        <Field className="gap-1.5"><FieldLabel htmlFor="cf-company">Company (name or URL slug)</FieldLabel><Input id="cf-company" name="companySlug" defaultValue={company} /></Field>
+        <Field className="gap-1.5"><FieldLabel htmlFor="cf-founder">Founder name (if relevant)</FieldLabel><Input id="cf-founder" name="founderName" /></Field>
       </div>
-      <label className="block space-y-1 text-sm"><span className="font-medium">What should change? *</span><Textarea name="message" required minLength={5} className="min-h-32" placeholder="Include links to the correct information where possible. For a missing company, include its careers page URL." /></label>
+      <Field className="gap-1.5"><FieldLabel htmlFor="cf-message">What should change? *</FieldLabel><Textarea id="cf-message" name="message" required minLength={5} className="min-h-32" placeholder="Include links to the correct information where possible. For a missing company, include its careers page URL." /></Field>
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
-      {state?.error && <p className="text-sm text-destructive">{state.error}</p>}
-      <Button disabled={pending}>{pending ? "Sending…" : "Send request"}</Button>
+      {state?.error && <FieldError>{state.error}</FieldError>}
+      <div><Button disabled={pending}>{pending ? "Sending…" : "Send request"}</Button></div>
+      </FieldGroup>
     </form>
+    </CardContent>
+    </Card>
   );
 }

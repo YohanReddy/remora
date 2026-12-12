@@ -1,27 +1,34 @@
+import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
+import { Table as UITable, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
+
 export function Stat({ label, value, sub }: { label: string; value: React.ReactNode; sub?: React.ReactNode }) {
   return (
-    <div className="rounded-xl border p-4">
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="tabular mt-1 text-2xl font-semibold">{value}</div>
-      {sub && <div className="mt-0.5 text-xs text-muted-foreground">{sub}</div>}
-    </div>
+    <Card size="sm" className="gap-1">
+      <CardHeader>
+        <CardTitle className="text-xs font-normal text-muted-foreground">{label}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="tabular text-2xl font-semibold">{value}</div>
+        {sub && <div className="mt-0.5 text-xs text-muted-foreground">{sub}</div>}
+      </CardContent>
+    </Card>
   );
 }
 
 export function Table({ head, rows, empty = "Nothing here yet." }: { head: string[]; rows: React.ReactNode[][]; empty?: string }) {
   return (
-    <div className="overflow-x-auto rounded-xl border">
-      <table className="w-full text-sm">
-        <thead className="bg-subtle text-left text-xs text-muted-foreground">
-          <tr>{head.map((h) => <th key={h} className="px-3 py-2 font-medium whitespace-nowrap">{h}</th>)}</tr>
-        </thead>
-        <tbody>
+    <div className="rounded-xl border">
+      <UITable>
+        <TableHeader className="bg-subtle">
+          <TableRow>{head.map((h, i) => <TableHead key={i} className="text-xs text-muted-foreground">{h}</TableHead>)}</TableRow>
+        </TableHeader>
+        <TableBody>
           {rows.map((r, i) => (
-            <tr key={i} className="border-t">{r.map((c, j) => <td key={j} className="px-3 py-2 align-top">{c}</td>)}</tr>
+            <TableRow key={i}>{r.map((c, j) => <TableCell key={j} className="align-top whitespace-normal">{c}</TableCell>)}</TableRow>
           ))}
-          {!rows.length && <tr><td colSpan={head.length} className="px-3 py-6 text-center text-muted-foreground">{empty}</td></tr>}
-        </tbody>
-      </table>
+          {!rows.length && <TableRow><TableCell colSpan={head.length} className="py-6 text-center text-muted-foreground">{empty}</TableCell></TableRow>}
+        </TableBody>
+      </UITable>
     </div>
   );
 }

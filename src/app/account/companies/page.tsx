@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Card, CardContent } from "@/components/ui/card";
 import { desc, eq } from "drizzle-orm";
 import { db, t } from "@/db";
 import { CompanyLogo } from "@/components/company-logo";
@@ -15,13 +16,15 @@ export default async function SavedCompanies() {
       {companies.length ? (
         <div className="grid gap-2 sm:grid-cols-2">
           {companies.map((c) => (
-            <Link key={c.id} href={`/startups/company/${c.slug}`} className="flex items-center gap-3 rounded-xl surface p-3 hover:bg-subtle">
-              <CompanyLogo name={c.name} src={logoFor(c)} size={36} />
-              <div className="min-w-0">
-                <div className="truncate font-medium">{c.name}</div>
-                <div className="text-xs text-muted-foreground">{c.remoteJobs} open remote roles</div>
-              </div>
-            </Link>
+            <Card key={c.id} size="sm" className="relative transition-colors hover:bg-subtle">
+              <CardContent className="flex items-center gap-3">
+                <CompanyLogo name={c.name} src={logoFor(c)} size={36} />
+                <div className="min-w-0">
+                  <Link href={`/startups/company/${c.slug}`} className="truncate font-medium after:absolute after:inset-0">{c.name}</Link>
+                  <div className="text-xs text-muted-foreground">{c.remoteJobs} open remote roles</div>
+                </div>
+              </CardContent>
+            </Card>
           ))}
         </div>
       ) : (

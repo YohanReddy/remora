@@ -2,14 +2,19 @@
 import { Lock, Search, SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import type { JobQuery } from "@/db/schema";
 import { COUNTRIES } from "@/lib/geo";
 import { CATEGORIES, EMPLOYMENT_TYPES, LEVELS, SKILL_LABELS } from "@/lib/taxonomy";
 import { cn } from "@/lib/utils";
+import { type Option, OptionSelect } from "./option-select";
 import { Button } from "./ui/button";
+import { Checkbox } from "./ui/checkbox";
 import { Input } from "./ui/input";
+import { Label } from "./ui/label";
+import { Separator } from "./ui/separator";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "./ui/sheet";
+import { ToggleGroup, ToggleGroupItem } from "./ui/toggle-group";
 
 function useSetParam() {
   const router = useRouter();
@@ -45,26 +50,15 @@ export function SearchBar({ defaultValue, placeholder = "Search title, skill or 
   );
 }
 
-function Select({ label, value, onChange, options, locked }: { label: string; value?: string; onChange: (v?: string) => void; options: { value: string; label: string }[]; locked?: boolean }) {
+function FilterSelect({ label, value, onChange, options, locked }: { label: string; value?: string; onChange: (v?: string) => void; options: Option[]; locked?: boolean }) {
+  const id = useId();
   return (
-    <label className="block space-y-1.5">
-      <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor={id} className="gap-1 text-xs text-muted-foreground">
         {label} {locked && <Lock className="size-3 text-tint-ink" />}
-      </span>
-      <select
-        disabled={locked}
-        value={value ?? ""}
-        onChange={(e) => onChange(e.target.value || undefined)}
-        className="h-9 w-full rounded-lg bg-card px-2.5 text-sm shadow-[0_0_0_1px_var(--border)] outline-none transition-shadow focus-visible:shadow-[0_0_0_1px_var(--ring),0_0_0_4px_var(--tint-halo)] disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        <option value="">Any</option>
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </label>
+      </Label>
+      <OptionSelect id={id} disabled={locked} anyLabel="Any" value={value} onValueChange={onChange} options={options} className="w-full bg-card data-[size=default]:h-9" />
+    </div>
   );
 }
 
@@ -78,23 +72,17 @@ function FilterFields({ query, advanced, here }: { query: JobQuery; advanced: bo
   // The visitor's own country (from their location or last pick) goes first in the list.
   const countries = [...COUNTRIES].sort((a, b) => Number(b.code === here) - Number(a.code === here) || a.name.localeCompare(b.name));
   return (
-    <div className="space-y-4">
-      <div className="space-y-1.5">
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1.5">
         <span className="text-xs font-medium text-muted-foreground">Work type</span>
-        <div className="grid grid-cols-3 gap-0.5 rounded-lg bg-muted p-0.5 text-[13px]">
-          {[
-            ["", "Remote"],
-            ["hybrid", "Hybrid"],
-            ["any", "Both"],
-          ].map(([v, l]) => (
-            <button key={v} onClick={() => set({ remote: v || undefined })} className={cn("rounded-md py-1.5 transition-[background-color,color,box-shadow] duration-150", (query.remote ?? "") === v ? "bg-card font-medium text-foreground shadow-[0_0_0_1px_var(--border),0_1px_2px_rgb(0_0_0/0.06)]" : "text-muted-foreground hover:text-foreground")}>
-              {l}
-            </button>
-          ))}
-        </div>
+        <ToggleGroup type="single" variant="outline" className="w-full" value={query.remote ?? "remote"} onValueChange={(v) => v && set({ remote: v === "remote" ? undefined : v })} aria-label="Work type">
+          <ToggleGroupItem value="remote" className="flex-1">Remote</ToggleGroupItem>
+          <ToggleGroupItem value="hybrid" className="flex-1">Hybrid</ToggleGroupItem>
+          <ToggleGroupItem value="any" className="flex-1">Both</ToggleGroupItem>
+        </ToggleGroup>
       </div>
-      <Select label="Category" value={query.category} onChange={(v) => set({ category: v })} options={CATEGORIES.map((c) => ({ value: c.slug, label: c.name }))} />
-      <Select
+      <FilterSelect label="Category" value={query.category} onChange={(v) => set({ category: v })} options={CATEGORIES.map((c) => ({ value: c.slug, label: c.name }))} />
+      <FilterSelect
         label="I can work from"
         value={query.country}
         onChange={(v) => {
@@ -103,13 +91,13 @@ function FilterFields({ query, advanced, here }: { query: JobQuery; advanced: bo
         }}
         options={countries.map((c) => ({ value: c.code, label: c.code === here ? `${c.name} (you)` : c.name }))}
       />
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={!!query.worldwide} onChange={(e) => set({ worldwide: e.target.checked ? "1" : undefined })} className="size-4 rounded accent-foreground" />
+      <Label className="font-normal">
+        <Checkbox checked={!!query.worldwide} onCheckedChange={(c) => set({ worldwide: c === true ? "1" : undefined })} />
         Worldwide only
-      </label>
-      <Select label="Experience" value={query.level} onChange={(v) => set({ level: v })} options={LEVELS.map((l) => ({ value: l.slug, label: l.name }))} />
-      <Select label="Employment type" value={query.type} onChange={(v) => set({ type: v })} options={EMPLOYMENT_TYPES.map((l) => ({ value: l.slug, label: l.name }))} />
-      <Select
+      </Label>
+      <FilterSelect label="Experience" value={query.level} onChange={(v) => set({ level: v })} options={LEVELS.map((l) => ({ value: l.slug, label: l.name }))} />
+      <FilterSelect label="Employment type" value={query.type} onChange={(v) => set({ type: v })} options={EMPLOYMENT_TYPES.map((l) => ({ value: l.slug, label: l.name }))} />
+      <FilterSelect
         label="Posted"
         value={query.posted}
         onChange={(v) => set({ posted: v })}
@@ -119,7 +107,8 @@ function FilterFields({ query, advanced, here }: { query: JobQuery; advanced: bo
           { value: "30d", label: "Last 30 days" },
         ]}
       />
-      <div className="space-y-4 border-t pt-5">
+      <Separator className="mt-1" />
+      <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between text-xs font-semibold">
           Advanced
           {!advanced && (
@@ -128,14 +117,14 @@ function FilterFields({ query, advanced, here }: { query: JobQuery; advanced: bo
             </Link>
           )}
         </div>
-        <Select
+        <FilterSelect
           locked={!advanced}
           label="Minimum salary (USD/yr)"
           value={query.minSalary ? String(query.minSalary) : undefined}
           onChange={(v) => set({ minSalary: v })}
           options={[50, 75, 100, 125, 150, 200, 250].map((k) => ({ value: String(k * 1000), label: `$${k}k+` }))}
         />
-        <Select
+        <FilterSelect
           locked={!advanced}
           label="Technology"
           value={query.skill}
@@ -144,9 +133,10 @@ function FilterFields({ query, advanced, here }: { query: JobQuery; advanced: bo
             .sort((a, b) => a[1].localeCompare(b[1]))
             .map(([value, label]) => ({ value, label }))}
         />
-        <label className="block space-y-1.5">
-          <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">Department {!advanced && <Lock className="size-3 text-tint-ink" />}</span>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="filter-department" className="gap-1 text-xs text-muted-foreground">Department {!advanced && <Lock className="size-3 text-tint-ink" />}</Label>
           <Input
+            id="filter-department"
             disabled={!advanced}
             defaultValue={query.department}
             placeholder="e.g. Platform"
@@ -155,7 +145,7 @@ function FilterFields({ query, advanced, here }: { query: JobQuery; advanced: bo
               if (e.key === "Enter") set({ department: (e.target as HTMLInputElement).value || undefined });
             }}
           />
-        </label>
+        </div>
       </div>
     </div>
   );
@@ -194,18 +184,18 @@ export function MobileFilters({ query, advanced, here }: { query: JobQuery; adva
 export function SortSelect({ value, hasQuery, advanced }: { value?: string; hasQuery: boolean; advanced: boolean }) {
   const { set } = useSetParam();
   return (
-    <select
+    <OptionSelect
       aria-label="Sort"
+      size="sm"
+      className="bg-card"
       value={value ?? (hasQuery ? "relevance" : "newest")}
-      onChange={(e) => set({ sort: e.target.value })}
-      className="h-8 rounded-lg bg-card px-2 text-sm shadow-[0_0_0_1px_var(--border)] outline-none"
-    >
-      {hasQuery && <option value="relevance">Most relevant</option>}
-      <option value="newest">Newest</option>
-      <option value="salary" disabled={!advanced}>
-        Highest salary {advanced ? "" : "(Premium)"}
-      </option>
-    </select>
+      onValueChange={(v) => set({ sort: v })}
+      options={[
+        ...(hasQuery ? [{ value: "relevance", label: "Most relevant" }] : []),
+        { value: "newest", label: "Newest" },
+        { value: "salary", label: advanced ? "Highest salary" : "Highest salary (Premium)", disabled: !advanced },
+      ]}
+    />
   );
 }
 
@@ -215,9 +205,9 @@ export function ActiveFilters({ chips }: { chips: { key: string; label: string }
   return (
     <div className="flex flex-wrap gap-1.5">
       {chips.map((c) => (
-        <button key={c.key} onClick={() => set({ [c.key]: undefined })} className="inline-flex h-7 items-center gap-1 rounded-full bg-card pr-2 pl-3 text-xs shadow-[0_0_0_1px_var(--border)] transition-[background-color,scale] duration-150 hover:bg-subtle active:scale-[0.96]" aria-label={`Remove filter ${c.label}`}>
-          {c.label} <X className="size-3" />
-        </button>
+        <Button key={c.key} variant="outline" size="sm" onClick={() => set({ [c.key]: undefined })} className="rounded-full bg-card" aria-label={`Remove filter ${c.label}`}>
+          {c.label} <X data-icon="inline-end" />
+        </Button>
       ))}
     </div>
   );

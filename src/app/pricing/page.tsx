@@ -2,10 +2,14 @@ import type { Metadata } from "next";
 import { JsonLd, pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { asc, eq } from "drizzle-orm";
-import { Check, Minus } from "lucide-react";
+import { Check, CircleAlert, Minus } from "lucide-react";
 import { db, t } from "@/db";
 import { Button } from "@/components/ui/button";
-import { Inset, PageHeader, SectionHeading } from "@/components/surface";
+import { Card } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
+import { PageHeader, SectionHeading } from "@/components/surface";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { activeProvider } from "@/lib/payments";
 import { getViewer } from "@/lib/session";
 import { visitorGeo } from "@/lib/visitor";
@@ -89,17 +93,25 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
           ))}
         </div>
       </PageHeader>
-      {error && <Inset className="mb-6 rounded-xl px-4 py-3 text-sm">{error}</Inset>}
+      {error && (
+        <Alert variant="destructive" className="mb-6">
+          <CircleAlert />
+          <AlertTitle>{error}</AlertTitle>
+        </Alert>
+      )}
       {ent.premium && (
-        <Inset className="mb-6 rounded-xl px-4 py-3 text-sm">
-          You&apos;re on Premium{ent.periodEnd ? ` until ${ent.periodEnd.toLocaleDateString()}` : ""}.{" "}
-          <Link href="/account/billing" className="font-medium underline underline-offset-4">Manage subscription</Link>
-        </Inset>
+        <Alert className="mb-6">
+          <Check />
+          <AlertTitle>You&apos;re on Premium{ent.periodEnd ? ` until ${ent.periodEnd.toLocaleDateString()}` : ""}.</AlertTitle>
+          <AlertDescription>
+            <Link href="/account/billing" className="font-medium text-foreground">Manage subscription</Link>
+          </AlertDescription>
+        </Alert>
       )}
 
-      <div className="grid overflow-hidden rounded-2xl surface md:grid-cols-3 md:divide-x max-md:divide-y">
+      <Card className="grid gap-0 rounded-2xl py-0 md:grid-cols-3 md:divide-x max-md:divide-y">
         {paid.map((p) => (
-          <div key={p.id} className={`flex flex-col p-6 ${p.highlight ? "bg-subtle shadow-[inset_0_2px_0_var(--tint)]" : ""}`}>
+          <div key={p.id} className={cn("flex flex-col p-6", p.highlight && "bg-subtle shadow-[inset_0_2px_0_var(--tint)]")}>
             <div className="flex items-center justify-between text-sm">
               <span className="font-semibold">{p.name}</span>
               {p.highlight && (
@@ -124,34 +136,34 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
             <p className="mt-3 text-center text-xs text-muted-foreground">Renews automatically · cancel anytime</p>
           </div>
         ))}
-      </div>
+      </Card>
       {!activeProvider.configured && <p className="mt-4 font-mono text-xs text-muted-foreground">Payments are in setup mode on this deployment.</p>}
 
       <section className="mt-16">
         <SectionHeading title="Free vs Premium" note="Searching stays free. Premium is everything you need to actually apply." />
-        <div className="overflow-x-auto rounded-xl surface">
-          <table className="w-full min-w-[520px] text-sm">
-            <thead className="text-left">
-              <tr className="border-b">
-                <th className="px-4 py-3 font-medium text-muted-foreground">Feature</th>
-                <th className="w-32 px-4 py-3 font-semibold">Free</th>
-                <th className="w-48 px-4 py-3 font-semibold">Premium</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
+        <Card className="py-0">
+          <Table className="min-w-[520px]">
+            <TableHeader>
+              <TableRow>
+                <TableHead className="px-4 text-muted-foreground">Feature</TableHead>
+                <TableHead className="w-32 px-4 font-semibold">Free</TableHead>
+                <TableHead className="w-48 px-4 font-semibold">Premium</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {ROWS.map(([f, free, prem]) => (
-                <tr key={f}>
-                  <td className="px-4 py-3">{f}</td>
+                <TableRow key={f}>
+                  <TableCell className="px-4 py-3 whitespace-normal">{f}</TableCell>
                   {[free, prem].map((v, i) => (
-                    <td key={i} className={`px-4 py-3 ${i ? "text-foreground" : "text-muted-foreground"}`}>
+                    <TableCell key={i} className={cn("px-4 py-3 whitespace-normal", i ? "text-foreground" : "text-muted-foreground")}>
                       {v === true ? <Check className="size-4" aria-label="Included" /> : v === false ? <Minus className="size-4 opacity-30" aria-label="Not included" /> : v}
-                    </td>
+                    </TableCell>
                   ))}
-                </tr>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </Card>
       </section>
       {/* FAQ: answers visible, no accordion to click through. */}
       <section className="mt-16">

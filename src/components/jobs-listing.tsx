@@ -1,5 +1,5 @@
 import { and, eq, inArray } from "drizzle-orm";
-import { Lock } from "lucide-react";
+import { Lock, MapPin } from "lucide-react";
 import Link from "next/link";
 import { after } from "next/server";
 import { db, t } from "@/db";
@@ -13,7 +13,9 @@ import { AlertButton } from "./alert-button";
 import { JobCard } from "./job-card";
 import { ActiveFilters, JobFilters, MobileFilters, SearchBar, SortSelect } from "./job-filters";
 import { Pagination } from "./pagination";
-import { EmptyState, Inset, ListCard, LiveMeta, PageHeader } from "./surface";
+import { EmptyState, ListCard, LiveMeta, PageHeader } from "./surface";
+import { Alert, AlertAction, AlertTitle } from "./ui/alert";
+import { Button } from "./ui/button";
 
 type SP = Record<string, string | string[] | undefined>;
 
@@ -70,28 +72,29 @@ export async function JobsListing({ searchParams, fixed = {}, basePath, heading,
           </div>
           <ActiveFilters chips={chips} />
           {offerHere && openHere != null && openHere < res.total && (
-            <Inset className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl px-4 py-3 text-sm">
-              <span aria-hidden>{flag(offerHere.code)}</span>
-              <span>
-                <span className="font-medium">{nf(openHere)}</span> of these are open to people in {offerHere.name}
+            <Alert>
+              <MapPin />
+              <AlertTitle className="font-normal">
+                <span aria-hidden>{flag(offerHere.code)}</span> <span className="font-medium">{nf(openHere)}</span> of these are open to people in {offerHere.name}
                 {hereSource === "ip" && <span className="text-muted-foreground"> (based on your location)</span>}.
-              </span>
-              <Link
-                href={`${basePath}?${new URLSearchParams({ ...Object.fromEntries(Object.entries(params).filter(([k, v]) => v != null && k !== "page")), country: offerHere.code } as Record<string, string>)}`}
-                className="ml-auto shrink-0 font-medium underline decoration-border underline-offset-4 hover:decoration-tint"
-              >
-                Show only those
-              </Link>
-            </Inset>
+              </AlertTitle>
+              <AlertAction>
+                <Button asChild variant="outline" size="xs">
+                  <Link href={`${basePath}?${new URLSearchParams({ ...Object.fromEntries(Object.entries(params).filter(([k, v]) => v != null && k !== "page")), country: offerHere.code } as Record<string, string>)}`}>Show only those</Link>
+                </Button>
+              </AlertAction>
+            </Alert>
           )}
           {stripped.length > 0 && (
-            <Inset className="flex items-center gap-2 rounded-xl px-4 py-3 text-sm">
-              <Lock className="size-4 shrink-0 text-tint-ink" />
-              Salary, technology and department filters are part of Premium.
-              <Link href="/pricing" className="ml-auto shrink-0 font-medium underline decoration-border underline-offset-4 hover:decoration-tint">
-                Unlock
-              </Link>
-            </Inset>
+            <Alert>
+              <Lock className="text-tint-ink" />
+              <AlertTitle className="font-normal">Salary, technology and department filters are part of Premium.</AlertTitle>
+              <AlertAction>
+                <Button asChild variant="outline" size="xs">
+                  <Link href="/pricing">Unlock</Link>
+                </Button>
+              </AlertAction>
+            </Alert>
           )}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-muted-foreground">

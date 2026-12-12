@@ -1,4 +1,5 @@
 import { desc, eq, ilike, or } from "drizzle-orm";
+import { Input } from "@/components/ui/input";
 import { db, t } from "@/db";
 import { H, Table } from "@/components/admin-ui";
 import { RoleToggle } from "@/components/admin-forms";
@@ -17,7 +18,7 @@ export default async function AdminUsers({ searchParams }: PageProps<"/admin/use
   return (
     <div>
       <h1 className="text-xl font-semibold">Users & billing</h1>
-      <form className="mt-4"><input name="q" defaultValue={q} placeholder="Search email or name" className="h-9 w-72 rounded-lg border px-3 text-sm" /></form>
+      <form className="mt-4"><Input name="q" defaultValue={q} placeholder="Search email or name" aria-label="Search email or name" className="h-9 w-72" /></form>
       <H>Users</H>
       <Table head={["Email", "Name", "Role", "Joined", ""]} rows={users.map((u) => [u.email, u.name, u.role, timeAgo(u.createdAt), <RoleToggle key="r" userId={u.id} role={u.role} />])} />
       <H>Subscriptions</H>

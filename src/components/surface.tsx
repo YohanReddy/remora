@@ -1,4 +1,6 @@
 import { cn } from "@/lib/utils";
+import { Card } from "./ui/card";
+import { Empty, EmptyDescription, EmptyHeader } from "./ui/empty";
 
 /** The page title block every top-level page opens with. */
 export function PageHeader({ title, intro, meta, children, className }: { title: React.ReactNode; intro?: React.ReactNode; meta?: React.ReactNode; children?: React.ReactNode; className?: string }) {
@@ -40,21 +42,18 @@ export function SectionHeading({ title, note, action, className }: { title: Reac
   );
 }
 
-/** A white card with a hairline ring; children are rows separated by dividers. */
+/** A shadcn Card whose children are full-bleed rows separated by dividers. */
 export function ListCard({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("divide-y overflow-hidden rounded-xl surface", className)}>{children}</div>;
+  return <Card className={cn("gap-0 divide-y py-0", className)}>{children}</Card>;
 }
 
-/** A plain card surface with the same ring as ListCard. */
-export function Card({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("rounded-xl bg-card p-5 shadow-[0_0_0_1px_var(--border),0_1px_2px_rgb(0_0_0/0.04)]", className)}>{children}</div>;
-}
-
-/** Tinted inset panel, used for quiet callouts (Premium, empty states). */
-export function Inset({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("rounded-2xl bg-subtle p-6 shadow-[inset_0_0_0_1px_var(--border)]", className)}>{children}</div>;
-}
-
+/** "Nothing here" panel for empty lists and searches. */
 export function EmptyState({ children }: { children: React.ReactNode }) {
-  return <Inset className="px-6 py-12 text-center text-sm text-muted-foreground">{children}</Inset>;
+  return (
+    <Empty className="border py-12">
+      <EmptyHeader className="max-w-md">
+        <EmptyDescription>{children}</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  );
 }

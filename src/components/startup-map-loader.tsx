@@ -1,7 +1,8 @@
 "use client";
 import dynamic from "next/dynamic";
+import { Skeleton } from "./ui/skeleton";
 
 export const StartupMapLoader = dynamic(() => import("./startup-map").then((m) => m.StartupMap), {
   ssr: false,
-  loading: () => <div className="h-[calc(100dvh-3.5rem)] animate-pulse bg-subtle" />,
+  loading: () => <Skeleton className="h-[calc(100dvh-3.5rem)] rounded-none" />,
 });

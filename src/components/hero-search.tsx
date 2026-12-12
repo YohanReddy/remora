@@ -3,6 +3,11 @@ import { ArrowRight, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { COUNTRIES } from "@/lib/geo";
+import { OptionSelect } from "./option-select";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { Kbd } from "./ui/kbd";
+import { Separator } from "./ui/separator";
 
 const SORTED_COUNTRIES = [...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name));
 
@@ -38,37 +43,29 @@ export function HeroSearch() {
     >
       <div className="relative flex flex-1 items-center">
         <Search className="pointer-events-none absolute left-3 size-4 text-muted-foreground" />
-        <input
+        <Input
           ref={inputRef}
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Role, skill or company"
           aria-label="Search jobs"
-          className="peer h-11 w-full rounded-lg bg-transparent pr-10 pl-9 text-[15px] outline-none placeholder:text-muted-foreground/80"
+          className="peer h-11 rounded-lg border-0 bg-transparent pr-10 pl-9 text-[15px] shadow-none placeholder:text-muted-foreground/80 focus-visible:ring-0 md:text-[15px] dark:bg-transparent"
         />
-        <kbd className="pointer-events-none absolute right-2.5 hidden h-5 min-w-5 place-items-center rounded border bg-subtle px-1 font-mono text-[11px] text-muted-foreground transition-opacity peer-focus:opacity-0 sm:grid">/</kbd>
+        <Kbd className="pointer-events-none absolute right-2.5 hidden transition-opacity peer-focus:opacity-0 sm:inline-flex">/</Kbd>
       </div>
       <div className="flex items-center gap-1 border-t pt-1 @xl:border-t-0 @xl:pt-0">
-      <div className="hidden h-5 w-px bg-border @xl:block" />
-      <select
+      <Separator orientation="vertical" className="hidden h-5 @xl:block" />
+      <OptionSelect
         value={country}
-        onChange={(e) => setCountry(e.target.value)}
+        onValueChange={(v) => setCountry(v ?? "")}
+        anyLabel="From anywhere"
+        options={SORTED_COUNTRIES.map((c) => ({ value: c.code, label: `From ${c.name}` }))}
         aria-label="Where can you work from"
-        className="h-11 rounded-lg bg-transparent px-3 text-sm text-muted-foreground min-w-0 flex-1 outline-none hover:text-foreground @xl:w-36 @xl:flex-none"
-      >
-        <option value="">From anywhere</option>
-        {SORTED_COUNTRIES.map((c) => (
-          <option key={c.code} value={c.code}>
-            From {c.name}
-          </option>
-        ))}
-      </select>
-      <button
-        type="submit"
-        className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground transition-[transform,background-color] duration-150 hover:bg-primary/90 active:scale-[0.96]"
-      >
-        Search <ArrowRight className="size-4" />
-      </button>
+        className="min-w-0 flex-1 border-0 bg-transparent text-muted-foreground shadow-none hover:text-foreground focus-visible:ring-0 data-[size=default]:h-11 @xl:w-36 @xl:flex-none dark:bg-transparent dark:hover:bg-transparent"
+      />
+      <Button type="submit" size="lg" className="h-11 px-5">
+        Search <ArrowRight data-icon="inline-end" />
+      </Button>
       </div>
     </form>
   );

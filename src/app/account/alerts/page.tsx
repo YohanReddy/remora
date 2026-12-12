@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { EmptyState } from "@/components/surface";
+import { Card, CardContent } from "@/components/ui/card";
 import { desc, eq } from "drizzle-orm";
 import { db, t } from "@/db";
 import { AlertRowActions, DeleteSavedSearch } from "@/components/alert-actions";
@@ -35,9 +37,10 @@ export default async function AlertsPage() {
         <p className="mb-4 text-sm text-muted-foreground">
           Create an alert from any search on the <Link href="/jobs" className="underline">jobs page</Link>. Digests are emailed in the morning (UTC).
         </p>
-        <div className="space-y-2">
+        <div className="flex flex-col gap-2">
           {alerts.map((a) => (
-            <div key={a.id} className="flex items-center gap-4 rounded-xl surface p-4">
+            <Card key={a.id}>
+            <CardContent className="flex items-center gap-4">
               <div className="min-w-0 flex-1">
                 <div className="font-medium">{a.name}</div>
                 <div className="truncate text-sm text-muted-foreground">
@@ -47,9 +50,10 @@ export default async function AlertsPage() {
               </div>
               <Link href={`/jobs?${toQs(a.query)}`} className="text-sm underline">View</Link>
               <AlertRowActions id={a.id} active={a.active} />
-            </div>
+            </CardContent>
+            </Card>
           ))}
-          {!alerts.length && <p className="rounded-xl surface-inset p-6 text-sm text-muted-foreground">No alerts yet.</p>}
+          {!alerts.length && <EmptyState>No alerts yet.</EmptyState>}
         </div>
         {!ent.premium && <p className="mt-3 text-sm text-muted-foreground">Free accounts get 1 alert. <Link href="/pricing" className="font-medium text-foreground underline underline-offset-4">Premium</Link> includes 20 alerts and company alerts.</p>}
       </section>
@@ -58,15 +62,17 @@ export default async function AlertsPage() {
         {ent.features.savedSearches === 0 ? (
           <p className="text-sm text-muted-foreground">Saved searches are part of <Link href="/pricing" className="font-medium text-foreground underline underline-offset-4">Premium</Link>.</p>
         ) : searches.length ? (
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2">
             {searches.map((s) => (
-              <div key={s.id} className="flex items-center gap-4 rounded-xl surface p-3">
+              <Card key={s.id} size="sm">
+              <CardContent className="flex items-center gap-4">
                 <Link href={`/jobs?${toQs(s.query)}`} className="min-w-0 flex-1">
                   <div className="font-medium">{s.name}</div>
                   <div className="truncate text-sm text-muted-foreground">{describe(s.query)}</div>
                 </Link>
                 <DeleteSavedSearch id={s.id} />
-              </div>
+              </CardContent>
+              </Card>
             ))}
           </div>
         ) : (

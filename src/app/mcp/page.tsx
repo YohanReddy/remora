@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
+import { McpToolsTable } from "@/components/mcp-tools-table";
 import { ProsePage } from "@/components/prose-page";
-import { MCP_TOOLS, MCP_URL } from "@/lib/agent-content";
+import { MCP_URL } from "@/lib/agent-content";
 import { SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -26,12 +27,7 @@ export default function McpDocs() {
       <pre>{JSON.stringify({ mcpServers: { remora: { url, headers: { Authorization: "Bearer rmr_YOUR_KEY" } } } }, null, 2)}</pre>
       <p>Create a key in <Link href="/account/settings">Account → Settings</Link>. Keys are shown once and stored hashed; revoke them any time.</p>
       <h2>Tools and limits</h2>
-      <div className="overflow-x-auto rounded-xl surface">
-        <table className="w-full text-sm">
-          <thead className="text-left"><tr className="border-b"><th className="px-3 py-2.5 font-medium">Tool</th><th className="px-3 py-2.5 font-medium">What it does</th><th className="px-3 py-2.5 font-medium">Free</th><th className="px-3 py-2.5 font-medium">Premium</th></tr></thead>
-          <tbody>{MCP_TOOLS.map(([n, d, f, p]) => <tr key={n} className="border-t align-top"><td className="px-3 py-2.5 font-mono text-xs">{n}</td><td className="px-3 py-2.5">{d}</td><td className="px-3 py-2.5 text-muted-foreground">{f}</td><td className="px-3 py-2.5">{p}</td></tr>)}</tbody>
-        </table>
-      </div>
+      <McpToolsTable />
       <p>Limits are enforced on the server per account. Premium limits are set by your <Link href="/pricing">plan</Link>. Data is the same live index as the website, including the expiry rules described on <Link href="/about">About</Link>.</p>
       <p>For the full API overview, including Markdown pages for agents, see the <Link href="/docs">{SITE_NAME} API docs</Link>.</p>
       <h2>Example prompts</h2>

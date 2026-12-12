@@ -2,6 +2,7 @@
 import { Loader2, Mail } from "lucide-react";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 
@@ -27,10 +28,11 @@ export function LoginForm({ next, google }: { next: string; google: boolean }) {
         </>
       )}
       {state === "sent" ? (
-        <div className="rounded-xl bg-subtle p-4 text-sm shadow-[inset_0_0_0_1px_var(--border)]">
-          <Mail className="mb-2 size-5" />
-          Check <span className="font-medium">{email}</span> for a sign-in link. It expires in 15 minutes.
-        </div>
+        <Alert>
+          <Mail />
+          <AlertTitle>Check {email} for a sign-in link.</AlertTitle>
+          <AlertDescription>It expires in 15 minutes.</AlertDescription>
+        </Alert>
       ) : (
         <form
           className="space-y-2"

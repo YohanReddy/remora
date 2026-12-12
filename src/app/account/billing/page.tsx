@@ -3,6 +3,10 @@ import { desc, eq } from "drizzle-orm";
 import { db, t } from "@/db";
 import { CheckoutPending } from "@/components/checkout-pending";
 import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Card, CardContent } from "@/components/ui/card";
+import { CircleAlert, Info } from "lucide-react";
+import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { getViewer, requireUser } from "@/lib/session";
 
 export default async function BillingPage({ searchParams }: PageProps<"/account/billing">) {
@@ -18,9 +22,22 @@ export default async function BillingPage({ searchParams }: PageProps<"/account/
     <div className="space-y-8">
       <h1 className="text-2xl font-semibold tracking-[-0.03em]">Subscription</h1>
       {sp.checkout === "return" && !ent.premium && <CheckoutPending />}
-      {sp.cancelled && <div className="rounded-lg border bg-subtle px-4 py-2 text-sm">Your subscription will not renew. You keep access until the end of the current period.</div>}
-      {sp.error && <div className="rounded-xl surface-inset px-4 py-3 text-sm">That action isn&apos;t available right now. Contact support if this persists.</div>}
-      <div className="rounded-xl surface p-5">
+      {sp.cancelled && (
+        <Alert>
+          <Info />
+          <AlertTitle>Your subscription will not renew.</AlertTitle>
+          <AlertDescription>You keep access until the end of the current period.</AlertDescription>
+        </Alert>
+      )}
+      {sp.error && (
+        <Alert variant="destructive">
+          <CircleAlert />
+          <AlertTitle>That action isn&apos;t available right now.</AlertTitle>
+          <AlertDescription>Contact support if this persists.</AlertDescription>
+        </Alert>
+      )}
+      <Card>
+        <CardContent>
         {ent.premium && current ? (
           <div className="space-y-3">
             <div>
@@ -51,21 +68,24 @@ export default async function BillingPage({ searchParams }: PageProps<"/account/
             <Button asChild><Link href="/pricing">See plans</Link></Button>
           </div>
         )}
-      </div>
+        </CardContent>
+      </Card>
       <section>
         <h2 className="mb-3 text-lg font-semibold tracking-[-0.02em]">Billing history</h2>
         {payments.length ? (
-          <table className="w-full overflow-hidden rounded-xl surface text-sm">
-            <tbody>
-              {payments.map((p) => (
-                <tr key={p.id} className="border-t first:border-t-0">
-                  <td className="px-4 py-2">{p.createdAt.toLocaleDateString()}</td>
-                  <td className="px-4 py-2 tabular">{(p.amountCents / 100).toFixed(2)} {p.currency}</td>
-                  <td className="px-4 py-2 capitalize text-muted-foreground">{p.status}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <Card className="py-0">
+            <Table>
+              <TableBody>
+                {payments.map((p) => (
+                  <TableRow key={p.id}>
+                    <TableCell className="px-4">{p.createdAt.toLocaleDateString()}</TableCell>
+                    <TableCell className="tabular px-4">{(p.amountCents / 100).toFixed(2)} {p.currency}</TableCell>
+                    <TableCell className="px-4 capitalize text-muted-foreground">{p.status}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </Card>
         ) : (
           <p className="text-sm text-muted-foreground">No payments yet.</p>
         )}

@@ -4,6 +4,8 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { and, desc, eq, gt, isNotNull, sql } from "drizzle-orm";
 import { db, t } from "@/db";
 import { CompanyLogo } from "@/components/company-logo";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { HalftoneChart } from "@/components/halftone";
 import { HeroSearch } from "@/components/hero-search";
 import { logoFor } from "@/lib/companies";
@@ -152,7 +154,8 @@ export default async function Home() {
         {/* Who's hiring: real companies with the most open remote roles. */}
         <section className="pt-14">
           <p className="print-label text-center text-muted-foreground">Hiring the most right now</p>
-          <ul className="mt-6 grid grid-cols-2 overflow-hidden rounded-2xl shadow-[inset_0_0_0_1px_var(--border)] sm:grid-cols-5">
+          <Card className="mt-6 rounded-2xl py-0">
+          <ul className="grid grid-cols-2 sm:grid-cols-5">
             {leaders.map((c) => (
               <li key={c.id} className="-mr-px -mb-px border-r border-b">
                 <Link href={`/startups/company/${c.slug}`} className="group flex h-full items-center gap-2.5 px-4 py-4 transition-colors hover:bg-subtle">
@@ -163,6 +166,7 @@ export default async function Home() {
               </li>
             ))}
           </ul>
+          </Card>
         </section>
 
         {/* The numbers behind "from the source". */}
@@ -197,7 +201,8 @@ export default async function Home() {
         </section>
 
         {/* Premium, said once and quietly. */}
-        <section className="mb-16 flex flex-col gap-5 rounded-2xl bg-subtle p-6 shadow-[inset_0_0_0_1px_var(--border)] md:flex-row md:items-center md:justify-between md:p-8">
+        <Card className="mb-16 rounded-2xl bg-subtle [--card-spacing:--spacing(6)] md:[--card-spacing:--spacing(8)]">
+          <CardContent className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
           <div>
             <h2 className="font-serif text-[1.9rem] leading-none tracking-[-0.02em]">Searching is free, forever.</h2>
             <p className="mt-2 text-[15px] text-muted-foreground">Premium adds direct apply links, salary filters and founder contacts.</p>
@@ -206,11 +211,14 @@ export default async function Home() {
             <div className="text-sm text-muted-foreground">
               <span className="tabular text-2xl font-semibold tracking-[-0.02em] text-foreground">$6</span>/week
             </div>
-            <Link href="/pricing" className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-[transform,background-color] duration-150 hover:bg-primary/90 active:scale-[0.96]">
-              See plans <ArrowRight className="size-4" />
-            </Link>
+            <Button asChild size="lg" className="h-10 px-4">
+              <Link href="/pricing">
+                See plans <ArrowRight data-icon="inline-end" />
+              </Link>
+            </Button>
           </div>
-        </section>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

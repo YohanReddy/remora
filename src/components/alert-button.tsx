@@ -9,6 +9,8 @@ import type { JobQuery } from "@/db/schema";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "./ui/dialog";
 import { Input } from "./ui/input";
+import { Field, FieldGroup, FieldLabel } from "./ui/field";
+import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
 
 export function AlertButton({ query, defaultName, signedIn, canSaveSearch }: { query: JobQuery; defaultName: string; signedIn: boolean; canSaveSearch: boolean }) {
   const [open, setOpen] = useState(false);
@@ -53,16 +55,17 @@ export function AlertButton({ query, defaultName, signedIn, canSaveSearch }: { q
             <DialogTitle>Email me new jobs like these</DialogTitle>
             <DialogDescription>We&apos;ll send a digest of new matching roles. You can pause or delete it anytime.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-3">
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Alert name" />
-            <div className="flex gap-2 text-sm">
+          <FieldGroup className="gap-3">
+            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Alert name" aria-label="Alert name" />
+            <RadioGroup value={freq} onValueChange={(v) => setFreq(v as typeof freq)} className="flex gap-4" aria-label="Frequency">
               {(["daily", "weekly"] as const).map((f) => (
-                <label key={f} className="flex items-center gap-1.5">
-                  <input type="radio" checked={freq === f} onChange={() => setFreq(f)} className="accent-foreground" /> {f === "daily" ? "Daily" : "Weekly"}
-                </label>
+                <Field key={f} orientation="horizontal" className="w-auto">
+                  <RadioGroupItem value={f} id={`alert-${f}`} />
+                  <FieldLabel htmlFor={`alert-${f}`} className="font-normal">{f === "daily" ? "Daily" : "Weekly"}</FieldLabel>
+                </Field>
               ))}
-            </div>
-          </div>
+            </RadioGroup>
+          </FieldGroup>
           <DialogFooter>
             <Button
               disabled={pending}

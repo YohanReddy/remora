@@ -5,14 +5,16 @@ import { headers } from "next/headers";
 import { notFound, permanentRedirect } from "next/navigation";
 import { after } from "next/server";
 import { and, eq } from "drizzle-orm";
-import { ArrowRight, ArrowUpRight, Lock } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CircleSlash, Globe, Lock } from "lucide-react";
 import { db, t } from "@/db";
 import { CompanyLogo } from "@/components/company-logo";
 import { JobCard } from "@/components/job-card";
 import { SaveJobButton } from "@/components/save-job-button";
 import { ShareButtons } from "@/components/share-button";
 import { Button } from "@/components/ui/button";
-import { Card, Inset, ListCard, SectionHeading } from "@/components/surface";
+import { ListCard, SectionHeading } from "@/components/surface";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { trackView } from "@/lib/analytics";
 import { logoFor } from "@/lib/companies";
 import { categoryName, formatDate, formatSalary, levelName, nf, remoteLabel, skillName, timeAgo, typeName } from "@/lib/format";
@@ -143,9 +145,11 @@ export default async function JobPage({ params }: PageProps<"/job/[slug]">) {
         )}
       </nav>
       {!active && (
-        <Inset className="mb-8 rounded-xl px-4 py-3 text-sm">
-          <span className="font-medium">This role is closed.</span> <span className="text-muted-foreground">It came down from {job.company.name}&apos;s job board {timeAgo(job.expiredAt)}. Similar open roles are below.</span>
-        </Inset>
+        <Alert className="mb-8">
+          <CircleSlash />
+          <AlertTitle>This role is closed.</AlertTitle>
+          <AlertDescription>It came down from {job.company.name}&apos;s job board {timeAgo(job.expiredAt)}. Similar open roles are below.</AlertDescription>
+        </Alert>
       )}
       <div className="grid gap-10 lg:grid-cols-[1fr_300px] lg:gap-14">
         <article className="min-w-0">
@@ -170,13 +174,16 @@ export default async function JobPage({ params }: PageProps<"/job/[slug]">) {
           )}
 
           {active && fit === "no" && here && (
-            <Inset className="mt-6 rounded-xl px-4 py-3 text-sm">
-              <span className="font-medium">{here.name} isn&apos;t on this role&apos;s list.</span>{" "}
-              <span className="text-muted-foreground">The company hires for it in {job.countries.length > 3 ? `${job.countries.length} countries` : job.countries.map(countryName).join(", ")}.</span>{" "}
-              <Link href={`/jobs/country/${here.slug}${job.category ? `?category=${job.category}` : ""}`} className="font-medium underline decoration-border underline-offset-4 hover:decoration-tint">
-                {categoryName(job.category) ?? "Remote"} roles open to {here.name}
-              </Link>
-            </Inset>
+            <Alert className="mt-6">
+              <Globe />
+              <AlertTitle>{here.name} isn&apos;t on this role&apos;s list.</AlertTitle>
+              <AlertDescription>
+                The company hires for it in {job.countries.length > 3 ? `${job.countries.length} countries` : job.countries.map(countryName).join(", ")}.{" "}
+                <Link href={`/jobs/country/${here.slug}${job.category ? `?category=${job.category}` : ""}`} className="font-medium text-foreground">
+                  {categoryName(job.category) ?? "Remote"} roles open to {here.name}
+                </Link>
+              </AlertDescription>
+            </Alert>
           )}
 
           <div className="mt-6 lg:hidden">{apply}</div>
@@ -200,18 +207,22 @@ export default async function JobPage({ params }: PageProps<"/job/[slug]">) {
                 {job.descriptionTruncated && (
                   <div className="relative mt-2">
                     <div className="pointer-events-none absolute -top-24 h-24 w-full bg-gradient-to-b from-transparent to-background" />
-                    <Inset className="text-center">
-                      <p className="font-semibold">The rest is on the other side of Premium.</p>
-                      <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">Full descriptions, the direct apply link, founder contacts and advanced filters, from $6/week.</p>
-                      <Button asChild size="lg" className="mt-4 px-4">
-                        <Link href="/pricing">See plans</Link>
-                      </Button>
-                      {!user && (
-                        <p className="mt-3 text-xs text-muted-foreground">
-                          Already a member? <Link href={`/login?next=${encodeURIComponent(jobPath(job))}`} className="text-foreground underline underline-offset-4">Sign in</Link>
-                        </p>
-                      )}
-                    </Inset>
+                    <Card className="rounded-2xl bg-subtle text-center [--card-spacing:--spacing(6)]">
+                      <CardHeader>
+                        <CardTitle className="font-semibold">The rest is on the other side of Premium.</CardTitle>
+                        <CardDescription className="mx-auto max-w-md">Full descriptions, the direct apply link, founder contacts and advanced filters, from $6/week.</CardDescription>
+                      </CardHeader>
+                      <CardContent className="flex flex-col items-center gap-3">
+                        <Button asChild size="lg" className="px-4">
+                          <Link href="/pricing">See plans</Link>
+                        </Button>
+                        {!user && (
+                          <p className="text-xs text-muted-foreground">
+                            Already a member? <Link href={`/login?next=${encodeURIComponent(jobPath(job))}`} className="text-foreground underline underline-offset-4">Sign in</Link>
+                          </p>
+                        )}
+                      </CardContent>
+                    </Card>
                   </div>
                 )}
               </div>
@@ -224,7 +235,8 @@ export default async function JobPage({ params }: PageProps<"/job/[slug]">) {
         </article>
 
         <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
-          <Card className="p-4">
+          <Card>
+            <CardContent>
             {apply}
             <div className="mt-2 flex items-center gap-2">
               <SaveJobButton jobId={job.id} saved={!!saved} withLabel />
@@ -238,9 +250,11 @@ export default async function JobPage({ params }: PageProps<"/job/[slug]">) {
                 </div>
               ))}
             </dl>
+            </CardContent>
           </Card>
 
-          <Card className="p-4">
+          <Card>
+            <CardContent>
             <div className="flex items-center gap-3">
               <CompanyLogo name={job.company.name} src={logoFor(job.company)} size={36} />
               <div className="min-w-0">
@@ -259,6 +273,7 @@ export default async function JobPage({ params }: PageProps<"/job/[slug]">) {
                 Company profile <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
               </Link>
             </div>
+            </CardContent>
           </Card>
         </aside>
       </div>

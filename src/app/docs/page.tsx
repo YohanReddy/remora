@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { McpToolsTable } from "@/components/mcp-tools-table";
 import { ProsePage } from "@/components/prose-page";
-import { MCP_TOOLS, MCP_URL, WHEN_NOT_TO_USE, WHEN_TO_USE } from "@/lib/agent-content";
+import { MCP_URL, WHEN_NOT_TO_USE, WHEN_TO_USE } from "@/lib/agent-content";
 import { pageMeta } from "@/lib/seo";
 import { absUrl, SITE_NAME } from "@/lib/site";
 
@@ -23,12 +24,7 @@ export default function Docs() {
       <p>Endpoint, using the MCP Streamable HTTP transport (JSON-RPC 2.0):</p>
       <pre>{url}</pre>
       <p>Authentication is optional. Without a key you get the free tier; send <code>Authorization: Bearer rmr_…</code> with a key from <Link href="/account/settings">Account → Settings</Link> for Premium limits. Setup for Claude, Cursor and other clients is on the <Link href="/mcp">{SITE_NAME} MCP server</Link> page.</p>
-      <div className="overflow-x-auto rounded-xl surface">
-        <table className="w-full text-sm">
-          <thead className="text-left"><tr className="border-b"><th className="px-3 py-2.5 font-medium">Tool</th><th className="px-3 py-2.5 font-medium">What it does</th><th className="px-3 py-2.5 font-medium">Free</th><th className="px-3 py-2.5 font-medium">Premium</th></tr></thead>
-          <tbody>{MCP_TOOLS.map(([n, d, f, p]) => <tr key={n} className="border-t align-top"><td className="px-3 py-2.5 font-mono text-xs">{n}</td><td className="px-3 py-2.5">{d}</td><td className="px-3 py-2.5 text-muted-foreground">{f}</td><td className="px-3 py-2.5">{p}</td></tr>)}</tbody>
-        </table>
-      </div>
+      <McpToolsTable />
       <h2>Markdown pages</h2>
       <p>Request a page with <code>Accept: text/markdown</code> to get Markdown instead of HTML (<code>Content-Type: text/markdown</code>, <code>Vary: Accept</code>). This works for the homepage, job pages, company profiles, About, Docs, MCP and Contact. Unknown paths return a Markdown 404.</p>
       <pre>{`curl -H 'Accept: text/markdown' ${absUrl("/")}`}</pre>

@@ -1,10 +1,14 @@
 "use client";
-import { AlertTriangle, CheckCircle2, FileUp, Loader2, Sparkles, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CircleAlert, FileUp, Loader2, Sparkles, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import type { ResumeAnalysis } from "@/lib/resume";
 import { SKILL_LABELS } from "@/lib/taxonomy";
+import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
+import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "./ui/empty";
 import { Textarea } from "./ui/textarea";
 
 export function ResumeChecker({ signedIn, remaining, limit, premium }: { signedIn: boolean; remaining: number; limit: number; premium: boolean }) {
@@ -17,11 +21,13 @@ export function ResumeChecker({ signedIn, remaining, limit, premium }: { signedI
 
   if (!signedIn)
     return (
-      <div className="mt-8 rounded-2xl surface p-8 text-center">
-        <FileUp className="mx-auto size-6" />
-        <p className="mt-3 font-medium">Sign in to check your resume - free accounts get {limit || 3} checks a month.</p>
-        <Button asChild className="mt-4"><Link href="/login?next=/resume-checker">Sign in</Link></Button>
-      </div>
+      <Card className="mt-8 rounded-2xl [--card-spacing:--spacing(8)]">
+        <CardContent className="text-center">
+          <FileUp className="mx-auto size-6" />
+          <p className="mt-3 font-medium">Sign in to check your resume - free accounts get {limit || 3} checks a month.</p>
+          <Button asChild className="mt-4"><Link href="/login?next=/resume-checker">Sign in</Link></Button>
+        </CardContent>
+      </Card>
     );
 
   const submit = async () => {
@@ -42,12 +48,18 @@ export function ResumeChecker({ signedIn, remaining, limit, premium }: { signedI
   return (
     <div className="mt-8 space-y-6">
       <div className="grid gap-4 md:grid-cols-2">
-        <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl surface-inset p-8 text-center hover:bg-subtle">
-          <FileUp className="size-6" />
-          <span className="mt-2 text-sm font-medium">{file ? file.name : "Upload your resume (PDF, max 5 MB)"}</span>
-          <span className="text-xs text-muted-foreground">{file ? `${Math.round(file.size / 1024)} KB` : "Click to choose a file"}</span>
-          <input type="file" accept="application/pdf" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-        </label>
+        <Empty className="relative border transition-colors hover:bg-subtle has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
+          <EmptyHeader>
+            <EmptyMedia variant="icon"><FileUp /></EmptyMedia>
+            <EmptyTitle>{file ? file.name : "Upload your resume (PDF, max 5 MB)"}</EmptyTitle>
+            <EmptyDescription>{file ? `${Math.round(file.size / 1024)} KB` : "Click to choose a file"}</EmptyDescription>
+          </EmptyHeader>
+          {/* The whole panel is the file picker. */}
+          <label className="absolute inset-0 cursor-pointer">
+            <span className="sr-only">Choose your resume</span>
+            <input type="file" accept="application/pdf" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          </label>
+        </Empty>
         <Textarea value={jd} onChange={(e) => setJd(e.target.value)} placeholder="Optional: paste a job description to get a match score and missing skills" className="min-h-40 resize-none" />
       </div>
       <div className="flex items-center gap-3">
@@ -58,9 +70,11 @@ export function ResumeChecker({ signedIn, remaining, limit, premium }: { signedI
         {!premium && <Link href="/pricing" className="text-sm font-medium underline underline-offset-4">Get 50 checks + AI review</Link>}
       </div>
       {err && (
-        <div className="rounded-xl surface-inset px-4 py-3 text-sm">
-          {err.msg} {err.upgrade && <Link href="/pricing" className="underline">Upgrade</Link>}
-        </div>
+        <Alert variant="destructive">
+          <CircleAlert />
+          <AlertTitle>{err.msg}</AlertTitle>
+          {err.upgrade && <AlertDescription><Link href="/pricing">Upgrade</Link></AlertDescription>}
+        </Alert>
       )}
       {res && <Results r={res} />}
     </div>
@@ -70,10 +84,12 @@ export function ResumeChecker({ signedIn, remaining, limit, premium }: { signedI
 function Ring({ value, label }: { value: number; label: string }) {
   const color = value >= 75 ? "text-brand" : value >= 50 ? "text-amber-500 dark:text-amber-400" : "text-red-500 dark:text-red-400";
   return (
-    <div className="flex items-center gap-3 rounded-xl surface p-4">
-      <div className={`tabular text-3xl font-semibold ${color}`}>{value}</div>
-      <div className="text-sm text-muted-foreground">{label}</div>
-    </div>
+    <Card>
+      <CardContent className="flex items-center gap-3">
+        <div className={`tabular text-3xl font-semibold ${color}`}>{value}</div>
+        <div className="text-sm text-muted-foreground">{label}</div>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -85,33 +101,38 @@ function Results({ r }: { r: ResumeAnalysis }) {
       <div className="grid gap-3 sm:grid-cols-3">
         <Ring value={r.score} label="Overall resume score" />
         <Ring value={r.atsScore} label="ATS readability" />
-        {r.match ? <Ring value={r.match.score} label="Job match" /> : <div className="rounded-xl surface p-4 text-sm text-muted-foreground">Add a job description to see a match score.</div>}
+        {r.match ? <Ring value={r.match.score} label="Job match" /> : <Card><CardContent className="text-muted-foreground">Add a job description to see a match score.</CardContent></Card>}
       </div>
       {r.suggestions.length > 0 && (
-        <section className="rounded-xl surface p-5">
-          <h2 className="mb-2 font-medium">Fix these first</h2>
-          <ol className="list-decimal space-y-1.5 pl-5 text-sm">{r.suggestions.map((s) => <li key={s}>{s}</li>)}</ol>
-        </section>
+        <Card>
+          <CardHeader><CardTitle><h2>Fix these first</h2></CardTitle></CardHeader>
+          <CardContent><ol className="flex list-decimal flex-col gap-1.5 pl-5">{r.suggestions.map((s) => <li key={s}>{s}</li>)}</ol></CardContent>
+        </Card>
       )}
       {r.match && (
-        <section className="grid gap-4 rounded-xl surface p-5 md:grid-cols-2">
+        <Card>
+        <CardContent className="grid gap-4 md:grid-cols-2">
           <div>
             <h3 className="mb-2 text-sm font-medium">Missing skills from the job</h3>
-            <div className="flex flex-wrap gap-1.5">{r.match.missing.length ? r.match.missing.map((s) => <span key={s} className="rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-xs text-red-700 dark:border-red-400/25 dark:bg-red-400/10 dark:text-red-300">{SKILL_LABELS[s] ?? s}</span>) : <span className="text-sm text-muted-foreground">None - nice.</span>}</div>
+            <div className="flex flex-wrap gap-1.5">{r.match.missing.length ? r.match.missing.map((s) => <Badge key={s} variant="destructive">{SKILL_LABELS[s] ?? s}</Badge>) : <span className="text-sm text-muted-foreground">None - nice.</span>}</div>
             <h3 className="mt-4 mb-2 text-sm font-medium">Matched</h3>
-            <div className="flex flex-wrap gap-1.5">{r.match.matched.map((s) => <span key={s} className="rounded-md border px-2 py-0.5 text-xs">{SKILL_LABELS[s] ?? s}</span>)}</div>
+            <div className="flex flex-wrap gap-1.5">{r.match.matched.map((s) => <Badge key={s} variant="outline">{SKILL_LABELS[s] ?? s}</Badge>)}</div>
           </div>
           <div>
             <h3 className="mb-2 text-sm font-medium">Job keywords not in your resume</h3>
-            <div className="flex flex-wrap gap-1.5">{r.match.keywordsMissing.map((s) => <span key={s} className="rounded-md bg-muted px-2 py-0.5 text-xs">{s}</span>)}</div>
+            <div className="flex flex-wrap gap-1.5">{r.match.keywordsMissing.map((s) => <Badge key={s} variant="secondary">{s}</Badge>)}</div>
           </div>
-        </section>
+        </CardContent>
+        </Card>
       )}
       {r.ai && (
-        <section className="rounded-xl surface p-5">
-          <h2 className="mb-2 flex items-center gap-2 font-medium"><Sparkles className="size-4" /> AI review</h2>
-          <p className="text-sm">{r.ai.summary}</p>
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2"><Sparkles className="size-4" /><h2>AI review</h2></CardTitle>
+            <CardDescription className="text-foreground">{r.ai.summary}</CardDescription>
+          </CardHeader>
+          <CardContent>
+          <div className="grid gap-4 md:grid-cols-2">
             <div><h3 className="mb-1 text-sm font-medium">Strengths</h3><ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">{r.ai.strengths.map((s) => <li key={s}>{s}</li>)}</ul></div>
             <div><h3 className="mb-1 text-sm font-medium">Improvements</h3><ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">{r.ai.improvements.map((s) => <li key={s}>{s}</li>)}</ul></div>
           </div>
@@ -123,9 +144,10 @@ function Results({ r }: { r: ResumeAnalysis }) {
               ))}
             </div>
           )}
-        </section>
+          </CardContent>
+        </Card>
       )}
-      <section className="overflow-hidden rounded-xl surface">
+      <Card className="gap-0 py-0">
         {r.checks.map((c) => {
           const I = Icon[c.status];
           return (
@@ -135,11 +157,11 @@ function Results({ r }: { r: ResumeAnalysis }) {
             </div>
           );
         })}
-      </section>
-      <section className="rounded-xl surface p-5">
-        <h3 className="mb-2 text-sm font-medium">Skills we detected</h3>
-        <div className="flex flex-wrap gap-1.5">{r.skills.length ? r.skills.map((s) => <Link key={s} href={`/jobs/remote-${s}`} className="rounded-md border px-2 py-0.5 text-xs hover:bg-accent">{SKILL_LABELS[s] ?? s}</Link>) : <span className="text-sm text-muted-foreground">No recognised technical skills - list them explicitly in a Skills section.</span>}</div>
-      </section>
+      </Card>
+      <Card>
+        <CardHeader><CardTitle><h3>Skills we detected</h3></CardTitle></CardHeader>
+        <CardContent className="flex flex-wrap gap-1.5">{r.skills.length ? r.skills.map((s) => <Badge key={s} variant="outline" asChild><Link href={`/jobs/remote-${s}`}>{SKILL_LABELS[s] ?? s}</Link></Badge>) : <span className="text-muted-foreground">No recognised technical skills - list them explicitly in a Skills section.</span>}</CardContent>
+      </Card>
     </div>
   );
 }

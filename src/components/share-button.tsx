@@ -2,18 +2,18 @@
 import { Check, Link2, Share2 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { Button } from "./ui/button";
 
-const btn =
-  "inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm text-muted-foreground shadow-[0_0_0_1px_var(--border)] transition-[color,background-color,scale] duration-150 hover:bg-accent hover:text-foreground active:scale-[0.96]";
 const swap = "transition-[opacity,scale,filter] duration-200 ease-[cubic-bezier(0.2,0,0,1)]";
 
 export function ShareButtons({ url, title }: { url: string; title: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <>
-      <button
+      <Button
         type="button"
-        className={btn}
+        variant="outline"
+        className="text-muted-foreground"
         onClick={async () => {
           await navigator.clipboard.writeText(url);
           setCopied(true);
@@ -26,18 +26,20 @@ export function ShareButtons({ url, title }: { url: string; title: string }) {
           <Check className={cn("absolute inset-0 size-4 text-brand", swap, copied ? "scale-100 opacity-100 blur-0" : "scale-25 opacity-0 blur-[4px]")} />
         </span>
         {copied ? "Copied" : "Copy link"}
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
+        variant="outline"
+        size="icon"
         aria-label="Share"
-        className={cn(btn, "px-2.5")}
+        className="text-muted-foreground"
         onClick={async () => {
           if (navigator.share) await navigator.share({ url, title }).catch(() => {});
           else window.open(`https://x.com/intent/post?text=${encodeURIComponent(title)}&url=${encodeURIComponent(url)}`, "_blank", "noopener");
         }}
       >
-        <Share2 className="size-4" />
-      </button>
+        <Share2 />
+      </Button>
     </>
   );
 }

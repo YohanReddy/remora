@@ -6,7 +6,10 @@ import type { CompanyQuery } from "@/lib/companies";
 import { COUNTRIES } from "@/lib/geo";
 import { STAGES, STARTUP_INDUSTRIES, TEAM_SIZES } from "@/lib/taxonomy";
 import { cn } from "@/lib/utils";
+import { OptionSelect } from "./option-select";
+import { Checkbox } from "./ui/checkbox";
 import { Input } from "./ui/input";
+import { Label } from "./ui/label";
 
 export function StartupFilters({ query, fixed = [] }: { query: CompanyQuery; fixed?: (keyof CompanyQuery)[] }) {
   const router = useRouter();
@@ -23,7 +26,7 @@ export function StartupFilters({ query, fixed = [] }: { query: CompanyQuery; fix
     next.delete("page");
     start(() => router.push(`${pathname}?${next.toString()}`, { scroll: false }));
   };
-  const sel = "h-9 rounded-lg bg-card px-2.5 text-sm shadow-[0_0_0_1px_var(--border)] outline-none";
+  const sel = "h-9 bg-card data-[size=default]:h-9";
   return (
     <div className={cn("flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center", pending && "opacity-70")}>
       <form
@@ -37,42 +40,18 @@ export function StartupFilters({ query, fixed = [] }: { query: CompanyQuery; fix
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search startups by name or what they do…" className="h-9 bg-card pl-9" aria-label="Search startups" />
       </form>
       {!fixed.includes("industry") && (
-        <select aria-label="Industry" className={sel} value={query.industry ?? ""} onChange={(e) => set({ industry: e.target.value })}>
-          <option value="">All industries</option>
-          {STARTUP_INDUSTRIES.map((i) => (
-            <option key={i.slug} value={i.slug}>{i.name}</option>
-          ))}
-        </select>
+        <OptionSelect aria-label="Industry" className={sel} anyLabel="All industries" value={query.industry} onValueChange={(v) => set({ industry: v })} options={STARTUP_INDUSTRIES.map((i) => ({ value: i.slug, label: i.name }))} />
       )}
       {!fixed.includes("country") && (
-        <select aria-label="Country" className={sel} value={query.country ?? ""} onChange={(e) => set({ country: e.target.value })}>
-          <option value="">All countries</option>
-          {[...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name)).map((c) => (
-            <option key={c.code} value={c.code}>{c.name}</option>
-          ))}
-        </select>
+        <OptionSelect aria-label="Country" className={sel} anyLabel="All countries" value={query.country} onValueChange={(v) => set({ country: v })} options={[...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name)).map((c) => ({ value: c.code, label: c.name }))} />
       )}
-      <select aria-label="Team size" className={sel} value={query.size ?? ""} onChange={(e) => set({ size: e.target.value })}>
-        <option value="">Any size</option>
-        {TEAM_SIZES.map((s) => (
-          <option key={s.slug} value={s.slug}>{s.name} people</option>
-        ))}
-      </select>
-      <select aria-label="Stage" className={sel} value={query.stage ?? ""} onChange={(e) => set({ stage: e.target.value })}>
-        <option value="">Any stage</option>
-        {STAGES.map((s) => (
-          <option key={s} value={s}>{s}</option>
-        ))}
-      </select>
-      <label className="flex h-9 items-center gap-2 rounded-lg bg-card px-3 text-sm shadow-[0_0_0_1px_var(--border)]">
-        <input type="checkbox" className="accent-foreground" checked={!!query.hiring} onChange={(e) => set({ hiring: e.target.checked ? "1" : undefined })} />
+      <OptionSelect aria-label="Team size" className={sel} anyLabel="Any size" value={query.size} onValueChange={(v) => set({ size: v })} options={TEAM_SIZES.map((s) => ({ value: s.slug, label: `${s.name} people` }))} />
+      <OptionSelect aria-label="Stage" className={sel} anyLabel="Any stage" value={query.stage} onValueChange={(v) => set({ stage: v })} options={STAGES.map((s) => ({ value: s, label: s }))} />
+      <Label className="h-9 rounded-lg border border-input bg-card px-3 font-normal">
+        <Checkbox checked={!!query.hiring} onCheckedChange={(c) => set({ hiring: c === true ? "1" : undefined })} />
         Hiring remotely
-      </label>
-      <select aria-label="Sort" className={sel} value={query.sort ?? ""} onChange={(e) => set({ sort: e.target.value })}>
-        <option value="">Most open roles</option>
-        <option value="recent">Recently added</option>
-        <option value="name">Name</option>
-      </select>
+      </Label>
+      <OptionSelect aria-label="Sort" className={sel} anyLabel="Most open roles" value={query.sort} onValueChange={(v) => set({ sort: v })} options={[{ value: "recent", label: "Recently added" }, { value: "name", label: "Name" }]} />
     </div>
   );
 }

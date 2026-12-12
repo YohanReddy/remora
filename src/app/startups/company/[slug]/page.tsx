@@ -9,8 +9,10 @@ import { db, t } from "@/db";
 import { CompanyLogo } from "@/components/company-logo";
 import { JobCard } from "@/components/job-card";
 import { SaveCompanyButton } from "@/components/save-company-button";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, EmptyState, ListCard, SectionHeading } from "@/components/surface";
+import { EmptyState, ListCard, SectionHeading } from "@/components/surface";
+import { Card, CardAction, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { trackView } from "@/lib/analytics";
 import { getCompany, logoFor } from "@/lib/companies";
 import { nf } from "@/lib/format";
@@ -107,7 +109,7 @@ export default async function CompanyPage({ params }: PageProps<"/startups/compa
               {tags.length > 0 && (
                 <div className="mt-4 flex flex-wrap gap-1.5">
                   {tags.map((tg) => (
-                    <span key={tg} className="rounded-md bg-muted px-2 py-0.5 text-[13px] text-foreground/80">{tg}</span>
+                    <Badge key={tg} variant="secondary">{tg}</Badge>
                   ))}
                 </div>
               )}
@@ -131,7 +133,8 @@ export default async function CompanyPage({ params }: PageProps<"/startups/compa
 
         <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
           {facts.length > 0 && (
-            <Card className="p-4">
+            <Card>
+              <CardContent>
               <dl className="divide-y text-sm">
                 {facts.map(([k, v]) => (
                   <div key={k} className="flex items-baseline justify-between gap-4 py-2.5 first:pt-0 last:pb-0">
@@ -140,13 +143,15 @@ export default async function CompanyPage({ params }: PageProps<"/startups/compa
                   </div>
                 ))}
               </dl>
+              </CardContent>
             </Card>
           )}
-          <Card className="p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="font-semibold">Founders & team</h2>
-              {c.gated.founders && <Lock className="size-4 text-tint-ink" />}
-            </div>
+          <Card>
+            <CardHeader>
+              <CardTitle><h2 className="font-semibold">Founders & team</h2></CardTitle>
+              {c.gated.founders && <CardAction><Lock className="size-4 text-tint-ink" /></CardAction>}
+            </CardHeader>
+            <CardContent>
             {c.gated.founders ? (
               <div className="space-y-3">
                 <p className="text-sm text-muted-foreground">
@@ -184,17 +189,19 @@ export default async function CompanyPage({ params }: PageProps<"/startups/compa
             ) : (
               <p className="text-sm text-muted-foreground">No public founder information on file yet.</p>
             )}
-            <p className="mt-4 text-[11px] text-muted-foreground">
+            </CardContent>
+            <CardFooter className="block text-[11px] text-muted-foreground">
               Only publicly published information, labelled by verification status.{" "}
               <Link href={`/corrections?company=${c.slug}`} className="underline underline-offset-2">Request a correction or removal</Link>
-            </p>
+            </CardFooter>
           </Card>
 
-          <Card className="p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="font-semibold">Links</h2>
-              {c.gated.profile && <Lock className="size-4 text-tint-ink" />}
-            </div>
+          <Card>
+            <CardHeader>
+              <CardTitle><h2 className="font-semibold">Links</h2></CardTitle>
+              {c.gated.profile && <CardAction><Lock className="size-4 text-tint-ink" /></CardAction>}
+            </CardHeader>
+            <CardContent>
             {c.gated.profile ? (
               <p className="text-sm text-muted-foreground">Careers page, LinkedIn and social links are included with Premium. <Link href="/pricing" className="text-foreground underline underline-offset-4">Unlock</Link></p>
             ) : (
@@ -206,6 +213,7 @@ export default async function CompanyPage({ params }: PageProps<"/startups/compa
                 {!c.careersUrl && !c.linkedinUrl && !c.twitterUrl && <li className="text-muted-foreground">No verified links on file.</li>}
               </ul>
             )}
+            </CardContent>
           </Card>
           <p className="px-1 text-[11px] text-muted-foreground">
             Data sources: {c.source === "yc" ? "Y Combinator public directory" : "company job board"}{c.atsType ? `, ${c.atsType} job board` : ""}. Last verified {c.lastVerifiedAt ? new Date(c.lastVerifiedAt).toLocaleDateString() : "-"}.

@@ -82,10 +82,10 @@ export function ResumeWorth({ signedIn }: { signedIn: boolean }) {
           drag && "shadow-[0_0_0_1px_var(--ring),0_0_0_4px_var(--tint-halo)]",
         )}
       >
-        <button type="button" onClick={() => input.current?.click()} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[15px] hover:bg-subtle">
-          <FileUp className="size-4 shrink-0 text-muted-foreground" />
+        <Button type="button" variant="ghost" size="lg" onClick={() => input.current?.click()} className="h-auto min-w-0 flex-1 justify-start gap-2.5 px-3 py-2.5 text-[15px] font-normal">
+          <FileUp data-icon="inline-start" className="text-muted-foreground" />
           <span className={cn("truncate", !file && "text-muted-foreground")}>{file ? file.name : "Drop your resume, or browse"}</span>
-        </button>
+        </Button>
         <input ref={input} type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
         <Button type="submit" size="lg" disabled={busy} className="shrink-0">
           {busy ? <Loader2 className="animate-spin" /> : null}

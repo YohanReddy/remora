@@ -3,12 +3,17 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import * as maplibregl from "maplibre-gl";
 import type { GeoJSONSource, LayerSpecification, Map as MLMap } from "maplibre-gl";
 import Link from "next/link";
-import { Loader2, LocateFixed, Search } from "lucide-react";
+import { Loader2, LocateFixed, Search, X } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CITIES, COUNTRIES } from "@/lib/geo";
 import { STAGES, STARTUP_INDUSTRIES, TEAM_SIZES } from "@/lib/taxonomy";
 import { CompanyLogo } from "./company-logo";
+import { OptionSelect } from "./option-select";
+import { Button } from "./ui/button";
+import { Checkbox } from "./ui/checkbox";
+import { Input } from "./ui/input";
+import { Label } from "./ui/label";
 
 type Point = [number, number, number, 0 | 1, number];
 type Card = { id: number; slug: string; name: string; logo: string | null; oneLiner: string | null; city: string | null; country: string | null; teamSize: number | null; remoteJobs: number; industry: string | null; batch: string | null };
@@ -263,40 +268,31 @@ export function StartupMap({ start = WORLD }: { start?: MapStart }) {
     if (c) map.current?.flyTo({ center: [c.lng, c.lat], zoom: c.code === "US" || c.code === "CA" || c.code === "AU" || c.code === "BR" || c.code === "IN" || c.code === "CN" ? 3.2 : 5 });
   };
 
-  const sel = "h-8 w-full rounded-lg bg-card px-2 text-sm shadow-[0_0_0_1px_var(--border)] outline-none";
+  const sel = "w-full bg-card";
   const set = (k: string, v: string) => setFilters((f) => { const n = { ...f }; if (v) n[k] = v; else delete n[k]; return n; });
 
   return (
     <div className="relative grid h-[calc(100dvh-3.5rem)] grid-cols-1 md:grid-cols-[320px_1fr]">
       <aside className="order-2 flex min-h-0 flex-col border-r bg-background md:order-1">
-        <div className="space-y-2 border-b p-3">
+        <div className="flex flex-col gap-2 border-b p-3">
           <form onSubmit={(e) => { e.preventDefault(); flyTo(place); }} className="relative">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <input value={place} onChange={(e) => setPlace(e.target.value)} placeholder="Go to a city or country…" className="h-9 w-full rounded-lg bg-card pr-9 pl-8 text-sm shadow-[0_0_0_1px_var(--border)] outline-none transition-shadow focus:shadow-[0_0_0_1px_var(--ring),0_0_0_4px_var(--tint-halo)]" aria-label="Search location" list="places" />
+            <Input value={place} onChange={(e) => setPlace(e.target.value)} placeholder="Go to a city or country…" className="h-9 bg-card pr-9 pl-8" aria-label="Search location" list="places" />
             <datalist id="places">
               {COUNTRIES.map((c) => <option key={c.code} value={c.name} />)}
               {Object.keys(CITIES).filter((k) => !k.includes(",")).map((k) => <option key={k} value={k.replace(/\b\w/g, (m) => m.toUpperCase())} />)}
             </datalist>
-            <button type="button" aria-label="Reset view" onClick={() => map.current?.flyTo(WORLD)} className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
-              <LocateFixed className="size-4" />
-            </button>
+            <Button type="button" variant="ghost" size="icon-sm" aria-label="Reset view" onClick={() => map.current?.flyTo(WORLD)} className="absolute top-1/2 right-1 -translate-y-1/2 text-muted-foreground">
+              <LocateFixed />
+            </Button>
           </form>
           <div className="grid grid-cols-2 gap-2">
-            <select aria-label="Industry" className={sel} value={filters.industry ?? ""} onChange={(e) => set("industry", e.target.value)}>
-              <option value="">All industries</option>
-              {STARTUP_INDUSTRIES.map((i) => <option key={i.slug} value={i.slug}>{i.name}</option>)}
-            </select>
-            <select aria-label="Team size" className={sel} value={filters.size ?? ""} onChange={(e) => set("size", e.target.value)}>
-              <option value="">Any size</option>
-              {TEAM_SIZES.map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}
-            </select>
-            <select aria-label="Stage" className={sel} value={filters.stage ?? ""} onChange={(e) => set("stage", e.target.value)}>
-              <option value="">Any stage</option>
-              {STAGES.map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
-            <label className="flex h-8 items-center gap-2 rounded-lg bg-card px-2 text-sm shadow-[0_0_0_1px_var(--border)]">
-              <input type="checkbox" className="accent-foreground" checked={!!filters.hiring} onChange={(e) => set("hiring", e.target.checked ? "1" : "")} /> Hiring
-            </label>
+            <OptionSelect aria-label="Industry" className={sel} anyLabel="All industries" value={filters.industry} onValueChange={(v) => set("industry", v ?? "")} options={STARTUP_INDUSTRIES.map((i) => ({ value: i.slug, label: i.name }))} />
+            <OptionSelect aria-label="Team size" className={sel} anyLabel="Any size" value={filters.size} onValueChange={(v) => set("size", v ?? "")} options={TEAM_SIZES.map((s) => ({ value: s.slug, label: s.name }))} />
+            <OptionSelect aria-label="Stage" className={sel} anyLabel="Any stage" value={filters.stage} onValueChange={(v) => set("stage", v ?? "")} options={STAGES.map((s) => ({ value: s, label: s }))} />
+            <Label className="h-8 rounded-lg border border-input bg-card px-2.5 font-normal">
+              <Checkbox checked={!!filters.hiring} onCheckedChange={(c) => set("hiring", c === true ? "1" : "")} /> Hiring
+            </Label>
           </div>
         </div>
         <div className="flex items-center justify-between px-3 py-2 text-xs text-muted-foreground">
@@ -326,7 +322,7 @@ export function StartupMap({ start = WORLD }: { start?: MapStart }) {
         )}
         {selected && (
           <div className="absolute right-3 bottom-3 left-3 rounded-2xl bg-card p-4 shadow-[0_0_0_1px_var(--border),0_12px_32px_-12px_rgb(0_0_0/0.25)] md:right-auto md:left-3 md:w-80">
-            <button className="absolute top-2 right-2 grid size-8 place-items-center rounded-lg text-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground" onClick={() => setSelected(null)} aria-label="Close">×</button>
+            <Button variant="ghost" size="icon" className="absolute top-2 right-2 text-muted-foreground" onClick={() => setSelected(null)} aria-label="Close"><X /></Button>
             <div className="flex items-center gap-3">
               <CompanyLogo name={selected.name} src={selected.logo} size={40} />
               <div className="min-w-0">
@@ -336,8 +332,8 @@ export function StartupMap({ start = WORLD }: { start?: MapStart }) {
             </div>
             {selected.oneLiner && <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{selected.oneLiner}</p>}
             <div className="mt-3 flex gap-2">
-              <Link href={`/startups/company/${selected.slug}`} className="flex-1 rounded-lg bg-primary px-3 py-2 text-center text-sm font-medium text-primary-foreground transition-[background-color,scale] duration-150 hover:bg-primary/90 active:scale-[0.96]">View profile</Link>
-              {selected.remoteJobs > 0 && <Link href={`/jobs/company/${selected.slug}`} className="flex-1 rounded-lg px-3 py-2 text-center text-sm font-medium shadow-[0_0_0_1px_var(--border)] transition-[background-color,scale] duration-150 hover:bg-accent active:scale-[0.96]">{selected.remoteJobs} jobs</Link>}
+              <Button asChild size="lg" className="flex-1"><Link href={`/startups/company/${selected.slug}`}>View profile</Link></Button>
+              {selected.remoteJobs > 0 && <Button asChild size="lg" variant="outline" className="flex-1"><Link href={`/jobs/company/${selected.slug}`}>{selected.remoteJobs} jobs</Link></Button>}
             </div>
           </div>
         )}

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Input } from "@/components/ui/input";
 import { and, desc, eq, ilike, isNull } from "drizzle-orm";
 import { db, t } from "@/db";
 import { H, Table } from "@/components/admin-ui";
@@ -25,7 +26,7 @@ export default async function AdminContent({ searchParams }: PageProps<"/admin/c
       <H>Open correction / removal requests ({requests.length})</H>
       <Table head={["When", "Type", "Email", "Company", "Founder", "Message", ""]} rows={requests.map((r) => [timeAgo(r.createdAt), r.kind, r.email, r.companySlug ? <Link key="c" className="underline" href={`/admin/content?company=${r.companySlug}`}>{r.companySlug}</Link> : "-", r.founderName ?? "-", <span key="m" className="text-xs">{r.message}</span>, <RequestActions key="a" id={r.id} />])} />
       <H>Find a company</H>
-      <form><input name="q" defaultValue={q} placeholder="Company name" className="h-9 w-72 rounded-lg border px-3 text-sm" /></form>
+      <form><Input name="q" defaultValue={q} placeholder="Company name" aria-label="Company name" className="h-9 w-72" /></form>
       {companies.length > 0 && <div className="mt-3"><Table head={["Name", "Domain", "Remote jobs", ""]} rows={companies.map((c) => [c.name, c.domain, c.remoteJobs, <Link key="e" href={`/admin/content?company=${c.slug}`} className="underline">Edit</Link>])} /></div>}
       {company && (
         <>
