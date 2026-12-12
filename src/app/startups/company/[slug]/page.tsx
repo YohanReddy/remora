@@ -16,7 +16,7 @@ import { EmptyState, ListCard, SectionHeading } from "@/components/surface";
 import { Card, CardAction, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { trackView } from "@/lib/analytics";
 import { getCompany, logoFor } from "@/lib/companies";
-import { nf } from "@/lib/format";
+import { formatDate, nf } from "@/lib/format";
 import { COUNTRY_BY_CODE, flag } from "@/lib/geo";
 import { searchJobs } from "@/lib/jobs";
 import { getViewer } from "@/lib/session";
@@ -224,7 +224,7 @@ export default async function CompanyPage({ params }: PageProps<"/startups/compa
             </CardContent>
           </Card>
           <p className="px-1 text-[11px] text-muted-foreground">
-            Data sources: {c.source === "yc" ? "Y Combinator public directory" : "company job board"}{c.atsType ? `, ${c.atsType} job board` : ""}. Last verified {c.lastVerifiedAt ? new Date(c.lastVerifiedAt).toLocaleDateString() : "-"}.
+            Data sources: {c.source === "yc" ? "Y Combinator public directory" : "company job board"}{c.atsType ? `, ${c.atsType} job board` : ""}. {c.lastVerifiedAt ? `Last verified ${formatDate(c.lastVerifiedAt)}.` : "Not verified against the company's own site yet."}
           </p>
         </aside>
       </div>
