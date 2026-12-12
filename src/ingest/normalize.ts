@@ -202,6 +202,8 @@ export const SKILLS: [string, RegExp][] = [
   ["computer-vision", /\bcomputer vision\b/i], ["nlp", /\bnlp\b|natural language processing/i], ["figma", /\bfigma\b/i],
   ["tailwind", /\btailwind\b/i], ["ios", /\bios\b/i], ["android", /\bandroid\b/i], ["flutter", /\bflutter\b/i],
   ["salesforce", /\bsalesforce\b/i], ["hubspot", /\bhubspot\b/i], ["seo", /\bseo\b/i], ["webflow", /\bwebflow\b/i],
+  ["redux", /\bredux\b/i], ["jest", /\bjest\b/i], ["playwright", /\bplaywright\b/i], ["cypress", /\bcypress\b/i],
+  ["storybook", /\bstorybook\b/i], ["accessibility", /\baccessibility\b|\bwcag\b|\ba11y\b/i],
 ];
 
 export function extractSkills(title: string, text: string | null): string[] {

@@ -50,6 +50,7 @@ export const SKILL_LABELS: Record<string, string> = {
   terraform: "Terraform", linux: "Linux", "ci-cd": "CI/CD", pytorch: "PyTorch", tensorflow: "TensorFlow", llm: "LLMs",
   "machine-learning": "Machine Learning", "computer-vision": "Computer Vision", nlp: "NLP", figma: "Figma", tailwind: "Tailwind",
   ios: "iOS", android: "Android", flutter: "Flutter", salesforce: "Salesforce", hubspot: "HubSpot", seo: "SEO", webflow: "Webflow",
+  redux: "Redux", jest: "Jest", playwright: "Playwright", cypress: "Cypress", storybook: "Storybook", accessibility: "Accessibility",
 };
 
 /**

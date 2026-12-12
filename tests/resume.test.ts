@@ -67,3 +67,14 @@ describe("bulletPoints", () => {
     expect(bulletPoints(["• Shipped A to 10k users", "• Cut costs 20%", "• Led a team of 4", "Managed the roadmap for two quarters"])).toHaveLength(3);
   });
 });
+
+describe("job match", () => {
+  const resume = "Experience\nBuilt React and TypeScript apps, mentored engineers.\nSkills\nReact, TypeScript, Jest\n" + "word ".repeat(200);
+  it("counts requirements a short job description names only once", () => {
+    const r = analyzeResume(resume, 1, "We need React, TypeScript, Jest and Playwright experience, accessibility (WCAG) and performance optimization for a design system. Mentoring is a plus.");
+    expect(r.match!.missing).toEqual(expect.arrayContaining(["playwright", "accessibility"]));
+    expect(r.match!.keywordsMissing).toEqual(expect.arrayContaining(["performance", "optimization"]));
+    expect(r.match!.keywordsMissing).not.toContain("mentoring");
+    expect(r.match!.score).toBeLessThan(100);
+  });
+});

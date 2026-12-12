@@ -53,13 +53,18 @@ export function bulletPoints(lines: string[]): string[] {
   return verbLed.length > glyph.length ? verbLed : glyph;
 }
 const WEAK = /\b(responsible for|duties included|worked on|helped with|tasked with)\b/gi;
-const STOP = new Set("the and for with you our are will this that from have your team work who what about their they all can has been more able into such across within strong experience years using including other must should etc ability skills role job new also well both than help make".split(" "));
+const STOP = new Set("the and for with you our are will this that from have your team work who what about their they all can has been more able into such across within strong experience years using including other must should etc ability skills role job new also well both than help make hiring looking join nice plus senior junior engineer engineers candidate ideal preferred required requirements bonus great good like want need needs working".split(" "));
 
 function keywords(text: string) {
   const words = text.toLowerCase().match(/[a-z][a-z+#.\-]{2,}/g) ?? [];
+  // A short job description names each requirement once; only a long one can afford to ignore one-off words.
+  const minCount = words.length < 400 ? 1 : 2;
   const freq = new Map<string, number>();
-  for (const w of words) if (!STOP.has(w)) freq.set(w, (freq.get(w) ?? 0) + 1);
-  return [...freq.entries()].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).slice(0, 40).map(([w]) => w);
+  for (const raw of words) {
+    const w = raw.replace(/[.\-]+$/, "");
+    if (!STOP.has(w)) freq.set(w, (freq.get(w) ?? 0) + 1);
+  }
+  return [...freq.entries()].filter(([w, n]) => n >= minCount && w.length >= 4).sort((a, b) => b[1] - a[1]).slice(0, 40).map(([w]) => w);
 }
 
 /** How much each check counts toward the overall score (out of their sum). */
@@ -121,9 +126,11 @@ export function analyzeResume(text: string, pages: number, jobDescription?: stri
     const missing = jdSkills.filter((s) => !skills.includes(s));
     const resumeLower = clean.toLowerCase();
     const kw = keywords(jobDescription).filter((k) => !SKILL_LABELS[k]);
-    const keywordsMissing = kw.filter((k) => !resumeLower.includes(k)).slice(0, 12);
+    // Match on a stem, so "mentoring" finds "mentored" and "systems" finds "system".
+    const notFound = kw.filter((k) => !resumeLower.includes(k.length > 6 ? k.slice(0, Math.max(5, k.length - 3)) : k));
+    const keywordsMissing = notFound.slice(0, 12);
     const skillRatio = jdSkills.length ? matched.length / jdSkills.length : 1;
-    const kwRatio = kw.length ? 1 - keywordsMissing.length / Math.min(kw.length, 40) : 1;
+    const kwRatio = kw.length ? 1 - notFound.length / kw.length : 1;
     match = { score: Math.round((skillRatio * 0.7 + kwRatio * 0.3) * 100), matched, missing, keywordsMissing };
   }
 
