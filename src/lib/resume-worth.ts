@@ -162,7 +162,7 @@ export async function priceBand(p: WorthProfile): Promise<PayBand> {
 
   if (here) {
     const local = await quantiles(sql`${cat} and ${lvl} and ${here}`);
-    if (local.n >= MIN_SAMPLE) return { ...local, scope: `${label} roles open in ${countryName(p.country)}` };
+    if (local.n >= MIN_SAMPLE) return { ...local, scope: `${label} remote roles open to people in ${countryName(p.country)}, in USD` };
   }
   // Wider pools, shifted by how the country's pay compares with the whole board.
   let factor = 1;
@@ -179,7 +179,10 @@ export async function priceBand(p: WorthProfile): Promise<PayBand> {
     const b = await quantiles(where);
     if (b.n >= MIN_SAMPLE || where === pools[pools.length - 1][0]) {
       const k = (v: number) => Math.round((v ?? 0) * factor);
-      return { n: b.n, p25: k(b.p25), p50: k(b.p50), p75: k(b.p75), p90: k(b.p90), scope: factor !== 1 ? `${scope}, adjusted for ${countryName(p.country)}` : scope };
+      // Remote roles pay close to global rates, and few postings are priced for one country alone, so this is
+      // what remote employers pay, not the local market. Say so rather than imply a local adjustment.
+      const where = p.country ? `. These are remote rates in USD; few roles open to ${countryName(p.country)} list pay, and local salaries are usually lower` : "";
+      return { n: b.n, p25: k(b.p25), p50: k(b.p50), p75: k(b.p75), p90: k(b.p90), scope: `${scope.replace(/ roles$/, " remote roles")}${where}` };
     }
   }
   throw new Error("unreachable");
