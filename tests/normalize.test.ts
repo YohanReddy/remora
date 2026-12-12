@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { annualUsd, textToHtml, canonicalizeUrl, cleanCompanyName, cleanTitle, classifyCategory, classifyLevel, dedupeLocations, normalizePosting, parseSalaryFromText, publicId, sanitizeHtml, slugify, type RawPosting } from "@/ingest/normalize";
+import { annualUsd, textToHtml, canonicalizeUrl, cleanCompanyName, cleanTitle, isPipelinePosting, classifyCategory, classifyLevel, dedupeLocations, normalizePosting, parseSalaryFromText, publicId, sanitizeHtml, slugify, type RawPosting } from "@/ingest/normalize";
 import { parseLocation } from "@/lib/geo";
 
 const base: RawPosting = { sourceJobId: "1", title: "Senior Software Engineer", applyUrl: "https://boards.example.com/jobs/1", locations: [] };
@@ -144,5 +144,15 @@ describe("cleanCompanyName", () => {
     expect(cleanCompanyName("Acme Careers")).toBe("Acme");
     expect(cleanCompanyName("Jobs for Humanity")).toBe("Jobs for Humanity");
     expect(cleanCompanyName("Careers")).toBe("Careers");
+  });
+});
+
+describe("isPipelinePosting", () => {
+  it("spots talent-pool postings, not real roles", () => {
+    expect(isPipelinePosting("Join Our Engineering Talent Network")).toBe(true);
+    expect(isPipelinePosting("expression of interest")).toBe(true);
+    expect(isPipelinePosting("General Application")).toBe(true);
+    expect(isPipelinePosting("Talent Acquisition Partner")).toBe(false);
+    expect(isPipelinePosting("Senior Engineer, Network Infrastructure")).toBe(false);
   });
 });

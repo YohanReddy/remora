@@ -149,6 +149,11 @@ export function cleanCompanyName(name: string) {
   return stripped.length >= 2 ? stripped : s;
 }
 
+/** Not a role: talent-pool and "send us your CV" postings that companies keep open forever. */
+export function isPipelinePosting(title: string) {
+  return /\b(talent (network|community|pool|pipeline)|expression of interest|general application|open application|spontaneous application|speculative application|future opportunit(y|ies)|don'?t see (a|the) (role|job|position))\b/i.test(title);
+}
+
 export function normalizeTitle(t: string) {
   return t
     .toLowerCase()

@@ -1,7 +1,7 @@
 import { and, eq, inArray, lt, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, t } from "@/db";
-import { fingerprint, normalizePosting, publicId, type NormalizedJob, type RawPosting } from "./normalize";
+import { fingerprint, isPipelinePosting, normalizePosting, publicId, type NormalizedJob, type RawPosting } from "./normalize";
 
 export const REMOTE_ONLY = process.env.INGEST_INCLUDE_ONSITE !== "true";
 
@@ -57,6 +57,7 @@ export function prepareBoard(companyId: number, postings: RawPosting[], remoteOn
     seenId.add(n.sourceJobId);
     allTypes++;
     if (remoteOnly && n.remoteType === "onsite") continue;
+    if (isPipelinePosting(n.title)) continue; // stays off the board; an existing row expires on this run
     const fp = fingerprint(companyId, n.title, n.locationRaw);
     if (seenFp.has(fp)) continue; // same title + same location posted twice on one board
     seenFp.add(fp);
