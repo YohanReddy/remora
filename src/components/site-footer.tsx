@@ -23,7 +23,7 @@ const LEGAL = [["/about", "About"], ["/contact", "Contact"], ["/corrections", "C
 
 export function SiteFooter() {
   return (
-    <footer className="mt-20 overflow-hidden border-t">
+    <footer data-site-footer className="mt-20 overflow-hidden border-t">
       <div className="mx-auto grid max-w-6xl gap-x-8 gap-y-10 px-4 pt-14 pb-10 grid-cols-2 sm:grid-cols-3 md:grid-cols-[1.4fr_repeat(4,1fr)]">
         <p className="col-span-2 max-w-[16rem] font-serif sm:col-span-3 md:col-span-1 text-[1.65rem] leading-[1.05] tracking-[-0.01em]">Remote jobs, read straight from the source.</p>
         {COLS.map((c) => (

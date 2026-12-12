@@ -232,7 +232,6 @@
 
 @layer components {
   .tint-ink { color: var(--tint-ink); }
-  .mark-fill { fill: var(--mark); }
   .bar { background: var(--bar); }
   .group:hover .bar { background: var(--bar-hover); }
 
@@ -302,3 +301,21 @@
   mask-image: linear-gradient(to right, black 40%, rgb(0 0 0 / 0.55));
 }
 .group:hover .print-bar { opacity: 0.7; }
+
+/* The signed-in app (dashboard, account, admin) is a tool, not a page: it drops the marketing footer. */
+body:has([data-app-shell]) [data-site-footer] {
+  display: none;
+}
+
+/* The dashboard sonar's slow sweep. */
+.sonar-sweep {
+  transform-box: view-box;
+  transform-origin: 100px 100px;
+  animation: sonar-sweep 9s linear infinite;
+}
+@keyframes sonar-sweep {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sonar-sweep { animation: none; }
+}

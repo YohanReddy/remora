@@ -272,7 +272,7 @@ export function StartupMap({ start = WORLD }: { start?: MapStart }) {
   const set = (k: string, v: string) => setFilters((f) => { const n = { ...f }; if (v) n[k] = v; else delete n[k]; return n; });
 
   return (
-    <div className="relative grid h-[calc(100dvh-3.5rem)] grid-cols-1 md:grid-cols-[320px_1fr]">
+    <div className="relative grid h-full grid-cols-1 md:grid-cols-[320px_1fr]">
       <aside className="order-2 flex min-h-0 flex-col border-r bg-background md:order-1">
         <div className="flex flex-col gap-2 border-b p-3">
           <form onSubmit={(e) => { e.preventDefault(); flyTo(place); }} className="relative">

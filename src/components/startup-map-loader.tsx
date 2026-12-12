@@ -4,5 +4,5 @@ import { Skeleton } from "./ui/skeleton";
 
 export const StartupMapLoader = dynamic(() => import("./startup-map").then((m) => m.StartupMap), {
   ssr: false,
-  loading: () => <Skeleton className="h-[calc(100dvh-3.5rem)] rounded-none" />,
+  loading: () => <Skeleton className="h-full rounded-none" />,
 });

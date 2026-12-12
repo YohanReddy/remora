@@ -165,6 +165,45 @@ export async function countJobs(q: JobQuery) {
   return total;
 }
 
+/** When a job went up: the company's posting date, else when Remora first saw it. Bulk-importing a new board doesn't make its old jobs "new". */
+const postedOrSeen = sql<Date>`coalesce(${t.jobs.postedAt}, ${t.jobs.firstSeenAt})`;
+
+/** Open jobs matching a query posted at or after `since`: the "new since your last visit" count. */
+export async function countJobsSince(q: JobQuery, since: Date, companyIds: number[] = []) {
+  const conds = [where(q), gte(postedOrSeen, since)];
+  if (companyIds.length) conds.push(inArray(t.jobs.companyId, companyIds));
+  const [{ total }] = await db
+    .select({ total: sql<number>`count(*)::int` })
+    .from(t.jobs)
+    .innerJoin(t.companies, eq(t.companies.id, t.jobs.companyId))
+    .where(and(...conds));
+  return total;
+}
+
+/** Newest open jobs matching a query posted at or after `since`. */
+export async function jobsSeenSince(q: JobQuery, since: Date, companyIds: number[] = [], limit = 8) {
+  const conds = [where(q), gte(postedOrSeen, since)];
+  if (companyIds.length) conds.push(inArray(t.jobs.companyId, companyIds));
+  return (await db
+    .select(cardColumns)
+    .from(t.jobs)
+    .innerJoin(t.companies, eq(t.companies.id, t.jobs.companyId))
+    .where(and(...conds))
+    .orderBy(desc(postedOrSeen), desc(t.jobs.id))
+    .limit(limit)) as JobCard[];
+}
+
+/** Per company: open remote roles posted at or after `since`. */
+export async function newRolesByCompany(companyIds: number[], since: Date) {
+  if (!companyIds.length) return new Map<number, number>();
+  const rows = await db
+    .select({ companyId: t.jobs.companyId, n: sql<number>`count(*)::int` })
+    .from(t.jobs)
+    .where(and(eq(t.jobs.status, "active"), eq(t.jobs.remoteType, "remote"), inArray(t.jobs.companyId, companyIds), gte(postedOrSeen, since)))
+    .groupBy(t.jobs.companyId);
+  return new Map(rows.map((r) => [r.companyId, r.n]));
+}
+
 export async function getJobsByIds(ids: number[]) {
   if (!ids.length) return [];
   return (await db

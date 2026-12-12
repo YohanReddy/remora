@@ -1,3 +1,4 @@
+import { PanelHeader } from "@/components/chart-panel";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -33,16 +34,23 @@ export default async function ValuationPage({ params }: { params: Promise<{ id: 
   const facts = [v.headline, LEVELS.find((l) => l.slug === v.level)?.name, v.years != null && `${v.years} yrs`, v.country && countryName(v.country)].filter(Boolean);
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12">
+    <>
+    <PanelHeader
+      soundings={[Math.round(v.valueUsd / 1000), v.score]}
+      meta={<span>{v.onBoard && v.displayName ? `${v.displayName}'s resume is worth` : "This resume is worth"}</span>}
+      title={<span className="tabular text-[5rem] sm:text-[7.5rem]">{usdK(v.valueUsd)}</span>}
+      intro={
+        <>
+          a year · score {v.score}/100
+          <br />
+          {facts.join(" · ")}
+        </>
+      }
+    />
+    <div className="mx-auto max-w-3xl px-4 pt-10 pb-20">
       <div className="overflow-hidden rounded-2xl bg-card shadow-[0_0_0_1px_var(--border),0_1px_2px_rgb(0_0_0/0.04)]">
-        <div className="px-5 pt-7 pb-6 sm:px-8">
-          <p className="print-label text-muted-foreground">{v.onBoard && v.displayName ? `${v.displayName}'s resume is worth` : "This resume is worth"}</p>
-          <div className="mt-2 flex flex-wrap items-end gap-x-4">
-            <span className="tabular font-serif text-[4.2rem] leading-[0.9] tracking-[-0.02em] sm:text-[5.4rem]">{usdK(v.valueUsd)}</span>
-            <span className="pb-2 font-mono text-[12px] text-muted-foreground">a year · score {v.score}/100</span>
-          </div>
-          <p className="mt-3 text-[14px] text-muted-foreground">{facts.join(" · ")}</p>
-          <BandStrip band={v.result.band} value={v.valueUsd} className="mt-7" />
+        <div className="px-5 py-6 sm:px-8">
+          <BandStrip band={v.result.band} value={v.valueUsd} />
         </div>
         {mine && (
           <div className="flex flex-wrap items-center gap-3 border-t bg-subtle px-5 py-4 text-sm sm:px-8">
@@ -53,7 +61,7 @@ export default async function ValuationPage({ params }: { params: Promise<{ id: 
       </div>
 
       <div className="mt-10 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="font-serif text-[2.2rem] leading-none tracking-[-0.02em]">What&apos;s yours worth?</h1>
+        <h2 className="font-serif text-[2.2rem] leading-none tracking-[-0.02em]">What&apos;s yours worth?</h2>
         <div className="flex gap-3">
           <Button asChild>
             <Link href="/resume-worth">Price my resume</Link>
@@ -66,5 +74,6 @@ export default async function ValuationPage({ params }: { params: Promise<{ id: 
         </div>
       </div>
     </div>
+    </>
   );
 }

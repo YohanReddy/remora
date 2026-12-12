@@ -6,6 +6,7 @@ import { after } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { ArrowUpRight, Link2, Lock, Mail } from "lucide-react";
 import { db, t } from "@/db";
+import { ChartPanel, PanelInset } from "@/components/chart-panel";
 import { CompanyLogo } from "@/components/company-logo";
 import { JobCard } from "@/components/job-card";
 import { SaveCompanyButton } from "@/components/save-company-button";
@@ -63,44 +64,50 @@ export default async function CompanyPage({ params }: PageProps<"/startups/compa
   const tags = [c.industry, c.subindustry, ...c.tags.slice(0, 5)].filter(Boolean) as string[];
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
+    <>
       <JsonLd data={{ "@context": "https://schema.org", "@type": "Organization", name: c.name, url: c.website ?? undefined, logo: logoFor(c) ?? undefined, description: c.oneLiner ?? undefined, foundingDate: c.foundedYear ? String(c.foundedYear) : undefined, address: c.hqCity ? { "@type": "PostalAddress", addressLocality: c.hqCity, addressCountry: c.countryCode ?? undefined } : undefined, sameAs: absUrl(`/startups/company/${c.slug}`) }} />
-      <nav className="mb-8 flex items-center gap-1.5 text-sm text-muted-foreground" aria-label="Breadcrumb">
-        <Link href="/startups" className="hover:text-foreground">Startups</Link>
-        {country && (
-          <>
-            <span aria-hidden>/</span>
-            <Link href={`/startups/country/${country.slug}`} className="hover:text-foreground">{country.name}</Link>
-          </>
-        )}
-      </nav>
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <CompanyLogo name={c.name} src={logoFor(c)} size={56} />
-          <h1 className="mt-5 text-[1.9rem] leading-tight font-semibold tracking-[-0.03em] md:text-[2.25rem]">{c.name}</h1>
-          {c.oneLiner && <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">{c.oneLiner}</p>}
-          {c.remoteJobs > 0 && (
-            <p className="mt-4 flex flex-wrap items-center gap-x-2 font-mono text-xs text-muted-foreground">
-              <span className="live-dot" aria-hidden />
-              <span className="text-foreground">Hiring</span>
-              <span aria-hidden>·</span>
-              <span>{nf(c.remoteJobs)} open remote {c.remoteJobs === 1 ? "role" : "roles"}</span>
-            </p>
-          )}
+      <ChartPanel soundings={[c.remoteJobs, ...(c.teamSize ? [c.teamSize] : [])]}>
+        <div className="mx-auto max-w-6xl px-6 pt-4 pb-10 sm:px-10 sm:pt-8 sm:pb-14">
+          <nav className="flex items-center gap-1.5 font-mono text-[11.5px] tracking-[0.06em] uppercase opacity-90" aria-label="Breadcrumb">
+            <Link href="/startups" className="hover:underline">Startups</Link>
+            {country && (
+              <>
+                <span aria-hidden>/</span>
+                <Link href={`/startups/country/${country.slug}`} className="hover:underline">{country.name}</Link>
+              </>
+            )}
+          </nav>
+          <div className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+            <div className="hero-copy min-w-0 max-w-3xl">
+              <span className="inline-flex rounded-xl bg-card p-1.5 shadow-[0_10px_30px_-12px_rgb(60_20_10/0.5)]">
+                <CompanyLogo name={c.name} src={logoFor(c)} size={52} />
+              </span>
+              <h1 className="mt-5 font-serif text-[3rem] leading-[0.95] tracking-[-0.02em] sm:text-[4.4rem]">{c.name}</h1>
+              {c.oneLiner && <p className="mt-4 max-w-2xl text-[15.5px] leading-relaxed font-medium opacity-95">{c.oneLiner}</p>}
+              {c.remoteJobs > 0 && (
+                <p className="mt-4 flex flex-wrap items-center gap-x-2 font-mono text-[11.5px] opacity-90">
+                  <span className="live-dot" aria-hidden />
+                  <span>Hiring</span>
+                  <span aria-hidden>·</span>
+                  <span>{nf(c.remoteJobs)} open remote {c.remoteJobs === 1 ? "role" : "roles"}</span>
+                </p>
+              )}
+            </div>
+            <PanelInset className="flex shrink-0 flex-wrap gap-1.5">
+              {c.website && (
+                <Button asChild variant="ghost">
+                  <a href={c.website} target="_blank" rel="noopener nofollow">
+                    Website <ArrowUpRight />
+                  </a>
+                </Button>
+              )}
+              <SaveCompanyButton companyId={c.id} saved={!!saved} />
+            </PanelInset>
+          </div>
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2">
-          {c.website && (
-            <Button asChild variant="outline">
-              <a href={c.website} target="_blank" rel="noopener nofollow">
-                Website <ArrowUpRight />
-              </a>
-            </Button>
-          )}
-          <SaveCompanyButton companyId={c.id} saved={!!saved} />
-        </div>
-      </div>
-
-      <div className="mt-10 grid gap-10 border-t pt-10 lg:grid-cols-[1fr_300px] lg:gap-14">
+      </ChartPanel>
+      <div className="mx-auto max-w-6xl px-4 pb-16">
+      <div className="grid gap-10 pt-10 lg:grid-cols-[1fr_300px] lg:gap-14">
         <div className="min-w-0 space-y-12">
           {(c.description || tags.length > 0) && (
             <section>
@@ -221,5 +228,6 @@ export default async function CompanyPage({ params }: PageProps<"/startups/compa
         </aside>
       </div>
     </div>
+    </>
   );
 }

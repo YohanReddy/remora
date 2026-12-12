@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { and, desc, eq, gt, isNotNull, sql } from "drizzle-orm";
 import { db, t } from "@/db";
@@ -8,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { HalftoneChart } from "@/components/halftone";
 import { HeroSearch } from "@/components/hero-search";
+import { SiteDock } from "@/components/site-dock";
 import { logoFor } from "@/lib/companies";
 import { formatSalary, nf, remoteLabel, timeAgo } from "@/lib/format";
 import { organizationLd } from "@/lib/agent-content";
@@ -16,6 +18,7 @@ import { absUrl, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 import { countJobs, jobFacets, jobPath, lastSweep, searchJobs, siteStats } from "@/lib/jobs";
 import { CATEGORY_BY_SLUG } from "@/lib/taxonomy";
 import { visitorGeo } from "@/lib/visitor";
+import { getSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +50,12 @@ const POPULAR = [
 ];
 
 export default async function Home() {
+  // Signed-in users have their own home: the dashboard. This page is for visitors.
+  if ((await getSession())?.user) redirect("/dashboard");
+  return <Landing />;
+}
+
+async function Landing() {
   const { country: here } = await visitorGeo();
   const [stats, feed, facets, leaders, lastRun, boards, openHere] = await Promise.all([
     siteStats(),
@@ -90,8 +99,9 @@ export default async function Home() {
         <div className="hero-panel relative isolate overflow-hidden rounded-[22px] sm:rounded-[28px]">
           {/* Soundings on the chart are real counts: roles per field and per company. */}
           <HalftoneChart className="hero-chart absolute inset-0 -z-10 size-full" soundings={[...categories.map((c) => c.n), ...leaders.map((c) => c.remoteJobs)]} />
+          <SiteDock />
 
-          <div className="mx-auto flex max-w-3xl flex-col items-center hero-copy px-4 pt-14 text-center sm:pt-20">
+          <div className="mx-auto flex max-w-3xl flex-col items-center hero-copy px-4 pt-8 text-center sm:pt-12">
             <span className="inline-flex items-center gap-2 hero-pill rounded-full px-3 py-1 font-mono text-[11.5px] backdrop-blur-sm">
               <span className="live-dot" aria-hidden />+{nf(stats.today)} today
               {lastRun?.finishedAt && <span className="opacity-75">· swept {timeAgo(lastRun.finishedAt)}</span>}

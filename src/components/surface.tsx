@@ -2,18 +2,6 @@ import { cn } from "@/lib/utils";
 import { Card } from "./ui/card";
 import { Empty, EmptyDescription, EmptyHeader } from "./ui/empty";
 
-/** The page title block every top-level page opens with. */
-export function PageHeader({ title, intro, meta, children, className }: { title: React.ReactNode; intro?: React.ReactNode; meta?: React.ReactNode; children?: React.ReactNode; className?: string }) {
-  return (
-    <header className={cn("mb-8", className)}>
-      {meta && <p className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-muted-foreground">{meta}</p>}
-      <h1 className="text-[1.9rem] leading-tight font-semibold tracking-[-0.03em] md:text-[2.25rem]">{title}</h1>
-      {intro && <div className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">{intro}</div>}
-      {children}
-    </header>
-  );
-}
-
 /** "● Live · 4,005 open · last sweep 40m ago" style status line items. */
 export function LiveMeta({ items }: { items: (string | false | null | undefined)[] }) {
   const shown = items.filter(Boolean) as string[];
@@ -23,7 +11,7 @@ export function LiveMeta({ items }: { items: (string | false | null | undefined)
       {shown.map((s, i) => (
         <span key={s} className="contents">
           {i > 0 && <span aria-hidden>·</span>}
-          <span className={i === 0 ? "text-foreground" : undefined}>{s}</span>
+          <span className={i === 0 ? "font-semibold" : undefined}>{s}</span>
         </span>
       ))}
     </>
@@ -44,7 +32,7 @@ export function SectionHeading({ title, note, action, className }: { title: Reac
 
 /** A shadcn Card whose children are full-bleed rows separated by dividers. */
 export function ListCard({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <Card className={cn("gap-0 divide-y py-0", className)}>{children}</Card>;
+  return <Card className={cn("gap-0 divide-y rounded-2xl py-0", className)}>{children}</Card>;
 }
 
 /** "Nothing here" panel for empty lists and searches. */

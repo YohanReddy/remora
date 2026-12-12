@@ -3,7 +3,6 @@ import { Analytics } from "@vercel/analytics/next";
 import { Geist_Mono, Instrument_Serif, Schibsted_Grotesk } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
 import { ThemeProvider } from "@/components/theme-provider";
 import Script from "next/script";
 import { agentSearchMeta } from "@/lib/discovery";
@@ -42,7 +41,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${sans.variable} ${mono.variable} ${serif.variable} h-full`} suppressHydrationWarning>
       <body className="flex min-h-full flex-col">
         <ThemeProvider>
-          <SiteHeader />
           <main className="flex-1">{children}</main>
           <SiteFooter />
           <Toaster position="bottom-center" />

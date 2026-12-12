@@ -13,7 +13,8 @@ import { AlertButton } from "./alert-button";
 import { JobCard } from "./job-card";
 import { ActiveFilters, JobFilters, MobileFilters, SearchBar, SortSelect } from "./job-filters";
 import { Pagination } from "./pagination";
-import { EmptyState, ListCard, LiveMeta, PageHeader } from "./surface";
+import { EmptyState, ListCard } from "./surface";
+import { PanelHeader, PanelInset } from "./chart-panel";
 import { Alert, AlertAction, AlertTitle } from "./ui/alert";
 import { Button } from "./ui/button";
 
@@ -61,15 +62,26 @@ export async function JobsListing({ searchParams, fixed = {}, basePath, heading,
   const params = Object.fromEntries(Object.entries(searchParams).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]));
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      <PageHeader title={heading} intro={intro} meta={<LiveMeta items={["Live", sweep?.finishedAt && `last sweep ${timeAgo(sweep.finishedAt)}`]} />} />
-      <div className="flex gap-10">
+    <>
+      <PanelHeader
+        wide
+        title={heading}
+        intro={intro}
+        soundings={[res.total, ...(openHere ? [openHere] : [])]}
+        meta={
+          <>
+            <span className="live-dot" aria-hidden />
+            Live · {nf(res.total)} open{sweep?.finishedAt && ` · swept ${timeAgo(sweep.finishedAt)}`}
+          </>
+        }
+      >
+        <PanelInset className="mt-7 max-w-2xl p-1">
+          <SearchBar defaultValue={query.q} />
+        </PanelInset>
+      </PanelHeader>
+      <div className="mx-auto flex max-w-6xl gap-10 px-4 pt-10 pb-16">
         <JobFilters query={query} advanced={ent.features.advancedFilters} here={here?.code} />
         <div className="min-w-0 flex-1 space-y-4">
-          <div className="flex gap-2">
-            <SearchBar defaultValue={query.q} />
-            <MobileFilters query={query} advanced={ent.features.advancedFilters} here={here?.code} />
-          </div>
           <ActiveFilters chips={chips} />
           {offerHere && openHere != null && openHere < res.total && (
             <Alert>
@@ -101,6 +113,7 @@ export async function JobsListing({ searchParams, fixed = {}, basePath, heading,
               <span className="font-medium text-foreground">{nf(res.total)}</span> {res.total === 1 ? "open role" : "open roles"}
             </p>
             <div className="flex items-center gap-2">
+              <MobileFilters query={query} advanced={ent.features.advancedFilters} here={here?.code} />
               <AlertButton query={query} defaultName={query.q ? `${query.q} jobs` : (categoryName(query.category ?? null) ?? "Remote jobs")} signedIn={!!user} canSaveSearch={ent.features.savedSearches > 0} />
               <SortSelect value={query.sort} hasQuery={!!query.q} advanced={ent.features.advancedFilters} />
             </div>
@@ -123,6 +136,6 @@ export async function JobsListing({ searchParams, fixed = {}, basePath, heading,
           <Pagination page={res.page} pages={Math.min(res.pages, 500)} basePath={basePath} params={params} />
         </div>
       </div>
-    </div>
+    </>
   );
 }

@@ -154,7 +154,7 @@ function FilterFields({ query, advanced, here }: { query: JobQuery; advanced: bo
 export function JobFilters({ query, advanced, here }: { query: JobQuery; advanced: boolean; here?: string }) {
   return (
     <aside className="hidden w-56 shrink-0 lg:block">
-      <div className="sticky top-24">
+      <div className="sticky top-6">
         <FilterFields query={query} advanced={advanced} here={here} />
       </div>
     </aside>
@@ -165,7 +165,7 @@ export function MobileFilters({ query, advanced, here }: { query: JobQuery; adva
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button variant="outline" className="h-10 lg:hidden">
+        <Button variant="outline" size="sm" className="lg:hidden">
           <SlidersHorizontal /> Filters
         </Button>
       </SheetTrigger>

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, Bookmark, Building2, CreditCard, LogOut, Settings, Shield, User } from "lucide-react";
+import { Bell, Bookmark, Building2, CreditCard, LayoutGrid, LogOut, Settings, Shield, User } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
@@ -9,6 +9,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 export function AccountMenu({ name, email, image, premium, admin }: { name: string; email: string; image: string | null; premium: boolean; admin: boolean }) {
   const router = useRouter();
   const items = [
+    { href: "/dashboard", label: "Dashboard", icon: LayoutGrid },
     { href: "/account", label: "Profile", icon: User },
     { href: "/account/saved", label: "Saved jobs", icon: Bookmark },
     { href: "/account/alerts", label: "Job alerts", icon: Bell },

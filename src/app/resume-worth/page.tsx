@@ -1,3 +1,4 @@
+import { SiteDock } from "@/components/site-dock";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -57,7 +58,8 @@ export default async function ResumeWorthPage({ searchParams }: { searchParams: 
           <HalftoneChart className="hero-chart absolute inset-0 -z-10 size-full" soundings={board.map((b) => Math.round(b.valueUsd / 1000))} />
           {/* This panel is shorter than the landing hero, so clear the water behind the copy here. */}
           <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_58%_72%_at_50%_52%,var(--hero-bg)_40%,transparent_82%)]" aria-hidden />
-          <div className="mx-auto flex max-w-3xl flex-col items-center px-4 pt-14 pb-16 text-center [text-shadow:0_1px_14px_rgb(110_35_15/0.45)] sm:pt-20 sm:pb-24">
+          <SiteDock />
+          <div className="mx-auto flex max-w-3xl flex-col items-center px-4 pt-6 pb-16 text-center [text-shadow:0_1px_14px_rgb(110_35_15/0.45)] sm:pt-10 sm:pb-24">
             {week > 0 && (
               <a href="#board" className="inline-flex items-center gap-2 rounded-full bg-black/15 px-3 py-1 font-mono text-[11.5px] backdrop-blur-sm">
                 <span className="live-dot" aria-hidden />

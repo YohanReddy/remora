@@ -1,18 +1,10 @@
 import Link from "next/link";
-import { desc, eq } from "drizzle-orm";
-import { db, t } from "@/db";
-import { JobCard } from "@/components/job-card";
-import { ListCard } from "@/components/surface";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getJobsByIds } from "@/lib/jobs";
 import { getViewer, requireUser } from "@/lib/session";
 
 export default async function AccountPage() {
   const user = await requireUser();
   const { ent } = await getViewer();
-  const recent = await db.select({ id: t.recentViews.jobId }).from(t.recentViews).where(eq(t.recentViews.userId, user.id)).orderBy(desc(t.recentViews.viewedAt)).limit(10);
-  const jobs = await getJobsByIds(recent.map((r) => r.id));
-  const ordered = recent.map((r) => jobs.find((j) => j.id === r.id)).filter(Boolean) as typeof jobs;
   return (
     <div className="space-y-8">
       <Card>
@@ -30,10 +22,9 @@ export default async function AccountPage() {
           )}
         </CardContent>
       </Card>
-      <section>
-        <h2 className="mb-3 text-lg font-semibold tracking-[-0.02em]">Recently viewed jobs</h2>
-        {ordered.length ? <ListCard>{ordered.map((j) => <JobCard key={j.id} job={j} showSave={false} />)}</ListCard> : <p className="text-sm text-muted-foreground">Jobs you open will show up here.</p>}
-      </section>
+      <p className="text-sm text-muted-foreground">
+        New matches, saved jobs and recently viewed roles are on your <Link href="/dashboard" className="font-medium text-foreground underline underline-offset-4">dashboard</Link>.
+      </p>
     </div>
   );
 }

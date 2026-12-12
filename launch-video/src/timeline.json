@@ -1,0 +1,16 @@
+{
+  "fps": 60,
+  "scenes": [
+    ["Hook", 150],
+    ["Stale", 105],
+    ["Logo", 135],
+    ["Source", 195],
+    ["Numbers", 225],
+    ["Product", 270],
+    ["Country", 195],
+    ["Globe", 210],
+    ["Mcp", 210],
+    ["Punch", 105],
+    ["End", 240]
+  ]
+}

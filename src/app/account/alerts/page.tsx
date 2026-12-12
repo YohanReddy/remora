@@ -4,19 +4,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { desc, eq } from "drizzle-orm";
 import { db, t } from "@/db";
 import { AlertRowActions, DeleteSavedSearch } from "@/components/alert-actions";
-import { categoryName, skillName } from "@/lib/format";
-import { countryName } from "@/lib/geo";
+import { describeQuery as describe, queryString as toQs } from "@/lib/job-query";
 import { getViewer, requireUser } from "@/lib/session";
-import type { JobQuery } from "@/db/schema";
-
-function describe(q: JobQuery) {
-  return [q.q && `“${q.q}”`, q.category && categoryName(q.category), q.country && `from ${countryName(q.country)}`, q.worldwide && "worldwide", q.skill && skillName(q.skill), q.minSalary && `$${q.minSalary / 1000}k+`, q.level, q.company]
-    .filter(Boolean)
-    .join(" · ") || "All remote jobs";
-}
-function toQs(q: JobQuery) {
-  return new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== false).map(([k, v]) => [k, v === true ? "1" : String(v)])).toString();
-}
 
 export default async function AlertsPage() {
   const user = await requireUser();

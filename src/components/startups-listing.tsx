@@ -2,7 +2,8 @@ import Link from "next/link";
 import { CompanyLogo } from "./company-logo";
 import { Pagination } from "./pagination";
 import { StartupFilters } from "./startup-filters";
-import { EmptyState, ListCard, PageHeader } from "./surface";
+import { EmptyState, ListCard } from "./surface";
+import { PanelHeader } from "./chart-panel";
 import { logoFor, parseCompanyQuery, searchCompanies, type CompanyQuery } from "@/lib/companies";
 import { flag } from "@/lib/geo";
 import { nf } from "@/lib/format";
@@ -15,8 +16,9 @@ export async function StartupsListing({ searchParams, fixed = {}, basePath, head
   const res = await searchCompanies(query, page);
   const params = Object.fromEntries(Object.entries(searchParams).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]));
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      <PageHeader title={heading} intro={intro} />
+    <>
+    <PanelHeader wide title={heading} intro={intro} soundings={[res.total]} meta={<span>{nf(res.total)} {res.total === 1 ? "startup" : "startups"}</span>} />
+    <div className="mx-auto max-w-6xl px-4 pt-10 pb-16">
       <StartupFilters query={query} fixed={Object.keys(fixed) as (keyof CompanyQuery)[]} />
       <p className="mt-5 mb-3 text-sm text-muted-foreground">
         <span className="font-medium text-foreground">{nf(res.total)}</span> {res.total === 1 ? "startup" : "startups"}
@@ -56,5 +58,6 @@ export async function StartupsListing({ searchParams, fixed = {}, basePath, head
       )}
       <Pagination page={res.page} pages={Math.min(res.pages, 300)} basePath={basePath} params={params} />
     </div>
+    </>
   );
 }

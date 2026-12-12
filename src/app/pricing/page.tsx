@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import { PageHeader, SectionHeading } from "@/components/surface";
+import { SectionHeading } from "@/components/surface";
+import { PanelHeader } from "@/components/chart-panel";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { activeProvider } from "@/lib/payments";
 import { getViewer } from "@/lib/session";
@@ -75,24 +76,25 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
   const error = typeof sp.error === "string" ? ERRORS[sp.error] : null;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-12 md:py-16">
-      <PageHeader
-        title="Search free. Pay when you're applying."
-        intro="Everything on Remora is searchable for free. Premium is one membership for the weeks you're actively applying. Pick how long you need it and cancel anytime."
-      >
-        <div className="mt-6 inline-grid grid-cols-2 gap-0.5 rounded-lg bg-muted p-0.5 text-[13px]">
-          {(["USD", "INR"] as const).map((c) => (
-            <Link
-              key={c}
-              href={`/pricing?currency=${c}`}
-              aria-current={currency === c ? "true" : undefined}
-              className={`rounded-md px-3 py-1.5 text-center transition-[background-color,color,box-shadow] duration-150 ${currency === c ? "bg-card font-medium shadow-[0_0_0_1px_var(--border),0_1px_2px_rgb(0_0_0/0.06)]" : "text-muted-foreground hover:text-foreground"}`}
-            >
-              {c === "USD" ? "$ USD" : "₹ INR"}
-            </Link>
-          ))}
-        </div>
-      </PageHeader>
+    <>
+    <PanelHeader
+      title="Search free. Pay when you're applying."
+      intro="Everything on Remora is searchable for free. Premium is one membership for the weeks you're actively applying. Pick how long you need it and cancel anytime."
+    >
+      <div className="hero-pill mt-7 inline-grid grid-cols-2 gap-0.5 rounded-full p-1 text-[13px]">
+        {(["USD", "INR"] as const).map((c) => (
+          <Link
+            key={c}
+            href={`/pricing?currency=${c}`}
+            aria-current={currency === c ? "true" : undefined}
+            className={`rounded-full px-4 py-1.5 text-center transition-colors ${currency === c ? "bg-[var(--hero-fg)] font-semibold text-[var(--hero-deep)]" : "hover:bg-white/10"}`}
+          >
+            {c === "USD" ? "$ USD" : "₹ INR"}
+          </Link>
+        ))}
+      </div>
+    </PanelHeader>
+    <div className="mx-auto max-w-5xl px-4 pt-12 pb-20">
       {error && (
         <Alert variant="destructive" className="mb-6">
           <CircleAlert />
@@ -182,5 +184,6 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
         Payments are processed by Dodo Payments, our merchant of record, which handles tax and supports cards and local payment methods. Access is granted only after the payment is confirmed.
       </p>
     </div>
+    </>
   );
 }
