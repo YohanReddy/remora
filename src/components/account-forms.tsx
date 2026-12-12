@@ -1,6 +1,6 @@
 "use client";
 import { useActionState } from "react";
-import { updateProfile } from "@/app/actions";
+import { deleteAccount, updateProfile } from "@/app/actions";
 import { COUNTRIES } from "@/lib/geo";
 import { OptionSelect } from "./option-select";
 import { Button } from "./ui/button";
@@ -35,3 +35,20 @@ export function ProfileForm({ name, country }: { name: string; country: string |
   );
 }
 
+export function DeleteAccountForm({ email }: { email: string }) {
+  const [state, action, pending] = useActionState(deleteAccount, null);
+  return (
+    <form action={action}>
+      <FieldGroup className="gap-3">
+        <Field className="gap-1.5">
+          <FieldLabel htmlFor="da-confirm">Type {email} to confirm</FieldLabel>
+          <Input id="da-confirm" name="confirm" autoComplete="off" required />
+        </Field>
+        {state && !state.ok && <FieldError>{state.error}</FieldError>}
+        <div>
+          <Button type="submit" variant="destructive" disabled={pending}>{pending ? "Deleting…" : "Delete my account"}</Button>
+        </div>
+      </FieldGroup>
+    </form>
+  );
+}

@@ -1,7 +1,10 @@
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { db, t } from "@/db";
+import { Download } from "lucide-react";
+import { DeleteAccountForm } from "@/components/account-forms";
 import { ApiKeys } from "@/components/api-keys";
+import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/session";
 import { absUrl } from "@/lib/site";
 
@@ -29,8 +32,16 @@ export default async function SettingsPage() {
       <Card>
         <CardHeader>
           <CardTitle><h2>Your data</h2></CardTitle>
-          <CardDescription>To export or delete your account and data, email us from {user.email}. We process requests within 30 days.</CardDescription>
+          <CardDescription>Download everything we store about you, or delete your account. Deleting removes your alerts, saved jobs and companies, API keys and history straight away.</CardDescription>
         </CardHeader>
+        <CardContent className="space-y-6">
+          <Button asChild variant="outline">
+            <a href="/api/account/export" download>
+              <Download /> Download my data (JSON)
+            </a>
+          </Button>
+          <DeleteAccountForm email={user.email} />
+        </CardContent>
       </Card>
     </div>
   );

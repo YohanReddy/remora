@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { and, count, eq, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db, t } from "@/db";
 import type { JobQuery } from "@/db/schema";
@@ -191,3 +192,23 @@ export async function updateProfile(_: unknown, form: FormData) {
   return { ok: true, error: null };
 }
 
+/** Delete the account and everything tied to it. Refused while a subscription would keep renewing. */
+export async function deleteAccount(_: unknown, form: FormData) {
+  const s = await getSession();
+  if (!s?.user) return { ok: false, error: "Sign in again." };
+  if (String(form.get("confirm") ?? "").trim().toLowerCase() !== s.user.email.toLowerCase()) return { ok: false, error: "Type your email address exactly to confirm." };
+  const [renewing] = await db
+    .select({ id: t.subscriptions.id })
+    .from(t.subscriptions)
+    .where(and(eq(t.subscriptions.userId, s.user.id), eq(t.subscriptions.status, "active")))
+    .limit(1);
+  if (renewing) return { ok: false, error: "Cancel your subscription under Subscription first, so you aren't charged again." };
+  // Everything else references the user with ON DELETE CASCADE (payments keep a null user for accounting).
+  await db.delete(t.user).where(eq(t.user.id, s.user.id));
+  // The session rows are gone, but Better Auth's signed cookie cache would still vouch for the user for a few
+  // minutes. Drop every auth cookie so the browser is signed out now.
+  const jar = await cookies();
+  for (const c of jar.getAll())
+    if (/^(__Secure-)?better-auth\./.test(c.name)) jar.set(c.name, "", { path: "/", maxAge: 0, secure: c.name.startsWith("__Secure-") });
+  redirect("/?account=deleted");
+}

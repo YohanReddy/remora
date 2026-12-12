@@ -27,7 +27,7 @@ export default function Privacy() {
       <h2>Cookies</h2>
       <p>We use a session cookie to keep you signed in, and local storage for UI preferences. No advertising cookies.</p>
       <h2>Retention and your rights</h2>
-      <p>You can delete alerts, saved items and API keys yourself at any time. To export or delete your account, or exercise rights under GDPR, India&apos;s DPDP Act or similar laws, contact us through the <Link href="/corrections">request form</Link>; we respond within 30 days. Account data is deleted within 30 days of an account deletion request, except payment records we must keep for tax purposes.</p>
+      <p>You can delete alerts, saved items and API keys yourself at any time. You can also download your data or delete your account under <Link href="/account/settings">Account → Settings</Link>; deletion is immediate, except payment records we must keep for tax purposes. For anything else under GDPR, India&apos;s DPDP Act or similar laws, contact us through the <Link href="/corrections">request form</Link>; we respond within 30 days.</p>
     </ProsePage>
   );
 }
