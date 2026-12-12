@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   partialPrefetching: false,
   serverExternalPackages: ["postgres"],
   poweredByHeader: false,
+  // Hide the idle Next.js dev indicator (errors still surface).
+  devIndicators: false,
   turbopack: {
     rules: {
       "*.css": {
