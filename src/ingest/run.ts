@@ -77,7 +77,14 @@ export async function runJobIngestion(opts: RunOptions = {}) {
     const adapter = ADAPTERS[source.type as SourceType];
     if (!adapter) return;
     try {
-      const board = await adapter.fetchBoard(source.token);
+      const described = new Set(
+        (await db
+          .select({ id: t.jobs.sourceJobId })
+          .from(t.jobs)
+          .where(and(eq(t.jobs.sourceId, source.id), eq(t.jobs.status, "active"), sql`${t.jobs.descriptionHtml} is not null`))
+        ).map((r) => r.id),
+      );
+      const board = await adapter.fetchBoard(source.token, { described });
       const s = await publishBoard(source, board.postings, runStart, run.id);
       totals.fetched += s.fetched;
       totals.inserted += s.inserted;

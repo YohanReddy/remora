@@ -144,6 +144,17 @@ describe("smartrecruiters", () => {
     expect(calls.some((u) => u.includes("postings/2"))).toBe(false);
   });
 
+  it("fetches descriptions for postings that have none stored first", async () => {
+    const calls = stubFetch({
+      "postings/1": { ...listing("1", true), jobAd: { sections: { a: { text: "<p>One</p>" } } } },
+      "postings/2": { ...listing("2", true), jobAd: { sections: { a: { text: "<p>Two</p>" } } } },
+      "companies/acme/postings?": { totalFound: 2, content: [listing("1", true), listing("2", true)] },
+    });
+    await smartrecruiters.fetchBoard("acme", { described: new Set(["1"]) });
+    const details = calls.filter((u) => /postings\/\d/.test(u));
+    expect(details[0]).toContain("postings/2");
+  });
+
   it("fails the board when a detail request is rate-limited", async () => {
     stubFetch({
       "postings/1": 429,

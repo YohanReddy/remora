@@ -112,8 +112,9 @@ export async function publishBoard(source: SourceRow, postings: RawPosting[], ru
             fingerprint: sql`excluded.fingerprint`,
             // Keep the stored large values when content is unchanged: Postgres then reuses the existing
             // out-of-line (TOAST) data instead of writing a new copy on every refresh.
-            descriptionHtml: sql`case when ${t.jobs.contentHash} is distinct from excluded.content_hash then excluded.description_html else ${t.jobs.descriptionHtml} end`,
-            search: sql`case when ${t.jobs.contentHash} is distinct from excluded.content_hash then excluded.search else ${t.jobs.search} end`,
+            // A posting that comes back without a description (a detail request that was skipped or failed) keeps the stored one.
+            descriptionHtml: sql`case when excluded.description_html is null then ${t.jobs.descriptionHtml} when ${t.jobs.contentHash} is distinct from excluded.content_hash then excluded.description_html else ${t.jobs.descriptionHtml} end`,
+            search: sql`case when excluded.description_html is null and ${t.jobs.descriptionHtml} is not null then ${t.jobs.search} when ${t.jobs.contentHash} is distinct from excluded.content_hash then excluded.search else ${t.jobs.search} end`,
             contentHash: sql`excluded.content_hash`,
             applyUrl: sql`excluded.apply_url`,
             canonicalUrl: sql`excluded.canonical_url`,

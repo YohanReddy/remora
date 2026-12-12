@@ -6,6 +6,9 @@ export type BoardResult = { companyName: string | null; postings: RawPosting[] }
 export type FetchOptions = {
   /** Discovery probe: only enough to confirm the board exists and whose it is (skips per-posting detail requests). */
   probe?: boolean;
+  /** Source job ids that already have a stored description. Adapters that fetch descriptions one posting at a time
+   *  fetch the missing ones first; a posting returned without a description keeps the stored one (see publishBoard). */
+  described?: ReadonlySet<string>;
 };
 
 export interface SourceAdapter {
@@ -323,7 +326,11 @@ export const smartrecruiters: SourceAdapter = {
     // The list has no description. Fetch details only for postings that can be published:
     // on-site roles are dropped at publish time unless INGEST_INCLUDE_ONSITE is set.
     const includeOnsite = process.env.INGEST_INCLUDE_ONSITE === "true";
-    const wanted = opts?.probe ? [] : list.filter((p) => includeOnsite || p.location?.remote || p.location?.hybrid).slice(0, SR_MAX_DETAILS);
+    // Postings with no stored description come first, so a large board fills in over successive refreshes
+    // instead of re-fetching the same first SR_MAX_DETAILS every time.
+    const publishable = opts?.probe ? [] : list.filter((p) => includeOnsite || p.location?.remote || p.location?.hybrid);
+    const known = opts?.described;
+    const wanted = known ? [...publishable.filter((p) => !known.has(p.id)), ...publishable.filter((p) => known.has(p.id))].slice(0, SR_MAX_DETAILS) : publishable.slice(0, SR_MAX_DETAILS);
     const details = new Map<string, SrDetail>();
     let rateLimited: FetchError | null = null;
     await pool(wanted, 4, async (p) => {
