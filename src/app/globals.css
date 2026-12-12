@@ -302,6 +302,77 @@
 }
 .group:hover .print-bar { opacity: 0.7; }
 
+/* Reef touches on the shadcn components (src/components/ui). Print, not chrome:
+   halftone dots, crop marks and coral marks. Never a bar down the left edge. */
+@layer components {
+  /* Text-size ghost buttons draw a coral underline on hover; icon buttons don't. */
+  [data-slot="button"][data-variant="ghost"]:not([data-size^="icon"])::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0.625rem;
+    bottom: 0.3rem;
+    height: 1.5px;
+    border-radius: 1px;
+    background: var(--tint);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 200ms cubic-bezier(0.2, 0, 0, 1);
+    pointer-events: none;
+  }
+  [data-slot="button"][data-variant="ghost"]:not([data-size^="icon"]):hover::after {
+    transform: scaleX(1);
+  }
+  [data-slot="button"][data-variant="ghost"][data-size="xs"]::after { bottom: 0.15rem; }
+
+  /* Cards: coral crop marks at the four corners, shown on hover. One pseudo
+     element, so card children (and grid cards) are untouched. */
+  [data-slot="card"]::after {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    pointer-events: none;
+    border-radius: 2px;
+    --c: var(--tint);
+    --l: 9px;
+    --w: 1.5px;
+    background:
+      linear-gradient(var(--c), var(--c)) top left / var(--l) var(--w),
+      linear-gradient(var(--c), var(--c)) top left / var(--w) var(--l),
+      linear-gradient(var(--c), var(--c)) top right / var(--l) var(--w),
+      linear-gradient(var(--c), var(--c)) top right / var(--w) var(--l),
+      linear-gradient(var(--c), var(--c)) bottom left / var(--l) var(--w),
+      linear-gradient(var(--c), var(--c)) bottom left / var(--w) var(--l),
+      linear-gradient(var(--c), var(--c)) bottom right / var(--l) var(--w),
+      linear-gradient(var(--c), var(--c)) bottom right / var(--w) var(--l);
+    background-repeat: no-repeat;
+    opacity: 0;
+    transition: opacity 200ms;
+  }
+  [data-slot="card"]:hover::after { opacity: 0.85; }
+
+  /* Alerts: a coral halftone wash that fades in from the right edge. */
+  .reef-wash {
+    background:
+      linear-gradient(90deg, var(--card) 35%, color-mix(in oklch, var(--card), transparent 20%) 70%, color-mix(in oklch, var(--card), transparent 65%)),
+      radial-gradient(circle, color-mix(in oklch, var(--tint), transparent 70%) 0.9px, transparent 1.3px) 0 0 / 4px 4px,
+      var(--card);
+  }
+
+  /* Skeleton: halftone that drifts, instead of a grey pulse. */
+  .skeleton-print {
+    background: radial-gradient(circle, color-mix(in oklch, var(--tint), transparent 55%) 0.9px, transparent 1.3px) 0 0 / 4px 4px;
+    mask: linear-gradient(90deg, rgb(0 0 0 / 0.35) 0%, #000 50%, rgb(0 0 0 / 0.35) 100%) 0 0 / 200% 100%;
+    animation: skeleton-drift 1.8s linear infinite;
+  }
+  @keyframes skeleton-drift {
+    to { mask-position: -200% 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton-print { animation: none; }
+    [data-slot="button"]::after, [data-slot="card"]::after { transition: none; }
+  }
+}
+
 /* The signed-in app (dashboard, account, admin) is a tool, not a page: it drops the marketing footer. */
 body:has([data-app-shell]) [data-site-footer] {
   display: none;
