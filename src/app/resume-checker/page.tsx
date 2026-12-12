@@ -22,7 +22,7 @@ export default async function ResumeCheckerPage() {
   return (
     <>
     <PanelHeader
-      meta={<span>Free ATS check · never stored</span>}
+      meta={<span>Free with an account · 3 checks a month · never stored</span>}
       title="How do robots read your resume?"
       intro="See how applicant tracking systems read your resume, what's missing for a specific job, and what to fix first. Your file is analysed in memory and never stored."
     />
