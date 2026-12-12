@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { annualUsd, textToHtml, canonicalizeUrl, cleanTitle, classifyCategory, classifyLevel, dedupeLocations, normalizePosting, parseSalaryFromText, publicId, sanitizeHtml, slugify, type RawPosting } from "@/ingest/normalize";
+import { annualUsd, textToHtml, canonicalizeUrl, cleanCompanyName, cleanTitle, classifyCategory, classifyLevel, dedupeLocations, normalizePosting, parseSalaryFromText, publicId, sanitizeHtml, slugify, type RawPosting } from "@/ingest/normalize";
 import { parseLocation } from "@/lib/geo";
 
 const base: RawPosting = { sourceJobId: "1", title: "Senior Software Engineer", applyUrl: "https://boards.example.com/jobs/1", locations: [] };
@@ -134,5 +134,15 @@ describe("cleanTitle", () => {
     expect(cleanTitle("[FNG] [VKS] - Mobile Engineer")).toBe("Mobile Engineer");
     expect(cleanTitle("Engineer [Remote]")).toBe("Engineer [Remote]");
     expect(cleanTitle("  Data   Analyst ")).toBe("Data Analyst");
+  });
+});
+
+describe("cleanCompanyName", () => {
+  it("drops board-name suffixes", () => {
+    expect(cleanCompanyName("Backblaze External Website")).toBe("Backblaze");
+    expect(cleanCompanyName("Bertelsmann-Jobs")).toBe("Bertelsmann");
+    expect(cleanCompanyName("Acme Careers")).toBe("Acme");
+    expect(cleanCompanyName("Jobs for Humanity")).toBe("Jobs for Humanity");
+    expect(cleanCompanyName("Careers")).toBe("Careers");
   });
 });

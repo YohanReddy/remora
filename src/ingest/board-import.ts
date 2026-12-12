@@ -7,7 +7,7 @@ import { and, eq } from "drizzle-orm";
 import { db, t } from "@/db";
 import { ADAPTERS, type SourceType } from "./adapters";
 import { FetchError, pool } from "./http";
-import { normalizePosting, normalizeTitle, slugify, type RawPosting } from "./normalize";
+import { cleanCompanyName, normalizePosting, normalizeTitle, slugify, type RawPosting } from "./normalize";
 
 export type GateInput = { companyName: string | null; token: string; postings: RawPosting[] };
 export type GateStats = { postings: number; remote: number; remoteShare: number; distinctTitleShare: number };
@@ -112,7 +112,7 @@ export async function importBoards(
     }
 
     const verdict = assessBoard({ companyName: board.companyName, token: c.token, postings: board.postings }, gate);
-    const boardName = board.companyName?.trim() || null;
+    const boardName = board.companyName ? cleanCompanyName(board.companyName) || null : null;
     const name = (boardName || titleCase(c.token)).slice(0, 120);
     const base = { ...c, company: name, nameFromToken: !boardName, stats: verdict.stats };
     if (verdict.action === "skip") return push({ ...base, outcome: "skipped", reason: verdict.reason });

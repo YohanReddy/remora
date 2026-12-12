@@ -3,7 +3,7 @@ import { db, t } from "@/db";
 import { CITIES, COUNTRY_BY_CODE, parseLocation } from "@/lib/geo";
 import { ADAPTERS, type SourceType } from "./adapters";
 import { FetchError, getJson, pool } from "./http";
-import { slugify } from "./normalize";
+import { cleanCompanyName, slugify } from "./normalize";
 
 /* ─────────────── YC directory (open dataset: github.com/yc-oss/api) ─────────────── */
 
@@ -254,7 +254,7 @@ export async function runDiscovery({ limit = 60, concurrency = 4, types = DISCOV
 export async function addSource(type: SourceType, token: string, meta: { name?: string; domain?: string | null } = {}) {
   const board = await ADAPTERS[type].fetchBoard(token); // throws if the board doesn't exist
   const domain = meta.domain ?? null;
-  const name = meta.name || board.companyName || token.replace(/[-_]/g, " ").replace(/\b\w/g, (m) => m.toUpperCase());
+  const name = meta.name || (board.companyName && cleanCompanyName(board.companyName)) || token.replace(/[-_]/g, " ").replace(/\b\w/g, (m) => m.toUpperCase());
   let company = domain ? await db.query.companies.findFirst({ where: eq(t.companies.domain, domain) }) : undefined;
   company ??= await db.query.companies.findFirst({ where: eq(t.companies.slug, slugify(name)) });
   if (!company) {

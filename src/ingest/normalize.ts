@@ -142,6 +142,13 @@ export function cleanTitle(t: string) {
   return stripped.length >= 3 ? stripped : s;
 }
 
+/** A company name as a job board states it, without board-name suffixes: "Backblaze External Website" → "Backblaze", "Bertelsmann-Jobs" → "Bertelsmann". */
+export function cleanCompanyName(name: string) {
+  const s = name.replace(/\s+/g, " ").trim();
+  const stripped = s.replace(/(?:[\s\-–|:]+(?:external|internal|public|global|corporate|company|all))?[\s\-–|:]+(?:careers?(?: site| page| portal)?|jobs?(?: board| site| page)?|website|job openings|hiring)$/i, "").trim();
+  return stripped.length >= 2 ? stripped : s;
+}
+
 export function normalizeTitle(t: string) {
   return t
     .toLowerCase()

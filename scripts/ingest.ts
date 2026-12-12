@@ -10,6 +10,9 @@
  *   pnpm ingest import-boards FILE [--dry-run] [--limit N] [--ingest]
  *                           register boards from {"greenhouse": ["slug", …], …}, through the quality gate
  *                           (src/ingest/board-import.ts). --ingest fetches the new boards' jobs right away.
+ *   pnpm ingest clean-names [--apply]
+ *                           strip board suffixes from board-only company names ("Acme Careers" → "Acme");
+ *                           lists the changes unless --apply is given. Slugs (URLs) are kept.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { importBoards, type ImportCandidate } from "@/ingest/board-import";
@@ -18,12 +21,23 @@ import { SEED_COMPANIES } from "@/ingest/seed-boards";
 import { addSource, discoverBoard, importYc, NEW_SOURCE_TYPES, runDiscovery, runGeocode } from "@/ingest/startups";
 import { pool } from "@/ingest/http";
 import { ADAPTERS, type SourceType } from "@/ingest/adapters";
+import { cleanCompanyName } from "@/ingest/normalize";
+import { db, t } from "@/db";
+import { eq } from "drizzle-orm";
 
 const argv = process.argv.slice(2);
 const flags = new Set(argv.filter((a) => a.startsWith("--")));
 const flagValue = (name: string) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
 const [cmd, arg, arg2, arg3] = argv.filter((a, i) => !a.startsWith("--") && argv[i - 1] !== "--limit");
 const n = arg ? Number(arg) : undefined;
+
+async function cleanNames(apply: boolean) {
+  const rows = await db.select({ id: t.companies.id, name: t.companies.name }).from(t.companies).where(eq(t.companies.source, "ats"));
+  const changes = rows.map((r) => ({ ...r, next: cleanCompanyName(r.name) })).filter((r) => r.next !== r.name);
+  for (const c of changes) console.log(`${c.name} → ${c.next}`);
+  if (apply) for (const c of changes) await db.update(t.companies).set({ name: c.next }).where(eq(t.companies.id, c.id));
+  console.log(`${changes.length} names ${apply ? "updated" : "would change (pass --apply)"}`);
+}
 
 async function seed() {
   let ok = 0;
@@ -104,6 +118,7 @@ async function main() {
     }
     case "geocode": console.log(await runGeocode({ limit: n ?? 40 })); break;
     case "import-boards": await importBoardsCmd(arg); break;
+    case "clean-names": await cleanNames(flags.has("--apply")); break;
     default: console.log("usage: ingest yc|seed|discover|rediscover|jobs|jobs-all|geocode|import-boards [n]");
   }
   console.log(`done in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
