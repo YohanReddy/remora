@@ -28,6 +28,7 @@ export const metadata: Metadata = {
 };
 
 const WEEK = () => new Date(Date.now() - 7 * 86_400_000);
+const MIN_BOARD = 5;
 const levelName = (s: string | null) => LEVELS.find((l) => l.slug === s)?.name;
 
 type Entry = { publicId: string; displayName: string | null; headline: string; level: string | null; years: number | null; country: string | null; valueUsd: number };
@@ -39,7 +40,7 @@ export default async function ResumeWorthPage({ searchParams }: { searchParams: 
   const { user } = await getViewer();
   const onBoard = and(eq(t.resumeValuations.onBoard, true), allTime ? undefined : gte(t.resumeValuations.joinedAt, WEEK()));
 
-  const [[priced], board, [{ total }], [{ week }]] = await Promise.all([
+  const [[priced], board, [{ total }], [{ week }], [{ ever }]] = await Promise.all([
     db.execute<{ n: number }>(sql`select count(*)::int n from jobs where status = 'active' and salary_usd_min between 15000 and 1500000`),
     db
       .select({ publicId: t.resumeValuations.publicId, displayName: t.resumeValuations.displayName, headline: t.resumeValuations.headline, level: t.resumeValuations.level, years: t.resumeValuations.years, country: t.resumeValuations.country, valueUsd: t.resumeValuations.valueUsd })
@@ -49,7 +50,10 @@ export default async function ResumeWorthPage({ searchParams }: { searchParams: 
       .limit(limit),
     db.select({ total: count() }).from(t.resumeValuations).where(onBoard),
     db.select({ week: count() }).from(t.resumeValuations).where(and(eq(t.resumeValuations.onBoard, true), gte(t.resumeValuations.joinedAt, WEEK()))),
+    db.select({ ever: count() }).from(t.resumeValuations).where(eq(t.resumeValuations.onBoard, true)),
   ]);
+  // An empty leaderboard makes the page look abandoned. Show it once a few people are on it.
+  const showBoard = ever >= MIN_BOARD;
 
   return (
     <div>
@@ -81,6 +85,7 @@ export default async function ResumeWorthPage({ searchParams }: { searchParams: 
       </section>
 
       <div className="mx-auto max-w-4xl px-4">
+        {showBoard && (
         <section id="board" className="scroll-mt-20 py-16">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2 className="font-serif text-[2.4rem] leading-[1] tracking-[-0.02em] md:text-[3.2rem]">Leaderboard</h2>
@@ -127,8 +132,9 @@ export default async function ResumeWorthPage({ searchParams }: { searchParams: 
             </>
           )}
         </section>
+        )}
 
-        <Card className="mb-16 rounded-2xl bg-subtle [--card-spacing:--spacing(6)] md:[--card-spacing:--spacing(8)]">
+        <Card className={`${showBoard ? "mb-16" : "my-16"} rounded-2xl bg-subtle [--card-spacing:--spacing(6)] md:[--card-spacing:--spacing(8)]`}>
           <CardContent className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
           <div>
             <h2 className="font-serif text-[2rem] leading-none tracking-[-0.02em]">Now go get paid it.</h2>
