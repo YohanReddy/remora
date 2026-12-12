@@ -95,13 +95,26 @@ export function SonarDashboard({ data, dock }: { data: HomeData; dock: React.Rea
               <label htmlFor="sonar-q" className="sr-only">
                 Search jobs
               </label>
-              <input id="sonar-q" name="q" placeholder="Drop a new search into the water" className="min-w-0 flex-1 bg-transparent px-3 text-[15px] outline-none placeholder:text-muted-foreground" />
+              <input id="sonar-q" name="q" placeholder="Search jobs, e.g. rust" className="min-w-0 flex-1 bg-transparent px-3 text-[15px] outline-none placeholder:text-muted-foreground" />
               <button type="submit" className="h-10 rounded-xl bg-foreground px-4 text-sm font-semibold text-background transition-opacity hover:opacity-90">
                 Ping
               </button>
             </form>
           </div>
-          <Radar blips={blips} />
+          <div className="flex w-full flex-1 flex-col">
+            <Radar blips={blips} />
+            {/* On a phone the radar is too small for its labels to clear each other; list them underneath instead. */}
+            <ul className="mt-4 grid grid-cols-2 gap-1.5 sm:hidden">
+              {blips.map((b) => (
+                <li key={b.key}>
+                  <Link href={b.href} className="hero-pill flex items-baseline justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[12.5px] font-semibold">
+                    <span className="truncate">{b.label}</span>
+                    <span className="font-mono font-normal opacity-80">{b.value}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </section>
 
@@ -196,6 +209,7 @@ function Radar({ blips }: { blips: Blip[] }) {
           <Link
             key={b.key}
             href={b.href}
+            aria-label={`${b.label}: ${b.value}`}
             className="group absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1.5"
             style={{ left: `${x}%`, top: `${y}%` }}
           >
@@ -209,7 +223,7 @@ function Radar({ blips }: { blips: Blip[] }) {
             >
               {b.field ? <ArrowUpRight className="size-4" /> : b.value}
             </span>
-            <span className="hero-pill max-w-52 truncate rounded-md px-1.5 py-0.5 text-[11px] sm:px-2 sm:text-[12.5px] font-semibold whitespace-nowrap">
+            <span className="hero-pill hidden max-w-52 truncate rounded-md px-2 py-0.5 text-[12.5px] font-semibold whitespace-nowrap sm:inline">
               {b.label}
               {b.field && <span className="ml-1 font-mono font-normal opacity-80">{b.value}</span>}
             </span>
