@@ -7,6 +7,7 @@ import { Loader2, LocateFixed, Search, X } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CITIES, COUNTRIES } from "@/lib/geo";
+import { LAND_MASK, dotGrid } from "@/lib/land-dots";
 import { STAGES, STARTUP_INDUSTRIES, TEAM_SIZES } from "@/lib/taxonomy";
 import { CompanyLogo } from "./company-logo";
 import { OptionSelect } from "./option-select";
@@ -20,24 +21,31 @@ type Card = { id: number; slug: string; name: string; logo: string | null; oneLi
 
 const styleUrl = (dark: boolean) => `https://tiles.openfreemap.org/styles/${dark ? "dark" : "positron"}`;
 
-/** Our marker layers, coloured for the basemap underneath. Green = hiring. */
+/** Our marker layers, coloured for the basemap underneath. Green = hiring; ink rings otherwise, so they read on the coral land dots. */
 const coral = (dark: boolean) => (dark ? "#f5785a" : "#ee6c4d");
 function startupLayers(dark: boolean): LayerSpecification[] {
-  const accent = coral(dark);
+  const ink = dark ? "#f3efe9" : "#1d2026";
   const green = dark ? "#22c55e" : "#16a34a";
-  const halo = dark ? "rgba(15,18,24,0.85)" : "rgba(255,255,255,0.85)";
+  const paper = dark ? "#15181d" : "#fdfbf8";
+  const fill = ["case", [">", ["get", "hiring"], 0], green, ink] as const;
   return [
+    {
+      id: "point-halo",
+      type: "circle",
+      source: "startups",
+      filter: ["!", ["has", "point_count"]],
+      paint: { "circle-radius": 11, "circle-color": "rgba(0,0,0,0)", "circle-stroke-width": 1, "circle-stroke-color": dark ? "rgba(243,239,233,0.45)" : "rgba(29,32,38,0.35)" },
+    },
     {
       id: "clusters",
       type: "circle",
       source: "startups",
       filter: ["has", "point_count"],
       paint: {
-        "circle-color": ["case", [">", ["get", "hiring"], 0], green, accent],
-        "circle-opacity": 0.88,
-        "circle-radius": ["step", ["get", "point_count"], 14, 25, 18, 100, 24, 500, 32],
+        "circle-color": fill as unknown as string,
+        "circle-radius": ["step", ["get", "point_count"], 13, 25, 16, 100, 21, 500, 27],
         "circle-stroke-width": 3,
-        "circle-stroke-color": halo,
+        "circle-stroke-color": paper,
       },
     },
     {
@@ -45,19 +53,64 @@ function startupLayers(dark: boolean): LayerSpecification[] {
       type: "symbol",
       source: "startups",
       filter: ["has", "point_count"],
-      layout: { "text-field": ["get", "point_count_abbreviated"], "text-size": 12, "text-font": ["Noto Sans Bold"] },
-      paint: { "text-color": "#ffffff" },
+      layout: { "text-field": ["get", "point_count_abbreviated"], "text-size": 11, "text-font": ["Noto Sans Bold"] },
+      paint: { "text-color": paper },
     },
     {
       id: "point",
       type: "circle",
       source: "startups",
       filter: ["!", ["has", "point_count"]],
-      paint: { "circle-color": ["case", ["==", ["get", "hiring"], 1], green, accent], "circle-radius": 6, "circle-stroke-width": 2, "circle-stroke-color": dark ? "#0f1218" : "#fff" },
+      paint: { "circle-color": ["case", ["==", ["get", "hiring"], 1], green, ink], "circle-radius": 4.5, "circle-stroke-width": 2.5, "circle-stroke-color": paper },
     },
   ];
 }
-const OUR_LAYERS = new Set(["clusters", "cluster-count", "point"]);
+
+/**
+ * The zoomed-out globe: a paper layer laid over the basemap with a halftone of land
+ * dots on top, all fading away between zoom 3.4 and 4.2 so the street map takes over.
+ */
+const FADE: [number, number] = [3.4, 4.2];
+const fadeOut = (v: number) => ["interpolate", ["linear"], ["zoom"], FADE[0], v, FADE[1], 0] as unknown as number;
+// Dots are a fine print screen: they swell only while the whole globe is still small,
+// then shrink as you zoom in, so the halftone thins out and dissolves into the street map.
+const dotRadius = (k: number) => ["interpolate", ["linear"], ["zoom"], 0, k * 0.3, 2, k, FADE[1], k * 0.6] as unknown as number;
+function globeLayers(dark: boolean): LayerSpecification[] {
+  return [
+    { id: "globe-paper", type: "background", paint: { "background-color": dark ? "#1c2026" : "#efebe5", "background-opacity": fadeOut(1) } },
+    {
+      id: "globe-sea",
+      type: "circle",
+      source: "land-dots",
+      filter: ["==", ["get", "land"], 0],
+      paint: { "circle-color": dark ? "#2b3038" : "#dcd5cd", "circle-radius": dotRadius(0.6), "circle-opacity": fadeOut(1), "circle-pitch-alignment": "viewport" },
+    },
+    {
+      id: "globe-land",
+      type: "circle",
+      source: "land-dots",
+      filter: ["==", ["get", "land"], 1],
+      paint: { "circle-color": coral(dark), "circle-radius": dotRadius(1.9), "circle-opacity": fadeOut(1), "circle-pitch-alignment": "viewport" },
+    },
+  ];
+}
+const overlayLayers = (dark: boolean) => [...globeLayers(dark), ...startupLayers(dark)];
+
+/** Every grid dot, flagged land or sea from the baked mask. */
+function landDots() {
+  const mask = Uint8Array.from(atob(LAND_MASK), (c) => c.charCodeAt(0));
+  const features = [];
+  let i = 0;
+  for (const [lng, lat] of dotGrid()) {
+    const land = (mask[i >> 3] >> (i & 7)) & 1;
+    i++;
+    features.push({ type: "Feature" as const, properties: { land }, geometry: { type: "Point" as const, coordinates: [lng, lat] } });
+  }
+  return { type: "FeatureCollection" as const, features };
+}
+
+const OUR_LAYERS = new Set([...overlayLayers(false).map((l) => l.id)]);
+const OUR_SOURCES = ["startups", "land-dots"] as const;
 maplibregl.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 
 /** Basemap labels we keep: a few names, only once zoomed in: countries from zoom 3, cities from 6, towns from 9. Everything else is hidden. */
@@ -175,7 +228,8 @@ export function StartupMap({ start = WORLD }: { start?: MapStart }) {
         if (l.id in KEEP_LABELS) m.setLayerZoomRange(l.id, Math.max(l.minzoom ?? 0, KEEP_LABELS[l.id]), l.maxzoom ?? 24);
         else m.setLayoutProperty(l.id, "visibility", "none");
       }
-      for (const l of startupLayers(isDark)) m.addLayer(l);
+      m.addSource("land-dots", { type: "geojson", data: landDots() });
+      for (const l of overlayLayers(isDark)) m.addLayer(l);
       m.on("click", "clusters", async (e) => {
         const f = m.queryRenderedFeatures(e.point, { layers: ["clusters"] })[0];
         const src = m.getSource("startups") as GeoJSONSource;
@@ -225,8 +279,8 @@ export function StartupMap({ start = WORLD }: { start?: MapStart }) {
       transformStyle: (prev, next) => ({
         ...next,
         projection: { type: "globe" },
-        sources: { ...next.sources, ...(prev?.sources.startups ? { startups: prev.sources.startups } : {}) },
-        layers: [...quietLabels(next.layers.filter((l) => !OUR_LAYERS.has(l.id))), ...startupLayers(dark)],
+        sources: { ...next.sources, ...Object.fromEntries(OUR_SOURCES.filter((k) => prev?.sources[k]).map((k) => [k, prev!.sources[k]])) },
+        layers: [...quietLabels(next.layers.filter((l) => !OUR_LAYERS.has(l.id))), ...overlayLayers(dark)],
       }),
     });
     m.once("style.load", () => (m.getSource("startups") as GeoJSONSource | undefined)?.setData(geojson));
