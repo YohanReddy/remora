@@ -167,6 +167,7 @@ export function StartupMap({ start = WORLD }: { start?: MapStart }) {
   const [selected, setSelected] = useState<Card | null>(null);
   const [place, setPlace] = useState("");
   const [placeError, setPlaceError] = useState<string | null>(null);
+  const [listed, setListed] = useState(false); // the list has been computed for the map at least once
   const [ready, setReady] = useState(false);
   const cache = useRef(new Map<number, Card>());
   const { resolvedTheme } = useTheme();
@@ -208,6 +209,7 @@ export function StartupMap({ start = WORLD }: { start?: MapStart }) {
     // Zoomed out, the globe's bounds cover the whole world, so keep what is on the near side instead.
     const inView = m.getZoom() < 3 ? points.filter(([, lng, lat]) => nearSide(m.getCenter(), lng, lat)) : points.filter(([, lng, lat]) => m.getBounds().contains([lng, lat]));
     setVisibleCount(inView.length);
+    setListed(true);
     const top = inView.sort((a, b) => b[3] - a[3] || b[4] - a[4]).slice(0, 12);
     setVisible(await fetchCards(top.map((p) => p[0])));
   }, [points, fetchCards]);
@@ -379,7 +381,7 @@ export function StartupMap({ start = WORLD }: { start?: MapStart }) {
           </div>
         </div>
         <div className="flex items-center justify-between px-3 py-2 text-xs text-muted-foreground">
-          <span className="font-mono">{points ? `${visibleCount.toLocaleString()} startups in view` : "Loading…"}</span>
+          <span className="font-mono">{points && listed ? `${visibleCount.toLocaleString()} startups in view` : "Loading startups…"}</span>
           <span className="flex items-center gap-1"><span className="size-1.5 rounded-full bg-live" /> hiring</span>
         </div>
         <ul className="min-h-0 flex-1 overflow-y-auto">
