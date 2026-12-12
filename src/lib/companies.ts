@@ -1,4 +1,4 @@
-import { and, arrayOverlaps, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, or, sql, type SQL } from "drizzle-orm";
+import { and, arrayOverlaps, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import { db, t } from "@/db";
 import type { Entitlements } from "./entitlements";
 import { STARTUP_INDUSTRIES, TEAM_SIZES } from "./taxonomy";
@@ -11,6 +11,8 @@ export type CompanyQuery = {
   stage?: string;
   hiring?: boolean;
   batch?: string;
+  /** Also list companies known only from their job board (no directory profile): large employers, mostly. */
+  all?: boolean;
   sort?: "recent" | "jobs" | "name";
 };
 
@@ -28,6 +30,7 @@ export function parseCompanyQuery(sp: Record<string, string | string[] | undefin
     stage: g("stage"),
     hiring: g("hiring") === "1" || undefined,
     batch: g("batch"),
+    all: g("all") === "1" || undefined,
     sort: sort === "recent" || sort === "jobs" || sort === "name" ? sort : undefined,
   };
 }
@@ -47,6 +50,9 @@ export function companyWhere(q: CompanyQuery): SQL {
   if (q.stage) c.push(eq(t.companies.stage, q.stage));
   if (q.hiring) c.push(gt(t.companies.remoteJobs, 0));
   if (q.batch) c.push(eq(t.companies.batch, q.batch));
+  // Companies added only because we read their job board have no profile and are mostly large employers
+  // (AECOM, AbbVie…); they swamped the startup directory. A name search still finds them.
+  if (!q.all && !q.q) c.push(ne(t.companies.source, "ats"));
   return and(...c)!;
 }
 

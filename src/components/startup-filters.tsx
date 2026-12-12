@@ -51,6 +51,10 @@ export function StartupFilters({ query, fixed = [] }: { query: CompanyQuery; fix
         <Checkbox checked={!!query.hiring} onCheckedChange={(c) => set({ hiring: c === true ? "1" : undefined })} />
         Hiring remotely
       </Label>
+      <Label className="h-9 rounded-lg border border-input bg-card px-3 font-normal">
+        <Checkbox checked={!!query.all} onCheckedChange={(c) => set({ all: c === true ? "1" : undefined })} />
+        Include large employers
+      </Label>
       <OptionSelect aria-label="Sort" className={sel} anyLabel="Most open roles" value={query.sort} onValueChange={(v) => set({ sort: v })} options={[{ value: "recent", label: "Recently added" }, { value: "name", label: "Name" }]} />
     </div>
   );
