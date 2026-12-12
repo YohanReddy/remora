@@ -68,6 +68,15 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
   const currency = sp.currency === "INR" || (sp.currency !== "USD" && country?.code === "IN") ? "INR" : "USD";
   const fmt = (p: (typeof plans)[number]) => (currency === "INR" ? `₹${(p.priceInrPaise / 100).toLocaleString("en-IN")}` : `$${(p.priceUsdCents / 100).toFixed(p.priceUsdCents % 100 ? 2 : 0)}`);
   const per = (i: string) => (i === "week" ? "week" : i === "month" ? "month" : "3 months");
+  /** Per-month cost of a plan, in the shown currency. */
+  const perMonth = (p: (typeof plans)[number]) => (currency === "INR" ? p.priceInrPaise : p.priceUsdCents) / 100 / (p.interval === "week" ? 12 / 52 : p.interval === "month" ? 1 : 3);
+  /** "Save 27% vs weekly", plus the monthly figure for plans longer than a month (the monthly plan's price already is one). */
+  const saving = (p: (typeof plans)[number]) => {
+    const week = plans.find((x) => x.interval === "week");
+    const pct = week ? Math.round((1 - perMonth(p) / perMonth(week)) * 100) : 0;
+    const save = pct > 0 ? `Save ${pct}% vs weekly` : "";
+    return p.interval === "month" ? save || "Billed monthly" : [`Works out to ${monthly(p)}`, save].filter(Boolean).join(" · ");
+  };
   const monthly = (p: (typeof plans)[number]) => {
     const months = p.interval === "week" ? 12 / 52 : p.interval === "month" ? 1 : 3;
     const v = (currency === "INR" ? p.priceInrPaise : p.priceUsdCents) / 100 / months;
@@ -127,7 +136,7 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
               <span className="text-[2.5rem] leading-none font-semibold tracking-[-0.03em]">{fmt(p)}</span>
               <span className="text-sm text-muted-foreground">/ {per(p.interval)}</span>
             </div>
-            <div className="mt-2 text-[13px] text-muted-foreground">{p.interval === "week" ? "For a short, focused search" : `Works out to ${monthly(p)}`}</div>
+            <div className="mt-2 text-[13px] text-muted-foreground">{p.interval === "week" ? "For a short, focused search" : saving(p)}</div>
             <form action="/api/billing/checkout" method="post" className="mt-8">
               <input type="hidden" name="plan" value={p.id} />
               <input type="hidden" name="currency" value={currency} />
