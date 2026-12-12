@@ -89,8 +89,8 @@ export default async function Home() {
           {/* Soundings on the chart are real counts: roles per field and per company. */}
           <HalftoneChart className="hero-chart absolute inset-0 -z-10 size-full" soundings={[...categories.map((c) => c.n), ...leaders.map((c) => c.remoteJobs)]} />
 
-          <div className="mx-auto flex max-w-3xl flex-col items-center px-4 pt-14 text-center [text-shadow:0_1px_14px_rgb(110_35_15/0.45)] sm:pt-20">
-            <span className="inline-flex items-center gap-2 rounded-full bg-black/15 px-3 py-1 font-mono text-[11.5px] backdrop-blur-sm">
+          <div className="mx-auto flex max-w-3xl flex-col items-center hero-copy px-4 pt-14 text-center sm:pt-20">
+            <span className="inline-flex items-center gap-2 hero-pill rounded-full px-3 py-1 font-mono text-[11.5px] backdrop-blur-sm">
               <span className="live-dot" aria-hidden />+{nf(stats.today)} today
               {lastRun?.finishedAt && <span className="opacity-75">· swept {timeAgo(lastRun.finishedAt)}</span>}
             </span>

@@ -249,17 +249,33 @@
   .group:hover .bar { background: var(--bar-hover); }
 
   /* Landing hero: a framed coral panel with the sea chart printed across it
-     in two inks (drawn by <HalftoneChart>). Fixed colours, same in both themes. */
+     in two inks (drawn by <HalftoneChart>). The dots are a darker coral than
+     the panel, never near the cream text colour, so the type always has the most
+     contrast on the panel. */
   .hero-panel {
     --hero-bg: oklch(0.6 0.165 36);
     --hero-fg: oklch(0.985 0.012 75);
+    --hero-ink: oklch(0.52 0.16 34);      /* first ink: darker coral, tonal */
+    --hero-deep: oklch(0.42 0.14 31);     /* second ink + contours */
+    --hero-shadow: 0 1px 2px rgb(70 20 8 / 0.35);
+    --hero-pill: rgb(0 0 0 / 0.18);
     background: var(--hero-bg);
     color: var(--hero-fg);
   }
   .hero-chart {
-    color: oklch(0.93 0.05 60);
-    --chart-deep: oklch(0.42 0.14 31);
-    opacity: 0.85;
+    color: var(--hero-ink);
+    --chart-deep: var(--hero-deep);
+  }
+  .hero-copy { text-shadow: var(--hero-shadow); }
+  .hero-pill { background: var(--hero-pill); }
+
+  /* Dark mode: the same coral panel, a touch dimmer so it doesn't glare on the
+     dark page, with wine contours (instead of brown) that sink into it. */
+  .dark .hero-panel {
+    --hero-bg: oklch(0.565 0.158 35);
+    --hero-ink: oklch(0.49 0.15 33);
+    --hero-deep: oklch(0.33 0.09 15);
+    --hero-shadow: 0 1px 2px rgb(40 5 5 / 0.4);
   }
   /* Footer wordmark: coral first ink, darker coral for the deep cores. */
   .footer-mark {
