@@ -126,7 +126,9 @@ export async function searchJobs(q: JobQuery, page = 1, pageSize = PAGE_SIZE) {
     q.sort === "salary"
       ? [sql`${t.jobs.salaryUsdMin} desc nulls last`, desc(t.jobs.id)]
       : q.q && q.sort !== "newest"
-        ? [sql`ts_rank(${t.jobs.search}, websearch_to_tsquery('english', ${q.q})) desc`, sql`coalesce(${t.jobs.postedAt}, ${t.jobs.firstSeenAt}) desc`]
+        ? // Text rank, halved for every ~2 months since posting, so a years-old listing that happens to match well
+          // doesn't outrank this week's roles.
+          [sql`ts_rank(${t.jobs.search}, websearch_to_tsquery('english', ${q.q})) / (1 + greatest(0, extract(epoch from now() - coalesce(${t.jobs.postedAt}, ${t.jobs.firstSeenAt}))) / ${60 * 86400}) desc`, sql`coalesce(${t.jobs.postedAt}, ${t.jobs.firstSeenAt}) desc`]
         : [sql`coalesce(${t.jobs.postedAt}, ${t.jobs.firstSeenAt}) desc`, desc(t.jobs.id)];
 
   const [rows, [{ total }]] = await Promise.all([
@@ -164,6 +166,9 @@ export async function countJobs(q: JobQuery) {
     .where(where(q));
   return total;
 }
+
+/** A listing posted longer ago than this is "old": still on the company's board, but often an evergreen or forgotten post. */
+export const STALE_DAYS = 120;
 
 /** When a job went up: the company's posting date, else when Remora first saw it. Bulk-importing a new board doesn't make its old jobs "new". */
 const postedOrSeen = sql<Date>`coalesce(${t.jobs.postedAt}, ${t.jobs.firstSeenAt})`;
@@ -265,7 +270,7 @@ export async function similarJobs(job: { id: number; category: string | null; co
     .select(cardColumns)
     .from(t.jobs)
     .innerJoin(t.companies, eq(t.companies.id, t.jobs.companyId))
-    .where(and(eq(t.jobs.status, "active"), sql`${t.jobs.id} <> ${job.id}`, job.category ? eq(t.jobs.category, job.category) : isNotNull(t.jobs.id), eq(t.jobs.remoteType, "remote")))
+    .where(and(eq(t.jobs.status, "active"), sql`${t.jobs.id} <> ${job.id}`, job.category ? eq(t.jobs.category, job.category) : isNotNull(t.jobs.id), eq(t.jobs.remoteType, "remote"), postedOrSeenSince(new Date(Date.now() - STALE_DAYS * 86_400_000))))
     .orderBy(sql`(${t.jobs.companyId} = ${job.companyId}) desc`, desc(t.jobs.firstSeenAt))
     .limit(limit)) as JobCard[];
 }
