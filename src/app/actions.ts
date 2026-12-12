@@ -2,11 +2,14 @@
 import { createHash, randomBytes } from "node:crypto";
 import { and, count, eq, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { z } from "zod";
 import { db, t } from "@/db";
 import type { JobQuery } from "@/db/schema";
 import { getEntitlements } from "@/lib/entitlements";
 import { getSession } from "@/lib/session";
+import { COUNTRY_BY_CODE } from "@/lib/geo";
+import { COUNTRY_COOKIE } from "@/lib/visitor";
 
 async function uid() {
   const s = await getSession();
@@ -169,3 +172,22 @@ export async function submitRemovalRequest(_: unknown, form: FormData) {
   await db.insert(t.removalRequests).values(data);
   return { ok: true, error: null };
 }
+
+const profileSchema = z.object({ name: z.string().trim().min(1, "Enter your name.").max(80) });
+
+/** Name and the country you can work from. The country also becomes the "I can work from" default on search. */
+export async function updateProfile(_: unknown, form: FormData) {
+  const userId = await uid();
+  if (!userId) return { ok: false, error: "Sign in again." };
+  const parsed = profileSchema.safeParse({ name: form.get("name") });
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the form." };
+  const raw = String(form.get("country") ?? "").trim().toUpperCase();
+  const country = COUNTRY_BY_CODE.has(raw) ? raw : null; // "Anywhere" clears it
+  await db.update(t.user).set({ name: parsed.data.name, country, updatedAt: new Date() }).where(eq(t.user.id, userId));
+  const jar = await cookies();
+  if (country) jar.set(COUNTRY_COOKIE, country, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+  else jar.delete(COUNTRY_COOKIE);
+  revalidatePath("/", "layout");
+  return { ok: true, error: null };
+}
+
