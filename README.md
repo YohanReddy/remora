@@ -1,48 +1,211 @@
-# Remora
+<a href="https://www.remora.works">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/banner-dark.png">
+    <img alt="Remora — Remote jobs, the hour they're posted." src="docs/readme/banner.png">
+  </picture>
+</a>
 
-Remote jobs and startups, read directly from company career pages. Includes a remote job board, a startup database and map, founder profiles, email job alerts, a resume checker, Premium subscriptions, an MCP server for AI assistants, and an admin panel.
+<p align="center">
+  <b>A remote job board that reads company career pages directly.</b><br>
+  No reposts, no aggregator spam. Every listing goes straight to the company's own job board.
+</p>
 
-Stack: Next.js 16 (App Router) · TypeScript · Tailwind + shadcn/ui · Postgres + Drizzle · Better Auth · Dodo Payments · Resend · MapLibre · Vercel.
+<p align="center">
+  <a href="https://www.remora.works"><b>remora.works</b></a> ·
+  <a href="https://www.remora.works/jobs">Jobs</a> ·
+  <a href="https://www.remora.works/startups">Startups</a> ·
+  <a href="https://www.remora.works/map">Map</a> ·
+  <a href="https://www.remora.works/resume-worth">Resume worth</a> ·
+  <a href="https://www.remora.works/mcp">MCP</a>
+</p>
 
-Research, the feature comparison and the build checklist are in [docs/RESEARCH.md](docs/RESEARCH.md).
+<p align="center">
+  <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js_16-000?style=flat-square&logo=nextdotjs&logoColor=white">
+  <img alt="React 19" src="https://img.shields.io/badge/React_19-149eca?style=flat-square&logo=react&logoColor=white">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178c6?style=flat-square&logo=typescript&logoColor=white">
+  <img alt="Postgres + Drizzle" src="https://img.shields.io/badge/Postgres_+_Drizzle-4169e1?style=flat-square&logo=postgresql&logoColor=white">
+  <img alt="Tailwind" src="https://img.shields.io/badge/Tailwind-06b6d4?style=flat-square&logo=tailwindcss&logoColor=white">
+  <img alt="MCP server" src="https://img.shields.io/badge/MCP_server-cf5331?style=flat-square">
+  <img alt="Vercel" src="https://img.shields.io/badge/Vercel-000?style=flat-square&logo=vercel&logoColor=white">
+</p>
 
----
+<br>
 
-## Local development
+<a href="https://www.remora.works">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/home-dark.webp">
+    <img alt="Remora home page: a live feed of the newest remote roles over a halftone sea-chart hero" src="docs/readme/home.webp">
+  </picture>
+</a>
 
-Requirements: Node 22+, pnpm.
+<br>
+
+<table>
+  <tr>
+    <td align="center"><h2>34,229</h2><sub>remote roles open</sub></td>
+    <td align="center"><h2>3,884</h2><sub>career pages read directly</sub></td>
+    <td align="center"><h2>4,428</h2><sub>startups mapped</sub></td>
+    <td align="center"><h2>7</h2><sub>ATS platforms crawled</sub></td>
+    <td align="center"><h2>6h</h2><sub>between re-checks of every board</sub></td>
+  </tr>
+</table>
+
+<sub>Counts from a crawl in December 2026. The site shows live numbers.</sub>
+
+## Why Remora
+
+Most remote job boards repost each other. By the time a role reaches you it's been scraped three times, the apply link goes through two redirects, and half the time the role closed last month.
+
+Remora skips all that. It finds a company's public job board on **Greenhouse, Lever, Ashby, Workable, Recruitee, SmartRecruiters or Personio**, reads it every few hours, and keeps only the remote and hybrid roles. When a company takes a role down, Remora takes it down too.
+
+<img alt="Hiring leaderboard, live counts and a halftone histogram of open roles by category" src="docs/readme/home-data.webp">
+
+## What's inside
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img alt="Jobs board" src="docs/readme/jobs.webp"><br>
+      <b>Job board</b><br>
+      <sub>Search 34k remote roles by skill, salary, level, the country you can work from, or worldwide-only. Salaries are parsed from structured fields and from text like "$120k–$160k".</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img alt="Job detail" src="docs/readme/job.webp"><br>
+      <b>Every listing verified</b><br>
+      <sub>Each page shows when the role was last seen on the company's own board. Missing for 7 days means it's gone.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img alt="Startup map" src="docs/readme/map.webp"><br>
+      <b>Startup map</b><br>
+      <sub>A dotted globe of 4,000+ startups, clustered by HQ and filtered by industry, size, stage and whether they're hiring remotely right now.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img alt="Startup directory" src="docs/readme/startups.webp"><br>
+      <b>Startup directory</b><br>
+      <sub>The open YC company directory joined with live job data, ranked by who has the most open roles.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img alt="What's your resume worth" src="docs/readme/resume-worth.webp"><br>
+      <b>What's your resume worth?</b><br>
+      <sub>Drop in a PDF and get a salary range priced against 20,000+ salaries on live job posts for your field, level and country. Read in memory, never stored.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img alt="ATS resume check" src="docs/readme/resume-checker.webp"><br>
+      <b>ATS check</b><br>
+      <sub>See how applicant tracking systems parse your resume, what's missing for a specific role, and what to fix first. Optional AI review on Premium.</sub>
+    </td>
+  </tr>
+</table>
+
+Plus **email alerts** for saved searches, **saved jobs and companies**, founder profiles with public sources, **Premium** plans (weekly, monthly, quarterly) and a full **admin panel** for ingestion health, plans and campaigns.
+
+## Ask your AI for a job
+
+<img align="right" width="420" alt="Remora MCP server page" src="docs/readme/mcp.webp">
+
+Remora runs a [Model Context Protocol](https://modelcontextprotocol.io) server, so Claude, Cursor and other assistants can search live remote jobs for you.
+
+```bash
+claude mcp add --transport http remora https://www.remora.works/mcp
+```
+
+| Tool | What it does |
+|---|---|
+| `search_jobs` | search remote roles by query, skill, country, salary |
+| `get_job_details` | full posting plus apply link |
+| `search_startups` | find startups by industry, location, size |
+| `get_company_details` | company profile and open roles |
+| `search_founders` | founders behind a set of companies |
+
+Works without a key on the free tier. Add an API key from your account to use Premium limits. There's also `/llms.txt` and a markdown version of every page for agents.
+
+<br clear="right">
+
+## How the crawl works
+
+```mermaid
+flowchart LR
+    A[Company job boards<br/>Greenhouse · Lever · Ashby<br/>Workable · Recruitee<br/>SmartRecruiters · Personio] --> B[Adapters<br/>retries · timeouts]
+    B --> C[Normalize<br/>level · skills · salary<br/>countries · remote?]
+    C --> D[Validate<br/>zod]
+    D --> E{Anomaly guard}
+    E -- looks normal --> F[(Publish<br/>upsert · dedupe · expire)]
+    E -- 0 jobs or −70% --> G[Keep old data<br/>flag as suspicious]
+```
+
+- **One transaction per board.** A failed fetch never wipes the previous data.
+- **Dedupe across boards** by content fingerprint, so the same role posted twice shows once.
+- **Self-healing:** a board that 404s three times is disabled; jobs not seen for 7 days expire.
+- **Built for a 1 GB free database.** ~6,400 jobs take ~120 MB thanks to content hashing, in-place updates and excerpting expired descriptions.
+- **One hourly run** does refresh, discovery and geocoding back to back, so a scale-to-zero database wakes once an hour instead of every few minutes.
+
+## Quick start
+
+Requires Node 22+ and pnpm.
 
 ```bash
 pnpm install
-cp .env.example .env.local      # then set BETTER_AUTH_SECRET and CRON_SECRET to random strings
+cp .env.example .env.local      # set BETTER_AUTH_SECRET and CRON_SECRET to random strings
 pnpm db:start                    # embedded Postgres (PGlite) on :5433; leave it running
-pnpm db:push                     # create tables
-pnpm db:seed                     # create Free / Week / Month / Quarter plans
-pnpm ingest yc                   # import startups (open YC directory, ~6k companies)
-pnpm ingest seed                 # register the starter Greenhouse/Lever/Ashby boards
+pnpm db:push && pnpm db:seed     # tables + Free / Week / Month / Quarter plans
+pnpm ingest yc                   # import ~6k startups from the open YC directory
+pnpm ingest seed                 # register the starter ATS boards
 pnpm ingest jobs-all             # fetch every board now
-pnpm ingest geocode 400          # place company HQs on the map (1 req/s, cached)
-pnpm dev
+pnpm dev                         # → http://localhost:3000
 ```
 
-Other ingestion commands: `pnpm ingest discover 60` (look for more ATS boards among imported startups), `pnpm ingest jobs 150` (refresh boards that are due), `pnpm ingest rediscover 300 <ISO time>` (recheck companies without a board against the newer systems: Workable, Recruitee, Personio, SmartRecruiters; pass the same cutoff to every batch of one pass). These run the same code as the scheduled jobs.
-
-**Signing in locally:** without `RESEND_API_KEY`, magic links are printed to the dev server console. To use the admin panel, put your email in `ADMIN_EMAILS`, sign in, then open `/admin`.
-
-**Checks:**
+Magic links print to the console when `RESEND_API_KEY` isn't set. Put your email in `ADMIN_EMAILS` to open `/admin`.
 
 ```bash
-pnpm test        # Vitest: ingestion, publishing guards, access control, payments/webhooks, resume scoring
-pnpm typecheck
-pnpm lint
-pnpm build
+pnpm test && pnpm typecheck && pnpm lint && pnpm build
 ```
 
-PGlite runs locally only. It accepts one connection at a time, so the local pool uses `max: 1`. Production uses ordinary Postgres.
+## Stack
+
+| Layer | Tech |
+|---|---|
+| **App** | Next.js 16 (App Router), React 19, TypeScript |
+| **UI** | Tailwind, shadcn/ui, MapLibre, `@vercel/og` for every OG image |
+| **Data** | Postgres (Neon in prod, PGlite locally) + Drizzle |
+| **Auth** | Better Auth: email magic links + Google |
+| **Payments** | Dodo Payments, webhook-driven entitlements |
+| **Email** | Resend |
+| **AI** | AI SDK via Vercel AI Gateway (resume review) |
+| **Agents** | MCP server via `mcp-handler`, `llms.txt`, markdown routes |
+| **Infra** | Vercel Functions + scheduled jobs |
 
 ---
 
-## How data collection works
+## Operator's manual
+
+Everything you need to run, deploy and maintain Remora.
+
+<details>
+<summary><b>More ingestion commands</b></summary>
+
+<br>
+
+```bash
+pnpm ingest geocode 400                     # place company HQs on the map (1 req/s, cached)
+pnpm ingest discover 60                     # look for more ATS boards among imported startups
+pnpm ingest jobs 150                        # refresh boards that are due
+pnpm ingest rediscover 300 <ISO time>       # recheck companies without a board against newer systems
+```
+
+`rediscover` checks Workable, Recruitee, Personio and SmartRecruiters; pass the same cutoff to every batch of one pass. These run the same code as the scheduled jobs.
+
+PGlite runs locally only. It accepts one connection at a time, so the local pool uses `max: 1`. Production uses ordinary Postgres.
+
+</details>
+
+<details>
+<summary><b>Data collection in detail</b></summary>
+
+<br>
 
 ```
 company boards ──► adapters (greenhouse / lever / ashby / workable / recruitee / smartrecruiters / personio)
@@ -66,7 +229,21 @@ company boards ──► adapters (greenhouse / lever / ashby / workable / recru
 - Only remote and hybrid roles are stored (`INGEST_INCLUDE_ONSITE=true` keeps onsite roles too).
 - Health for each source is tracked: last success, consecutive failures, counts and last error. See **Admin → Data & ingestion**, which also has buttons to run each job and a form to add a board.
 
-### Schedules ([vercel.json](vercel.json))
+**Storage**
+
+- Each description is stored once, as sanitized HTML. Plain text is derived from it when needed.
+- Each job stores a hash of its content. When a refresh finds a job unchanged, the existing description and search data are kept rather than rewritten. Only the small tracking columns change, so autovacuum reclaims the old versions.
+- `scripts/db-tune.ts` (run by `pnpm db:push`) sets `fillfactor = 70` on `jobs`, so most routine updates happen in place.
+- Seven days after a job expires, maintenance replaces its description with a short excerpt and drops its search data.
+
+</details>
+
+<details>
+<summary><b>Schedules</b></summary>
+
+<br>
+
+Defined in [vercel.json](vercel.json).
 
 | Schedule | Cadence | What it does |
 |---|---|---|
@@ -77,20 +254,12 @@ company boards ──► adapters (greenhouse / lever / ashby / workable / recru
 
 These are `path` schedules that send a GET with `Authorization: Bearer $CRON_SECRET`. Each route rejects any request without that header.
 
-The frequent work is grouped into one hourly run on purpose: a scale-to-zero database (Neon) then wakes once an hour instead of every few minutes, which keeps compute well inside free-tier hours.
+</details>
 
-### Storage
+<details>
+<summary><b>Premium and payments</b></summary>
 
-Remora is built to fit in a 1 GB free database. With about 6,400 jobs it takes ~120 MB.
-
-- Each description is stored once, as sanitized HTML. Plain text is derived from it when needed.
-- Each job stores a hash of its content. When a refresh finds a job unchanged, the existing description and search data are kept rather than rewritten. Only the small tracking columns change, so autovacuum reclaims the old versions.
-- `scripts/db-tune.ts` (run by `pnpm db:push`) sets `fillfactor = 70` on `jobs`, so most routine updates happen in place.
-- Seven days after a job expires, maintenance replaces its description with a short excerpt and drops its search data.
-
----
-
-## Premium and payments
+<br>
 
 - Plans, prices and features live in the `plans` table. Edit them in **Admin → Plans**; nothing is hardcoded.
 - Access is decided only by server-side subscription state, through `getEntitlements(userId)` in [src/lib/entitlements.ts](src/lib/entitlements.ts):
@@ -108,9 +277,12 @@ Remora is built to fit in a 1 GB free database. With about 6,400 jobs it takes ~
   - Advanced filters (salary, skill, department, sort by salary) are stripped from queries on the server.
 - Users can cancel at the end of the period on `/account/billing`, which also shows payment history and a link to the Dodo customer portal.
 
----
+</details>
 
-## Environment variables
+<details>
+<summary><b>Environment variables</b></summary>
+
+<br>
 
 All of them are listed with comments in [.env.example](.env.example).
 
@@ -133,9 +305,12 @@ All of them are listed with comments in [.env.example](.env.example).
 | `INGEST_REFRESH_HOURS` | no | hours between re-reads of each board; default 6 |
 | `DB_POOL_MAX` | no | default 5 per function instance |
 
----
+</details>
 
-## Deploying to Vercel
+<details>
+<summary><b>Deploying to Vercel</b></summary>
+
+<br>
 
 1. **Project:** import the repository into Vercel (framework: Next.js). The Pro plan is recommended: Hobby is for non-commercial use, and it limits schedules to 15-minute jitter.
 2. **Database:** add **Neon Postgres** from the Vercel Marketplace (Storage → Neon). It sets `DATABASE_URL` for you. Then create the schema and plans from your machine:
@@ -162,9 +337,12 @@ All of them are listed with comments in [.env.example](.env.example).
 7. **Domain:** add it under Project → Domains and update `NEXT_PUBLIC_SITE_URL` and `BETTER_AUTH_URL`.
 8. **Optional:** add `AI_GATEWAY_API_KEY` for the Premium AI resume review.
 
----
+</details>
 
-## What is not operational yet
+<details>
+<summary><b>What needs owner credentials</b></summary>
+
+<br>
 
 These features are built, but they need accounts or data that only the owner can provide:
 
@@ -175,7 +353,12 @@ These features are built, but they need accounts or data that only the owner can
 - **Founder data starts empty.** We found no source that permits bulk reuse of founder contact data, so none is scraped. Admins add founders by hand in **Admin → Companies & founders**, and every entry needs a public source URL and an email verification status. Founders can request removal at `/corrections`.
 - **Job coverage** grows as the hourly run finds more public ATS boards. Admins can also add boards by hand.
 
-## Project layout
+</details>
+
+<details>
+<summary><b>Project layout</b></summary>
+
+<br>
 
 ```
 src/app/            pages, API routes, admin (/admin), metadata routes (sitemap, robots, OG)
@@ -185,3 +368,14 @@ src/db/schema.ts    all tables
 scripts/            ingest CLI, plan seed, maplibre worker copy
 tests/              vitest
 ```
+
+Research, the feature comparison and the build checklist are in [docs/RESEARCH.md](docs/RESEARCH.md).
+
+</details>
+
+<br>
+
+<p align="center">
+  <a href="https://www.remora.works"><img width="44" alt="Remora" src="brand/remora-mark-180.png"></a><br>
+  <sub>Remote jobs, read straight from the source.</sub>
+</p>

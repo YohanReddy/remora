@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
+    { "name": "remora-db", "runtimeExecutable": "pnpm", "runtimeArgs": ["db:start"], "port": 5433 },
     { "name": "remora", "runtimeExecutable": "pnpm", "runtimeArgs": ["dev"], "port": 3000 }
   ]
 }
