@@ -1,4 +1,4 @@
-import { HalftoneChart } from "./halftone";
+import { ChartFrame, PanelHeading } from "./chart-frame";
 import { PublicDock, SiteDock } from "./site-dock";
 import { cn } from "@/lib/utils";
 
@@ -9,13 +9,9 @@ import { cn } from "@/lib/utils";
  */
 export function ChartPanel({ soundings = [], className, publicDock, children }: { soundings?: number[]; className?: string; publicDock?: boolean; children: React.ReactNode }) {
   return (
-    <div className="px-2 pt-2 sm:px-3 sm:pt-3">
-      <section className={cn("hero-panel relative isolate overflow-hidden rounded-[22px] sm:rounded-[28px]", className)}>
-        <HalftoneChart className="hero-chart absolute inset-0 -z-10 size-full" soundings={soundings} />
-        {publicDock ? <PublicDock /> : <SiteDock />}
-        {children}
-      </section>
-    </div>
+    <ChartFrame soundings={soundings} className={className} dock={publicDock ? <PublicDock /> : <SiteDock />}>
+      {children}
+    </ChartFrame>
   );
 }
 
@@ -41,14 +37,9 @@ export function PanelHeader({
 }) {
   return (
     <ChartPanel soundings={soundings} publicDock={publicDock}>
-      <div className="mx-auto max-w-6xl px-6 pt-6 pb-10 sm:px-10 sm:pt-10 sm:pb-14">
-        <div className={cn("hero-copy", !wide && "max-w-3xl")}>
-          {meta && <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11.5px] tracking-[0.06em] uppercase opacity-90">{meta}</p>}
-          <h1 className={cn("font-serif text-[2.9rem] leading-[0.95] tracking-[-0.02em] text-balance sm:text-[4.2rem]", meta && "mt-4")}>{title}</h1>
-          {intro && <div className="mt-4 max-w-2xl text-[15.5px] leading-relaxed font-medium opacity-95">{intro}</div>}
-        </div>
+      <PanelHeading title={title} intro={intro} meta={meta} wide={wide}>
         {children}
-      </div>
+      </PanelHeading>
     </ChartPanel>
   );
 }
