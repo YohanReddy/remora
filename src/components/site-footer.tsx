@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowUp } from "lucide-react";
-import { SAME_AS } from "@/lib/site";
+import { SAME_AS, SOCIALS } from "@/lib/site";
 import { CATEGORIES } from "@/lib/taxonomy";
 import { HalftoneWordmark } from "./halftone";
 
@@ -60,6 +60,11 @@ export function SiteFooter() {
           <Link key={href} href={href} className="transition-colors hover:text-foreground">
             {label}
           </Link>
+        ))}
+        {SOCIALS.map((s) => (
+          <a key={s.href} href={s.href} target="_blank" rel="me noopener" className="transition-colors hover:text-foreground">
+            {s.label}
+          </a>
         ))}
         <span className="inline-flex items-center gap-2">
           <span className="live-dot" aria-hidden />

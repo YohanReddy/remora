@@ -11,8 +11,14 @@ export const absUrl = (path: string) => `${SITE_URL}${path.startsWith("/") ? pat
 
 /** Public contact address. Set CONTACT_EMAIL; falls back to the address transactional email is sent from. */
 export const CONTACT_EMAIL = process.env.CONTACT_EMAIL || (process.env.EMAIL_FROM || "Remora <hello@remora.works>").match(/<([^>]+)>/)?.[1] || null;
-/** Optional public profiles (e.g. a GitHub org), comma-separated. Linked from the footer and Organization JSON-LD. */
-export const SAME_AS = (process.env.NEXT_PUBLIC_SAME_AS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+/** Remora's own social profiles, linked from the footer. */
+export const SOCIALS = [
+  { label: "X", href: "https://x.com/remoraWork" },
+  { label: "LinkedIn", href: "https://www.linkedin.com/company/remoraworks" },
+  { label: "Instagram", href: "https://www.instagram.com/remoraworks" },
+] as const;
+/** Public profiles for Organization JSON-LD: the socials plus any extra from NEXT_PUBLIC_SAME_AS (comma-separated, e.g. a GitHub org). */
+export const SAME_AS = [...new Set([...SOCIALS.map((s) => s.href), ...(process.env.NEXT_PUBLIC_SAME_AS ?? "").split(",").map((s) => s.trim()).filter(Boolean)])];
 /** Registered business address, published only when configured (CONTACT_ADDRESS_COUNTRY at minimum). */
 export const POSTAL_ADDRESS = process.env.CONTACT_ADDRESS_COUNTRY
   ? {
