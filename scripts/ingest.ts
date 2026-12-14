@@ -10,6 +10,9 @@
  *   pnpm ingest import-boards FILE [--dry-run] [--limit N] [--ingest]
  *                           register boards from {"greenhouse": ["slug", …], …}, through the quality gate
  *                           (src/ingest/board-import.ts). --ingest fetches the new boards' jobs right away.
+ *   pnpm ingest founders N [--dry-run] [--source yc|website] [--onsite]
+ *                           find founders of up to N hiring companies (remote roles first) on their YC page or
+ *                           own site and queue them for review at /admin/founders. Nothing goes live unreviewed.
  *   pnpm ingest clean-names [--apply]
  *                           strip board suffixes from board-only company names ("Acme Careers" → "Acme");
  *                           lists the changes unless --apply is given. Slugs (URLs) are kept.
@@ -22,13 +25,14 @@ import { addSource, discoverBoard, importYc, NEW_SOURCE_TYPES, runDiscovery, run
 import { pool } from "@/ingest/http";
 import { ADAPTERS, type SourceType } from "@/ingest/adapters";
 import { cleanCompanyName } from "@/ingest/normalize";
+import { runFounderImport } from "@/ingest/founders";
 import { db, t } from "@/db";
 import { eq } from "drizzle-orm";
 
 const argv = process.argv.slice(2);
 const flags = new Set(argv.filter((a) => a.startsWith("--")));
 const flagValue = (name: string) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
-const [cmd, arg, arg2, arg3] = argv.filter((a, i) => !a.startsWith("--") && argv[i - 1] !== "--limit");
+const [cmd, arg, arg2, arg3] = argv.filter((a, i) => !a.startsWith("--") && argv[i - 1] !== "--limit" && argv[i - 1] !== "--source");
 const n = arg ? Number(arg) : undefined;
 
 async function cleanNames(apply: boolean) {
@@ -118,8 +122,25 @@ async function main() {
     }
     case "geocode": console.log(await runGeocode({ limit: n ?? 40 })); break;
     case "import-boards": await importBoardsCmd(arg); break;
+    case "founders": {
+      const src = flagValue("--source");
+      if (src && src !== "yc" && src !== "website") throw new Error("--source must be yc or website");
+      const dryRun = flags.has("--dry-run");
+      const r = await runFounderImport({
+        limit: n ?? 100,
+        dryRun,
+        includeOnsite: flags.has("--onsite"),
+        sources: src ? [src as "yc" | "website"] : undefined,
+        onCompany: (c) => {
+          if (c.error) console.log(`  ! ${c.company}: ${c.error}`);
+          else if (c.found.length) console.log(`  ${c.company}: ${c.found.map((f) => `${f.name}${f.title ? ` (${f.title})` : ""} [${f.source}${f.linkedinUrl ? ", linkedin" : ""}${f.email ? ", email" : ""}]`).join("; ")}`);
+        },
+      });
+      console.log(dryRun ? "dry run, nothing written:" : "queued for review at /admin/founders:", r);
+      break;
+    }
     case "clean-names": await cleanNames(flags.has("--apply")); break;
-    default: console.log("usage: ingest yc|seed|discover|rediscover|jobs|jobs-all|geocode|import-boards [n]");
+    default: console.log("usage: ingest yc|seed|discover|rediscover|jobs|jobs-all|geocode|import-boards|founders|clean-names [n]");
   }
   console.log(`done in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
   process.exit(0);

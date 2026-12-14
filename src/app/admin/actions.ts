@@ -1,5 +1,5 @@
 "use server";
-import { eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db, t } from "@/db";
@@ -125,6 +125,39 @@ export async function adminRemoveFounder(id: number) {
   await requireAdmin();
   await db.update(t.founders).set({ removedAt: new Date(), email: null, linkedinUrl: null, twitterUrl: null }).where(eq(t.founders.id, id));
   revalidatePath("/admin/content");
+}
+
+/**
+ * Approve queued founders (founder_candidates → founders). A name that was removed before is never re-added:
+ * its candidate is rejected instead. Emails from the import were published on the company's own page.
+ */
+export async function adminReviewFounders(ids: number[], approve: boolean) {
+  await requireAdmin();
+  if (!ids.length) return { msg: "Nothing selected" };
+  const rows = await db.select().from(t.founderCandidates).where(and(inArray(t.founderCandidates.id, ids), eq(t.founderCandidates.status, "pending")));
+  if (!approve) {
+    await db.update(t.founderCandidates).set({ status: "rejected", reviewedAt: new Date() }).where(inArray(t.founderCandidates.id, rows.map((r) => r.id)));
+    revalidatePath("/admin/founders");
+    return { msg: `Rejected ${rows.length}` };
+  }
+  let added = 0;
+  let blocked = 0;
+  for (const r of rows) {
+    const existing = await db.query.founders.findFirst({ where: and(eq(t.founders.companyId, r.companyId), eq(t.founders.name, r.name)) });
+    if (existing?.removedAt) {
+      blocked++;
+      await db.update(t.founderCandidates).set({ status: "rejected", reviewedAt: new Date() }).where(eq(t.founderCandidates.id, r.id));
+      continue;
+    }
+    if (!existing) {
+      await db.insert(t.founders).values({ companyId: r.companyId, name: r.name, title: r.title, linkedinUrl: r.linkedinUrl, twitterUrl: r.twitterUrl, email: r.email, emailStatus: r.email ? "published" : null, source: r.source, sourceUrl: r.sourceUrl }).onConflictDoNothing();
+      added++;
+    }
+    await db.update(t.founderCandidates).set({ status: "approved", reviewedAt: new Date() }).where(eq(t.founderCandidates.id, r.id));
+  }
+  revalidatePath("/admin/founders");
+  revalidatePath("/admin/content");
+  return { msg: `Added ${added} founder${added === 1 ? "" : "s"}${blocked ? `; ${blocked} skipped because they were removed before` : ""}` };
 }
 
 export async function adminResolveRequest(id: number, status: "done" | "rejected") {

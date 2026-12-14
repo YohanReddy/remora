@@ -174,6 +174,7 @@ export const companies = pgTable(
     source: text("source").notNull(),
     sourceRef: text("source_ref"),
     atsCheckedAt: ts("ats_checked_at"),
+    foundersCheckedAt: ts("founders_checked_at"),
     createdAt: now("created_at"),
     updatedAt: now("updated_at"),
     lastVerifiedAt: ts("last_verified_at"),
@@ -212,6 +213,31 @@ export const founders = pgTable(
     updatedAt: now("updated_at"),
   },
   (t) => [index("founders_company_idx").on(t.companyId), uniqueIndex("founders_company_name_uq").on(t.companyId, t.name)],
+);
+
+/**
+ * Founders found by the import pipeline (src/ingest/founders.ts), waiting for an admin.
+ * Nothing here is shown to members: approving a row copies it into `founders`.
+ */
+export const founderCandidates = pgTable(
+  "founder_candidates",
+  {
+    id: serial("id").primaryKey(),
+    companyId: integer("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    title: text("title"),
+    linkedinUrl: text("linkedin_url"),
+    twitterUrl: text("twitter_url"),
+    // Only an address the company itself publishes on the page we read; never guessed.
+    email: text("email"),
+    source: text("source").notNull(), // yc | website
+    sourceUrl: text("source_url").notNull(),
+    evidence: text("evidence"), // the text we matched, so a reviewer can judge it without opening the page
+    status: text("status").notNull().default("pending"), // pending | approved | rejected
+    reviewedAt: ts("reviewed_at"),
+    createdAt: now("created_at"),
+  },
+  (t) => [index("founder_candidates_status_idx").on(t.status, t.companyId), uniqueIndex("founder_candidates_company_name_uq").on(t.companyId, t.name)],
 );
 
 /* ───────────────────────── Jobs ───────────────────────── */

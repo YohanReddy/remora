@@ -1,6 +1,7 @@
 "use client";
 import { useActionState, useState, useTransition } from "react";
-import { adminAddFounder, adminAddSource, adminExpireJob, adminRemoveFounder, adminResolveRequest, adminRun, adminSavePlan, adminSendCampaign, adminSetRole, adminReviewSource, adminToggleSource } from "@/app/admin/actions";
+import { adminAddFounder, adminAddSource, adminExpireJob, adminRemoveFounder, adminResolveRequest, adminReviewFounders, adminRun, adminSavePlan, adminSendCampaign, adminSetRole, adminReviewSource, adminToggleSource } from "@/app/admin/actions";
+import { toast } from "sonner";
 import { OptionSelect } from "./option-select";
 import { Button } from "./ui/button";
 import { Card, CardAction, CardContent, CardFooter, CardHeader, CardTitle } from "./ui/card";
@@ -113,6 +114,53 @@ export function FounderForm({ companyId }: { companyId: number }) {
       <Input name="sourceUrl" placeholder="Public source URL *" className="md:col-span-2" required />
       <div className="flex items-center gap-2 md:col-span-4"><Button size="sm" disabled={pending}>Save founder</Button>{state?.msg && <span className="text-xs text-muted-foreground">{state.msg}</span>}</div>
     </form></CardContent></Card>
+  );
+}
+
+type ReviewCandidate = { id: number; name: string; title: string | null; linkedinUrl: string | null; twitterUrl: string | null; email: string | null; source: string; sourceUrl: string; evidence: string | null };
+
+/** One company's queued founders: tick the right ones, then approve or reject them together. */
+export function FounderReviewGroup({ company, candidates }: { company: { name: string; slug: string; domain: string | null; remoteJobs: number; liveFounders: string[] }; candidates: ReviewCandidate[] }) {
+  // YC lists are reliable, so they start ticked; text matched on a website starts unticked.
+  const [picked, setPicked] = useState(() => new Set(candidates.filter((c) => c.source === "yc").map((c) => c.id)));
+  const [pending, start] = useTransition();
+  const ids = [...picked].filter((id) => candidates.some((c) => c.id === id));
+  const toggle = (id: number, on: boolean) => setPicked((p) => { const n = new Set(p); if (on) n.add(id); else n.delete(id); return n; });
+  // A toast, not inline text: the card leaves the page once its rows are handled.
+  const review = (approve: boolean, which: number[]) => start(async () => void toast(`${company.name}: ${(await adminReviewFounders(which, approve)).msg}`));
+  return (
+    <Card size="sm">
+      <CardHeader>
+        <CardTitle className="text-sm">
+          <a href={`/startups/company/${company.slug}`} target="_blank" rel="noopener" className="underline">{company.name}</a>
+          <span className="ml-2 font-normal text-muted-foreground">{company.domain ?? "no website"} · {company.remoteJobs} remote roles{company.liveFounders.length ? ` · live: ${company.liveFounders.join(", ")}` : ""}</span>
+        </CardTitle>
+        <CardAction className="flex gap-1">
+          <Button size="xs" disabled={pending || !ids.length} onClick={() => review(true, ids)}>Approve {ids.length || ""}</Button>
+          <Button size="xs" variant="ghost" disabled={pending} onClick={() => review(false, candidates.map((c) => c.id))}>Reject all</Button>
+        </CardAction>
+      </CardHeader>
+      <CardContent className="flex flex-col divide-y">
+        {candidates.map((c) => (
+          <label key={c.id} className="flex items-start gap-3 py-2 text-sm">
+            <Checkbox className="mt-0.5" checked={picked.has(c.id)} onCheckedChange={(v) => toggle(c.id, v === true)} aria-label={`Approve ${c.name}`} />
+            <div className="min-w-0 flex-1">
+              <div>
+                <span className="font-medium">{c.name}</span>
+                {c.title && <span className="text-muted-foreground"> · {c.title}</span>}
+              </div>
+              <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+                <a href={c.sourceUrl} target="_blank" rel="noopener" className="underline">{c.source === "yc" ? "YC page" : new URL(c.sourceUrl).pathname}</a>
+                {c.linkedinUrl && <a href={c.linkedinUrl} target="_blank" rel="noopener" className="underline">LinkedIn</a>}
+                {c.twitterUrl && <a href={c.twitterUrl} target="_blank" rel="noopener" className="underline">X</a>}
+                {c.email && <span>{c.email} (published)</span>}
+                {c.source === "website" && c.evidence && <span className="w-full">{c.evidence}</span>}
+              </div>
+            </div>
+          </label>
+        ))}
+      </CardContent>
+    </Card>
   );
 }
 

@@ -73,6 +73,11 @@ export function getText(url: string, opts?: { retries?: number; timeoutMs?: numb
   return request(url, "application/xml, text/xml, text/plain", (res) => res.text(), opts);
 }
 
+/** GET an HTML page with timeout + bounded retries. */
+export function getHtml(url: string, opts?: { retries?: number; timeoutMs?: number }): Promise<string> {
+  return request(url, "text/html, application/xhtml+xml", (res) => res.text(), opts);
+}
+
 /** Run async tasks with a concurrency cap. */
 export async function pool<T, R>(items: T[], limit: number, fn: (item: T, i: number) => Promise<R>): Promise<R[]> {
   const out: R[] = new Array(items.length);
