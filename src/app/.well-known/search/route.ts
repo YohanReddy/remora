@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 /** Search for Agents: `GET /.well-known/search?q=` → Markdown results across jobs and startups. */
 export async function GET(req: Request) {
   const q = (new URL(req.url).searchParams.get("q") ?? "").trim().slice(0, 120);
-  const headers = { "Content-Type": "text/markdown; charset=utf-8", "Cache-Control": "public, max-age=300", "Access-Control-Allow-Origin": "*", "X-Robots-Tag": "noindex" };
+  const headers = { "Content-Type": "text/markdown; charset=utf-8", "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400", "Access-Control-Allow-Origin": "*", "X-Robots-Tag": "noindex" };
   if (!q) {
     return new Response(`${agentFrontMatter()}# Search results for: (empty query)\n\nPass a query, e.g. \`${absUrl("/.well-known/search")}?q=senior+rust+engineer\`.\n`, { status: 400, headers });
   }

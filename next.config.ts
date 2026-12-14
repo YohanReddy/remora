@@ -35,6 +35,9 @@ const nextConfig: NextConfig = {
       },
       // Pages answer `Accept: text/markdown` with Markdown (see src/proxy.ts), so caches must key on Accept.
       { source: "/((?!api/|_next/|.*\\.[\\w]+$).*)", headers: [{ key: "Vary", value: "Accept" }] },
+      // Sitemaps list up to 40,000 URLs each and are rebuilt from the database on every fetch; crawlers re-read them
+      // often, and a few hours' delay for new jobs doesn't matter there.
+      { source: "/sitemap/:path*", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=21600, stale-while-revalidate=86400" }] },
       // Signed-out visitors and crawlers get public pages from Vercel's CDN: one render per page, country and hour.
       // src/proxy.ts puts the country in the cache key. This has to live here, not in the proxy: Vercel's cache
       // only reads headers from the function response or the project config, and headers the proxy adds are
@@ -44,6 +47,9 @@ const nextConfig: NextConfig = {
         missing: SESSION_COOKIES.map((key) => ({ type: "cookie" as const, key })),
         headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=3600, stale-while-revalidate=86400" }],
       })),
+      // Social/preview images are the same for everyone and costly to draw; src/proxy.ts leaves them out of the
+      // per-country key, so each one renders once a day. Last, so it wins over the page rule above.
+      { source: "/(.*)/opengraph-image(.*)", headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=86400, stale-while-revalidate=604800" }] },
     ];
   },
 };

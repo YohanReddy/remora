@@ -17,4 +17,5 @@ export const SESSION_COOKIES = ["better-auth.session_token", "__Secure-better-au
 /** Public pages that look the same for every signed-out visitor from one country (next.config.ts header sources). */
 export const CDN_CACHEABLE_SOURCES = ["/", "/about", "/job/:path*", "/jobs", "/jobs/:path*", "/startups", "/startups/:path*"];
 const CDN_CACHEABLE = /^\/(?:$|about$|job\/|jobs(?:$|\/)|startups(?:$|\/))/;
-export const isCdnCacheable = (pathname: string) => CDN_CACHEABLE.test(pathname);
+/** Pages that get the per-country cache key. Preview images don't vary by country, so they're cached once. */
+export const isCdnCacheable = (pathname: string) => CDN_CACHEABLE.test(pathname) && !pathname.includes("/opengraph-image");

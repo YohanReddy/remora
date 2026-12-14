@@ -25,7 +25,7 @@ export async function GET(req: Request) {
     headers: {
       "Content-Type": "text/markdown; charset=utf-8",
       Vary: "Accept",
-      "Cache-Control": body ? "public, max-age=300" : "no-store",
+      "Cache-Control": body ? "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400" : "public, max-age=300, s-maxage=3600",
       "X-Robots-Tag": "noindex",
     },
   });
