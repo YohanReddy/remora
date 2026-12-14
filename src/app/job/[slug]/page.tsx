@@ -11,6 +11,7 @@ import { db, t } from "@/db";
 import { CompanyLogo } from "@/components/company-logo";
 import { JobCard } from "@/components/job-card";
 import { SaveJobButton } from "@/components/save-job-button";
+import { SignupForm } from "@/components/signup-form";
 import { ShareButtons } from "@/components/share-button";
 import { Button } from "@/components/ui/button";
 import { ListCard, SectionHeading } from "@/components/surface";
@@ -285,6 +286,23 @@ export default async function JobPage({ params }: PageProps<"/job/[slug]">) {
             </dl>
             </CardContent>
           </Card>
+
+          {!user && (
+            <Card className="rounded-2xl">
+              <CardContent>
+                <div className="font-medium">Get jobs like this by email</div>
+                <p className="mt-1 mb-4 text-sm text-muted-foreground">Free account, one alert, new roles the morning after they&apos;re posted.</p>
+                <SignupForm
+                  next={jobPath(job)}
+                  cta="Sign up"
+                  choices={[
+                    ...(job.category && job.category !== "other" ? [{ name: `Remote ${categoryName(job.category)} jobs`, query: `category=${job.category}` }] : []),
+                    { name: `New jobs at ${job.company.name}`, query: `company=${encodeURIComponent(job.company.slug)}` },
+                  ]}
+                />
+              </CardContent>
+            </Card>
+          )}
 
           <Card className="rounded-2xl">
             <CardContent>

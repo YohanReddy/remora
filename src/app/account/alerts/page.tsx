@@ -7,8 +7,11 @@ import { AlertRowActions, DeleteSavedSearch } from "@/components/alert-actions";
 import { describeQuery as describe, queryString as toQs } from "@/lib/job-query";
 import { getViewer, requireUser } from "@/lib/session";
 
-export default async function AlertsPage() {
-  const user = await requireUser();
+export default async function AlertsPage({ searchParams }: PageProps<"/account/alerts">) {
+  const user = await requireUser("/account/alerts");
+  const sp = await searchParams;
+  const welcome = typeof sp.welcome === "string" ? sp.welcome : null;
+  const back = typeof sp.back === "string" && sp.back.startsWith("/") && !sp.back.startsWith("//") ? sp.back : null;
   const { ent } = await getViewer();
   const [alerts, searches] = await Promise.all([
     db.select().from(t.alerts).where(eq(t.alerts.userId, user.id)).orderBy(desc(t.alerts.createdAt)),
@@ -16,6 +19,28 @@ export default async function AlertsPage() {
   ]);
   return (
     <div className="space-y-10">
+      {welcome && (
+        <Card className="bg-subtle">
+          <CardContent>
+            <div className="font-medium">
+              {welcome === "created" ? "You're in. Your alert is on." : welcome === "full" ? "You're signed in." : "You're in."}
+            </div>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {welcome === "created"
+                ? "The first digest arrives the morning after new matching roles are posted. Edit or pause it below."
+                : welcome === "full"
+                  ? "Your plan's alerts are all in use, so we didn't add another. Delete one below to make room."
+                  : "We couldn't set up that alert. Create one from any search on the jobs page."}
+              {back && (
+                <>
+                  {" "}
+                  <Link href={back} className="font-medium text-foreground underline underline-offset-4">Back to where you were</Link>
+                </>
+              )}
+            </p>
+          </CardContent>
+        </Card>
+      )}
       <section>
         <div className="mb-1 flex items-center justify-between">
           <h1 className="text-2xl font-semibold tracking-[-0.03em]">Job alerts</h1>

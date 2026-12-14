@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { createAlert, saveSearch } from "@/app/actions";
 import type { JobQuery } from "@/db/schema";
+import { queryString, signupHref } from "@/lib/job-query";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "./ui/dialog";
 import { Input } from "./ui/input";
@@ -37,8 +38,8 @@ export function AlertButton({
   if (!signedIn)
     return (
       <Button asChild variant="outline" size="sm">
-        {/* Come back to this exact search after signing in, not to an unfiltered /jobs. */}
-        <Link href={`/login?next=${encodeURIComponent(params ? `${pathname}?${params}` : pathname)}`}>
+        {/* Sign up with this exact search as the alert, then come back to it rather than to an unfiltered /jobs. */}
+        <Link href={signupHref({ name: defaultName, query: queryString(query) }, params ? `${pathname}?${params}` : pathname)}>
           <Bell /> Get alerts
         </Link>
       </Button>

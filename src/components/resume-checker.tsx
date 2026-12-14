@@ -4,13 +4,17 @@ import Link from "next/link";
 import { useState } from "react";
 import type { ResumeAnalysis } from "@/lib/resume";
 import { resumeForm } from "@/lib/resume-file-client";
-import { SKILL_LABELS } from "@/lib/taxonomy";
+import type { AlertPreset } from "@/lib/job-query";
+import { CATEGORIES, SKILL_LABELS } from "@/lib/taxonomy";
+import { SignupForm } from "./signup-form";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "./ui/empty";
 import { Textarea } from "./ui/textarea";
+
+const alertChoices: AlertPreset[] = CATEGORIES.filter((c) => c.slug !== "other").map((c) => ({ name: `Remote ${c.name} jobs`, query: `category=${c.slug}` }));
 
 export function ResumeChecker({ signedIn, remaining, limit, premium }: { signedIn: boolean; remaining: number; limit: number; premium: boolean }) {
   const [file, setFile] = useState<File | null>(null);
@@ -23,10 +27,13 @@ export function ResumeChecker({ signedIn, remaining, limit, premium }: { signedI
   if (!signedIn)
     return (
       <Card className="mt-8 rounded-2xl [--card-spacing:--spacing(8)]">
-        <CardContent className="text-center">
-          <FileUp className="mx-auto size-6" />
-          <p className="mt-3 font-medium">Sign in to check your resume - free accounts get {limit || 3} checks a month.</p>
-          <Button asChild className="mt-4"><Link href="/login?next=/resume-checker">Sign in</Link></Button>
+        <CardContent>
+          <div className="text-center">
+            <FileUp className="mx-auto size-6" />
+            <p className="mt-3 font-medium">Create a free account to check your resume: {limit || 3} checks a month.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Add a job alert too, and new roles in your field arrive by email.</p>
+          </div>
+          <SignupForm className="mx-auto mt-5 max-w-md text-left" choices={alertChoices} optional next="/resume-checker" />
         </CardContent>
       </Card>
     );

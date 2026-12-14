@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { HalftoneChart } from "@/components/halftone";
 import { HeroSearch } from "@/components/hero-search";
+import { SignupForm } from "@/components/signup-form";
 import { SiteDock } from "@/components/site-dock";
 import { logoFor, topHiringCompanies } from "@/lib/companies";
 import { formatSalary, nf, remoteLabel, timeAgo } from "@/lib/format";
@@ -197,6 +198,20 @@ async function Landing() {
               ))}
             </ul>
           </div>
+        </section>
+
+        {/* The free account: pick a field from the chart above, get its new roles by email. */}
+        <section className="mb-6 grid gap-6 rounded-2xl border p-6 md:grid-cols-[1fr_minmax(0,26rem)] md:items-center md:p-8">
+          <div>
+            <h2 className="font-serif text-[2.2rem] leading-[1] tracking-[-0.02em] md:text-[2.6rem]">Get the next ones by email.</h2>
+            <p className="mt-2 text-[15px] text-muted-foreground">A free account with a job alert. New roles, daily, the morning after they&apos;re posted.</p>
+          </div>
+          <SignupForm
+            choices={[
+              ...categories.map((f) => ({ name: `Remote ${CATEGORY_BY_SLUG.get(f.category!)?.name ?? f.category} jobs`, query: `category=${f.category}` })),
+              { name: "All new remote jobs", query: "", frequency: "weekly" as const },
+            ]}
+          />
         </section>
 
         {/* Premium, said once and quietly. */}

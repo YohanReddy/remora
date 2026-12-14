@@ -41,8 +41,8 @@ export function PublicDock() {
           <Link href="/login" className="rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors hover:bg-white/10">
             Sign in
           </Link>
-          <Link href="/pricing" className="rounded-full bg-[var(--hero-fg)] px-3.5 py-1.5 text-[13px] font-semibold text-[var(--hero-deep)] transition-opacity hover:opacity-90">
-            Get full access
+          <Link href="/signup" className="rounded-full bg-[var(--hero-fg)] px-3.5 py-1.5 text-[13px] font-semibold text-[var(--hero-deep)] transition-opacity hover:opacity-90">
+            Sign up free
           </Link>
         </>
       }

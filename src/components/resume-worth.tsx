@@ -3,10 +3,13 @@ import { ArrowRight, Check, FileUp, Link2, Loader2, Trophy } from "lucide-react"
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { categoryName } from "@/lib/format";
 import { countryName } from "@/lib/geo";
+import { signupHref } from "@/lib/job-query";
 import type { PayBand, Valuation } from "@/lib/resume-worth";
 import { resumeForm } from "@/lib/resume-file-client";
 import { cn } from "@/lib/utils";
+import { SignupForm } from "./signup-form";
 import { Button } from "./ui/button";
 
 const usdK = (n: number) => `$${Math.round(n / 1000).toLocaleString("en-US")}K`;
@@ -117,7 +120,7 @@ function Result({ id, token, v, signedIn }: { id: string; token: string; v: Valu
   const upside = v.fixes.reduce((a, f) => a + f.upliftUsd, 0);
 
   const join = async () => {
-    if (!signedIn) return router.push(`/login?next=${encodeURIComponent(`/resume-worth?claim=${id}`)}`);
+    if (!signedIn) return router.push(signupHref(null, `/resume-worth?claim=${id}`));
     setJoining(true);
     const r = await fetch(`/api/resume-worth/${id}/board`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token }) });
     const j = await r.json();
@@ -169,6 +172,20 @@ function Result({ id, token, v, signedIn }: { id: string; token: string; v: Valu
         </div>
       )}
 
+      {!signedIn && (
+        <div className="border-t px-5 py-5 sm:px-8">
+          <h3 className="font-medium">Get roles that pay this by email</h3>
+          <p className="mt-1 mb-3 text-[13px] text-muted-foreground">A free account with a job alert for your field and level.</p>
+          <SignupForm
+            next={`/resume-worth/${id}`}
+            choices={[
+              ...(p.category !== "other" ? [{ name: `Remote ${categoryName(p.category)} jobs${p.level ? `, ${LEVEL[p.level] ?? p.level}` : ""}`, query: `category=${p.category}${p.level ? `&level=${p.level}` : ""}` }] : []),
+              { name: "All new remote jobs", query: "", frequency: "weekly" as const },
+            ]}
+          />
+        </div>
+      )}
+
       <div className="flex flex-col gap-2 border-t bg-subtle px-5 py-4 sm:flex-row sm:items-center sm:px-8">
         {joined ? (
           <span className="inline-flex items-center gap-2 text-sm font-medium">
@@ -177,7 +194,7 @@ function Result({ id, token, v, signedIn }: { id: string; token: string; v: Valu
         ) : (
           <Button onClick={join} disabled={joining}>
             {joining ? <Loader2 className="animate-spin" /> : <Trophy />}
-            {signedIn ? "Join the leaderboard" : "Sign in to join the leaderboard"}
+            {signedIn ? "Join the leaderboard" : "Sign up free to join the leaderboard"}
           </Button>
         )}
         <Button variant="outline" onClick={share}>
