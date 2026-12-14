@@ -7,7 +7,6 @@ import { SignupForm } from "@/components/signup-form";
 import { authProviders } from "@/lib/auth";
 import { describeQuery, queryFromParams, signupFinishUrl, type AlertPreset } from "@/lib/job-query";
 import { getSession } from "@/lib/session";
-import { CATEGORIES } from "@/lib/taxonomy";
 
 export const metadata: Metadata = {
   title: "Sign up free",
@@ -16,15 +15,9 @@ export const metadata: Metadata = {
 };
 
 const PERKS = [
-  { icon: Bell, title: "A job alert", body: "New roles that match, in your inbox daily or weekly." },
+  { icon: Bell, title: "A job alert", body: "Your first matches within the hour, then new roles daily or weekly." },
   { icon: Bookmark, title: "Saved jobs and companies", body: "Keep a shortlist and come back to it." },
   { icon: FileCheck2, title: "3 resume checks a month", body: "See how applicant tracking systems read you." },
-];
-
-/** Broad alerts for a visitor who came here without a search in hand. */
-const CHOICES: AlertPreset[] = [
-  { name: "All new remote jobs", query: "", frequency: "weekly" },
-  ...CATEGORIES.filter((c) => c.slug !== "other").map((c) => ({ name: `Remote ${c.name} jobs`, query: `category=${c.slug}` })),
 ];
 
 export default async function SignupPage({ searchParams }: PageProps<"/signup">) {
@@ -38,7 +31,7 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
     alertQs !== undefined ? { name: (str(sp.name) || describeQuery(queryFromParams(new URLSearchParams(alertQs)))).slice(0, 80), query: alertQs } : null;
 
   // Already signed in: skip the form and do what it would have done.
-  if ((await getSession())?.user) redirect(alert ? signupFinishUrl(alert, next) : (next ?? "/dashboard"));
+  if ((await getSession())?.user) redirect(signupFinishUrl(alert, next));
 
   return (
     <ChartPanel>
@@ -52,7 +45,8 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
           {alert ? (
             <SignupForm alert={alert} next={next} google={authProviders.google} cta="Start my alert" />
           ) : (
-            <SignupForm choices={CHOICES} optional next={next} google={authProviders.google} />
+            // No alert in hand: the welcome step after confirming asks what role and where from.
+            <SignupForm next={next} google={authProviders.google} />
           )}
         </PanelInset>
         <ul className="hero-copy mt-8 grid gap-4 sm:grid-cols-3">

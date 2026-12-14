@@ -46,7 +46,7 @@ export function SignupForm({
       <Alert className={className}>
         <Mail />
         <AlertTitle>Check {email} to confirm.</AlertTitle>
-        <AlertDescription>{chosen ? `Your alert for “${chosen.name}” starts when you click the link.` : "Click the link to finish signing up."} It expires in 15 minutes.</AlertDescription>
+        <AlertDescription>Click the link and answer two quick questions; your first matches{chosen ? ` for “${chosen.name}”` : ""} arrive within the hour. It expires in 15 minutes.</AlertDescription>
       </Alert>
     );
 

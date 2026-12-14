@@ -16,6 +16,7 @@ export function OptionSelect({
   defaultValue,
   onValueChange,
   anyLabel,
+  placeholder,
   name,
   disabled,
   size,
@@ -28,6 +29,8 @@ export function OptionSelect({
   defaultValue?: string;
   onValueChange?: (v: string | undefined) => void;
   anyLabel?: string;
+  /** Shown while nothing is picked (when there is no `anyLabel`). */
+  placeholder?: string;
   name?: string;
   disabled?: boolean;
   size?: "sm" | "default";
@@ -41,7 +44,7 @@ export function OptionSelect({
   return (
     <Select name={name} disabled={disabled} {...state} onValueChange={(v) => onValueChange?.(v === ANY ? undefined : v)}>
       <SelectTrigger id={id} size={size} aria-label={ariaLabel} className={className}>
-        <SelectValue placeholder={anyLabel} />
+        <SelectValue placeholder={anyLabel ?? placeholder} />
       </SelectTrigger>
       <SelectContent position="popper">
         <SelectGroup>

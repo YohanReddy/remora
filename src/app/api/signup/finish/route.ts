@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, count, eq, sql } from "drizzle-orm";
 import { db, t } from "@/db";
 import { addAlert } from "@/lib/alerts";
 import { queryFromParams } from "@/lib/job-query";
@@ -7,7 +7,8 @@ import { absUrl } from "@/lib/site";
 
 /**
  * The magic link from /signup (and the sign-up cards) lands here once the email is confirmed.
- * It creates the job alert the visitor picked, then sends them on.
+ * An account with no alert yet goes to /welcome, which asks two questions (pre-filled from the alert the
+ * visitor picked) and creates the first alert. Otherwise this creates the picked alert, then sends them on.
  */
 export async function GET(req: Request) {
   const url = new URL(req.url);
@@ -15,6 +16,16 @@ export async function GET(req: Request) {
   const next = rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : null;
   const s = await getSession();
   if (!s?.user) return Response.redirect(absUrl(`/signup?${url.searchParams}`), 303);
+
+  const [{ n }] = await db.select({ n: count() }).from(t.alerts).where(eq(t.alerts.userId, s.user.id));
+  if (n === 0) {
+    const to = new URLSearchParams();
+    for (const k of ["alert", "freq", "next"]) {
+      const v = url.searchParams.get(k);
+      if (v !== null) to.set(k, v);
+    }
+    return Response.redirect(absUrl(`/welcome${to.size ? `?${to}` : ""}`), 303);
+  }
 
   const alert = url.searchParams.get("alert");
   if (alert === null) return Response.redirect(absUrl(next ?? "/dashboard"), 303);

@@ -204,7 +204,7 @@ async function Landing() {
         <section className="mb-6 grid gap-6 rounded-2xl border p-6 md:grid-cols-[1fr_minmax(0,26rem)] md:items-center md:p-8">
           <div>
             <h2 className="font-serif text-[2.2rem] leading-[1] tracking-[-0.02em] md:text-[2.6rem]">Get the next ones by email.</h2>
-            <p className="mt-2 text-[15px] text-muted-foreground">A free account with a job alert. New roles, daily, the morning after they&apos;re posted.</p>
+            <p className="mt-2 text-[15px] text-muted-foreground">A free account with a job alert. Your first matches within the hour, then new roles every morning.</p>
           </div>
           <SignupForm
             choices={[

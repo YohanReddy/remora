@@ -10,7 +10,10 @@ import type { JobQuery } from "@/db/schema";
 import { getEntitlements } from "@/lib/entitlements";
 import { getSession } from "@/lib/session";
 import { COUNTRY_BY_CODE } from "@/lib/geo";
-import { addAlert, cleanQuery, type AlertInput } from "@/lib/alerts";
+import { addAlert, cleanQuery, sendFirstAlert, type AlertInput } from "@/lib/alerts";
+import { CATEGORY_BY_SLUG } from "@/lib/taxonomy";
+import { queryFromParams, WORLDWIDE } from "@/lib/job-query";
+import { after } from "next/server";
 import { COUNTRY_COOKIE } from "@/lib/visitor";
 
 async function uid() {
@@ -44,6 +47,59 @@ export async function createAlert(input: AlertInput) {
   const r = await addAlert(userId, input);
   if ("ok" in r) revalidatePath("/account/alerts");
   return r;
+}
+
+/**
+ * The welcome step after sign-up: the two answers (role, where you can work from) become the first alert,
+ * and its first matches are emailed right away. Other filters from the page they signed up on (a company,
+ * a level) carry over from `preset`.
+ */
+export async function startFirstAlert(_: unknown, form: FormData) {
+  const userId = await uid();
+  if (!userId) return { error: "Your sign-in expired. Sign in again." };
+  const role = String(form.get("role") ?? "");
+  const keyword = String(form.get("keyword") ?? "").trim().slice(0, 120);
+  const where = String(form.get("where") ?? "").toUpperCase();
+  const rawNext = String(form.get("next") ?? "");
+  const next = rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : null;
+
+  const query = queryFromParams(new URLSearchParams(String(form.get("preset") ?? "")));
+  delete query.category;
+  delete query.q;
+  delete query.country;
+  delete query.worldwide;
+  let roleLabel: string;
+  if (role === "keyword") {
+    if (!keyword) return { error: "Type a job title or skill, or pick a field." };
+    query.q = keyword;
+    roleLabel = `“${keyword}”`;
+  } else if (role && role !== "any") {
+    const cat = CATEGORY_BY_SLUG.get(role);
+    if (!cat) return { error: "Pick a field." };
+    query.category = cat.slug;
+    roleLabel = cat.name;
+  } else roleLabel = "All remote";
+
+  const country = COUNTRY_BY_CODE.get(where) ?? null;
+  if (country) query.country = country.code;
+  else if (where === WORLDWIDE) query.worldwide = true;
+  if (country) {
+    // Same as the profile's "I can work from": search and job pages use it too.
+    await db.update(t.user).set({ country: country.code, updatedAt: new Date() }).where(eq(t.user.id, userId));
+    (await cookies()).set(COUNTRY_COOKIE, country.code, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+  }
+
+  const name = `${roleLabel} jobs${country ? ` · open to ${country.name}` : where === WORLDWIDE ? " · worldwide" : ""}`;
+  const r = await addAlert(userId, { name, query, frequency: form.get("freq") === "weekly" ? "weekly" : "daily" });
+  if (r.error === "limit") redirect(`/account/alerts?welcome=full`);
+  const id = r.id;
+  if (!id) return { error: "We couldn't set up that alert. Try a different field." };
+  // Within seconds normally; the hourly job retries if this doesn't get through.
+  after(() => sendFirstAlert(id).catch((e) => console.error("[first-alert]", e)));
+  revalidatePath("/account/alerts");
+  const to = new URLSearchParams({ welcome: "created" });
+  if (next) to.set("back", next);
+  redirect(`/account/alerts?${to}`);
 }
 
 export async function setAlertActive(id: number, active: boolean) {

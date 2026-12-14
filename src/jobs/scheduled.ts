@@ -2,7 +2,7 @@ import { lt, sql } from "drizzle-orm";
 import { db, t } from "@/db";
 import { expireStale, runJobIngestion } from "@/ingest/run";
 import { importYc, retryDiscovery, runDiscovery, runGeocode } from "@/ingest/startups";
-import { runAlerts } from "@/lib/alerts";
+import { runAlerts, runFirstAlerts } from "@/lib/alerts";
 import { expireLapsedSubscriptions } from "@/lib/payments";
 
 /**
@@ -17,12 +17,15 @@ import { expireLapsedSubscriptions } from "@/lib/payments";
  * INGEST_QUIET_REFRESH_HOURS (default 24); each run picks the boards that are due, mixed with never-fetched ones.
  */
 export async function hourly() {
+  // New sign-ups' first matches go out before the long ingestion run, and again after it in case it brought some.
+  const firstAlerts = await runFirstAlerts();
   // Bounded by time, not count: at this concurrency runs measured 8-19 boards/s, so 150s covers ~1,200-2,800 boards.
   const jobs = await runJobIngestion({ limit: 3000, concurrency: 8, deadlineMs: 150_000 });
   const discovery = await runDiscovery({ limit: 30 });
   const discoveryRetry = await retryDiscovery({ limit: 10 });
   const geocode = await runGeocode({ limit: 20 });
-  return { jobs, discovery, discoveryRetry, geocode };
+  const firstAlertsAfter = await runFirstAlerts();
+  return { firstAlerts, jobs, discovery, discoveryRetry, geocode, firstAlertsAfter };
 }
 
 export const startups = () => importYc();

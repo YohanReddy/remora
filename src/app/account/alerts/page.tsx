@@ -27,7 +27,7 @@ export default async function AlertsPage({ searchParams }: PageProps<"/account/a
             </div>
             <p className="mt-1 text-sm text-muted-foreground">
               {welcome === "created"
-                ? "The first digest arrives the morning after new matching roles are posted. Edit or pause it below."
+                ? `Your first matches are on their way to ${user.email}, within the hour. After that, new roles arrive ${alerts[0]?.frequency === "weekly" ? "weekly" : "each morning"}. Edit or pause it below.`
                 : welcome === "full"
                   ? "Your plan's alerts are all in use, so we didn't add another. Delete one below to make room."
                   : "We couldn't set up that alert. Create one from any search on the jobs page."}

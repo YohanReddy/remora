@@ -35,6 +35,9 @@ export function queryFromParams(sp: URLSearchParams): JobQuery {
   return q;
 }
 
+/** "Anywhere" in the welcome step's where-you-can-work-from question: only roles open worldwide. */
+export const WORLDWIDE = "WW";
+
 /** A job alert to create once a new account confirms its email: a /jobs query string and the alert's name. */
 export type AlertPreset = { name: string; query: string; frequency?: "daily" | "weekly" };
 

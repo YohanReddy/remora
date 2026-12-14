@@ -308,7 +308,7 @@ export default async function JobPage({ params }: PageProps<"/job/[slug]">) {
             <Card className="rounded-2xl">
               <CardContent>
                 <div className="font-medium">Get jobs like this by email</div>
-                <p className="mt-1 mb-4 text-sm text-muted-foreground">Free account, one alert, new roles the morning after they&apos;re posted.</p>
+                <p className="mt-1 mb-4 text-sm text-muted-foreground">Free account, one alert. First matches within the hour, then new roles every morning.</p>
                 <SignupForm
                   next={jobPath(job)}
                   cta="Sign up"
