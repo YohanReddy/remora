@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { docxText } from "@/lib/resume-file";
+import { docxText, resumeFromForm, ResumeFileError } from "@/lib/resume-file";
+import { MAX_RESUME_CHARS, MAX_RESUME_PAGES, submittedText } from "@/lib/resume-text";
 import { boardName, inferProfile, valueAt, yearsOfExperience } from "@/lib/resume-worth";
 
 const now = new Date("2026-12-01");
@@ -48,4 +49,25 @@ it("boardName shortens surnames", () => {
 it("ignores degree dates when counting years", () => {
   const p = inferProfile("Ana\nSoftware Engineer\nExperience\nAcme Jan 2021 - Dec 2025\nEducation\nBSc, 2014 - 2018\nSkills\nGo", null);
   expect(p.years).toBe(5);
+});
+
+describe("resume text from the browser", () => {
+  it("accepts text the browser extracted, capped and with a sane page count", () => {
+    expect(submittedText("Jane Doe\nEngineer", "2")).toEqual({ text: "Jane Doe\nEngineer", pages: 2 });
+    expect(submittedText("x".repeat(MAX_RESUME_CHARS + 500), "999")).toEqual({ text: "x".repeat(MAX_RESUME_CHARS), pages: MAX_RESUME_PAGES });
+    expect(submittedText("text", "nope")?.pages).toBe(1);
+    expect(submittedText("   ", "1")).toBeNull();
+    expect(submittedText(null, "1")).toBeNull();
+  });
+  it("prefers sent text over the file and falls back to the file", async () => {
+    const withText = new FormData();
+    withText.set("text", "Jane Doe");
+    withText.set("pages", "1");
+    withText.set("file", new File(["not a pdf"], "r.pdf"));
+    await expect(resumeFromForm(withText)).resolves.toEqual({ text: "Jane Doe", pages: 1 });
+    const fileOnly = new FormData();
+    fileOnly.set("file", new File(["not a pdf"], "r.pdf"));
+    await expect(resumeFromForm(fileOnly)).rejects.toBeInstanceOf(ResumeFileError);
+    await expect(resumeFromForm(new FormData())).rejects.toThrow("Upload a PDF or DOCX file.");
+  });
 });

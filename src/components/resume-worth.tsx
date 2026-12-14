@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { countryName } from "@/lib/geo";
 import type { PayBand, Valuation } from "@/lib/resume-worth";
+import { resumeForm } from "@/lib/resume-file-client";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 
@@ -28,9 +29,13 @@ export function ResumeWorth({ signedIn }: { signedIn: boolean }) {
     if (!f) return input.current?.click();
     setBusy(true);
     setErr(null);
-    const fd = new FormData();
-    fd.set("file", f);
     try {
+      let fd: FormData;
+      try {
+        fd = await resumeForm(f);
+      } catch (e) {
+        return setErr((e as Error).message);
+      }
       const r = await fetch("/api/resume-worth", { method: "POST", body: fd });
       const j = await r.json();
       if (!r.ok) return setErr(j.error ?? "Something went wrong. Try again.");

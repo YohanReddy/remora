@@ -3,6 +3,7 @@ import { AlertTriangle, CheckCircle2, CircleAlert, FileUp, Loader2, Sparkles, XC
 import Link from "next/link";
 import { useState } from "react";
 import type { ResumeAnalysis } from "@/lib/resume";
+import { resumeForm } from "@/lib/resume-file-client";
 import { SKILL_LABELS } from "@/lib/taxonomy";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { Badge } from "./ui/badge";
@@ -34,9 +35,13 @@ export function ResumeChecker({ signedIn, remaining, limit, premium }: { signedI
     if (!file) return;
     setBusy(true);
     setErr(null);
-    const fd = new FormData();
-    fd.set("file", file);
-    if (jd.trim()) fd.set("jobDescription", jd);
+    let fd: FormData;
+    try {
+      fd = await resumeForm(file, jd.trim() ? { jobDescription: jd } : {});
+    } catch (e) {
+      setBusy(false);
+      return setErr({ msg: (e as Error).message });
+    }
     const r = await fetch("/api/resume", { method: "POST", body: fd });
     const j = await r.json();
     setBusy(false);

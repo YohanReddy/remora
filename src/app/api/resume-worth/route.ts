@@ -3,7 +3,7 @@ import { and, count, eq, gte } from "drizzle-orm";
 import { headers } from "next/headers";
 import { db, t } from "@/db";
 import { analyzeResume } from "@/lib/resume";
-import { ResumeFileError, resumeText } from "@/lib/resume-file";
+import { resumeFromForm, ResumeFileError } from "@/lib/resume-file";
 import { matchingRoles, pricedFixes, priceBand, readProfile, valueAt, type Valuation } from "@/lib/resume-worth";
 import { getSession } from "@/lib/session";
 
@@ -24,12 +24,11 @@ export async function POST(req: Request) {
     .where(and(eq(t.resumeValuations.visitor, visitor), gte(t.resumeValuations.createdAt, new Date(Date.now() - 86_400_000))));
   if (used >= limit) return Response.json({ error: s?.user ? `That's ${limit} valuations today. Try again tomorrow.` : `That's ${limit} valuations today. Sign in for more.` }, { status: 429 });
 
-  const file = (await req.formData()).get("file");
-  if (!(file instanceof File)) return Response.json({ error: "Upload a PDF or DOCX file." }, { status: 400 });
+  // The browser normally sends the text it read from the file; the server parses the file only as a fallback.
   let text: string;
   let pages: number;
   try {
-    ({ text, pages } = await resumeText(file));
+    ({ text, pages } = await resumeFromForm(await req.formData()));
   } catch (e) {
     if (e instanceof ResumeFileError) return Response.json({ error: e.message }, { status: 400 });
     throw e;

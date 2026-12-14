@@ -1,14 +1,13 @@
 import { and, count, eq, gte } from "drizzle-orm";
 import { generateText, Output } from "ai";
-import { extractText, getDocumentProxy } from "unpdf";
 import { z } from "zod";
 import { db, t } from "@/db";
 import { getEntitlements } from "@/lib/entitlements";
 import { analyzeResume } from "@/lib/resume";
+import { resumeFromForm, ResumeFileError } from "@/lib/resume-file";
 import { getSession } from "@/lib/session";
 
 export const maxDuration = 60;
-const MAX_BYTES = 5 * 1024 * 1024;
 
 const aiSchema = z.object({
   summary: z.string().describe("Two-sentence overall assessment"),
@@ -27,22 +26,15 @@ export async function POST(req: Request) {
     return Response.json({ error: `You've used all ${ent.features.resumeChecksPerMonth} checks this month.`, upgrade: !ent.premium }, { status: 402 });
 
   const form = await req.formData();
-  const file = form.get("file");
   const jd = String(form.get("jobDescription") ?? "").slice(0, 8000) || null;
-  if (!(file instanceof File) || file.size === 0) return Response.json({ error: "Upload a PDF file." }, { status: 400 });
-  if (file.size > MAX_BYTES) return Response.json({ error: "PDF must be under 5 MB." }, { status: 400 });
-  const buf = new Uint8Array(await file.arrayBuffer());
-  if (String.fromCharCode(...buf.slice(0, 4)) !== "%PDF") return Response.json({ error: "That file isn't a PDF." }, { status: 400 });
-
-  let text = "";
-  let pages = 1;
+  // The browser normally sends the text it read from the PDF; the server parses the file only as a fallback.
+  let text: string;
+  let pages: number;
   try {
-    const pdf = await getDocumentProxy(buf);
-    const r = await extractText(pdf, { mergePages: true });
-    text = Array.isArray(r.text) ? r.text.join("\n") : r.text;
-    pages = r.totalPages;
-  } catch {
-    return Response.json({ error: "We couldn't read that PDF. Try exporting it again." }, { status: 400 });
+    ({ text, pages } = await resumeFromForm(form));
+  } catch (e) {
+    if (e instanceof ResumeFileError) return Response.json({ error: e.message }, { status: 400 });
+    throw e;
   }
 
   const analysis = analyzeResume(text, pages, jd);

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { decodeEntities } from "@/lib/entities";
 import { parseLocation, REGION_COUNTRIES } from "@/lib/geo";
 import { CATEGORIES } from "@/lib/taxonomy";
 
@@ -49,16 +50,7 @@ export type NormalizedJob = {
 
 /* ─── text helpers ─── */
 
-const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", "#39": "'" };
-export function decodeEntities(s: string) {
-  return s.replace(/&(#x?[0-9a-f]+|[a-z]+|#39);/gi, (m, e: string) => {
-    if (e[0] === "#") {
-      const n = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
-      return Number.isFinite(n) ? String.fromCodePoint(n) : m;
-    }
-    return ENTITIES[e.toLowerCase()] ?? m;
-  });
-}
+export { decodeEntities };
 
 /** Allow-list HTML sanitizer: keeps basic formatting, strips scripts/styles/attributes. */
 export function sanitizeHtml(html: string): string {
