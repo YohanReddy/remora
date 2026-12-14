@@ -56,6 +56,6 @@ jobs:
           NODE_ENV: production
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-          EMAIL_FROM: "Remora <hello@remora.works>"
+          EMAIL_FROM: "Remora <hello@send.remora.works>"
           NEXT_PUBLIC_SITE_URL: https://www.remora.works
           INGEST_USER_AGENT: "RemoraBot/1.0 (+https://www.remora.works/about)"
