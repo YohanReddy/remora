@@ -7,6 +7,7 @@
     "render": "remotion render src/index.ts Launch out/remora-launch.mp4 --codec=h264 --crf=16",
     "render:vertical": "remotion render src/index.ts LaunchVertical out/remora-launch-vertical.mp4 --codec=h264 --crf=16",
     "music": "node scripts/music.mjs",
+    "cover": "remotion still src/index.ts ReelCover out/reel-cover.png && remotion still src/index.ts ReelCover out/reel-cover.jpg --image-format=jpeg --jpeg-quality=95",
     "still": "remotion still src/index.ts Launch"
   },
   "dependencies": {

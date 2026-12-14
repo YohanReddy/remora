@@ -224,7 +224,7 @@ export const HeroPanel: React.FC<{ cy?: number; ring?: number; speed?: number; r
   );
   return (
     <AbsoluteFill style={{ background: C.paper }}>
-      <div style={{ position: "absolute", inset, borderRadius: 40, overflow: "hidden", background: C.panel, color: C.heroFg, textShadow: C.heroShadow }}>
+      <div style={{ position: "absolute", inset, borderRadius: inset ? 40 : 0, overflow: "hidden", background: C.panel, color: C.heroFg, textShadow: C.heroShadow }}>
         <FrameCanvas width={W - inset * 2} height={H - inset * 2} draw={draw} />
         {children}
       </div>
