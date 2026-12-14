@@ -6,7 +6,7 @@ import { headers } from "next/headers";
 import { notFound, permanentRedirect } from "next/navigation";
 import { after } from "next/server";
 import { and, eq } from "drizzle-orm";
-import { ArrowRight, ArrowUpRight, CircleSlash, Globe, Lock } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Bell, CircleSlash, Globe, Lock } from "lucide-react";
 import { db, t } from "@/db";
 import { CompanyLogo } from "@/components/company-logo";
 import { JobCard } from "@/components/job-card";
@@ -22,6 +22,7 @@ import { logoFor } from "@/lib/companies";
 import { categoryName, formatDate, formatSalary, levelName, nf, remoteLabel, skillName, timeAgo, typeName } from "@/lib/format";
 import { countryName, eligibility } from "@/lib/geo";
 import { getJob, jobPath, parseJobParam, isStale, similarJobs } from "@/lib/jobs";
+import { type AlertPreset, signupHref } from "@/lib/job-query";
 import { getViewer } from "@/lib/session";
 import { absUrl } from "@/lib/site";
 import { visitorGeo } from "@/lib/visitor";
@@ -117,6 +118,12 @@ export default async function JobPage({ params }: PageProps<"/job/[slug]">) {
   ].filter(Boolean) as [string, string][];
   const sourceName = job.source[0].toUpperCase() + job.source.slice(1);
 
+  // The job's field when it has a real one, otherwise its company.
+  const alikeAlert: AlertPreset =
+    job.category && job.category !== "other"
+      ? { name: `Remote ${categoryName(job.category)} jobs`, query: `category=${job.category}` }
+      : { name: `New jobs at ${job.company.name}`, query: `company=${encodeURIComponent(job.company.slug)}` };
+
   const apply = ent.features.applyLinks ? (
     job.applyUrl ? (
       <Button asChild size="lg" className="h-10 w-full">
@@ -128,11 +135,21 @@ export default async function JobPage({ params }: PageProps<"/job/[slug]">) {
       <Button size="lg" disabled className="h-10 w-full">Applications closed</Button>
     )
   ) : (
-    <Button asChild size="lg" className="h-10 w-full">
-      <Link href={`/pricing?from=apply`}>
-        <Lock /> Unlock to apply
-      </Link>
-    </Button>
+    <div className="flex flex-col gap-1.5">
+      <Button asChild size="lg" className="h-10 w-full">
+        <Link href={`/pricing?from=apply`}>
+          <Lock /> Unlock to apply
+        </Link>
+      </Button>
+      {/* The free step: a visitor who won't pay today still leaves with an account and an alert. */}
+      {!user && (
+        <Button asChild variant="ghost" size="lg" className="h-10 w-full">
+          <Link href={signupHref(alikeAlert, jobPath(job))}>
+            <Bell /> Get alerts for roles like this, free
+          </Link>
+        </Button>
+      )}
+    </div>
   );
 
   return (
@@ -296,8 +313,8 @@ export default async function JobPage({ params }: PageProps<"/job/[slug]">) {
                   next={jobPath(job)}
                   cta="Sign up"
                   choices={[
-                    ...(job.category && job.category !== "other" ? [{ name: `Remote ${categoryName(job.category)} jobs`, query: `category=${job.category}` }] : []),
-                    { name: `New jobs at ${job.company.name}`, query: `company=${encodeURIComponent(job.company.slug)}` },
+                    alikeAlert,
+                    ...(alikeAlert.query.startsWith("company=") ? [] : [{ name: `New jobs at ${job.company.name}`, query: `company=${encodeURIComponent(job.company.slug)}` }]),
                   ]}
                 />
               </CardContent>
