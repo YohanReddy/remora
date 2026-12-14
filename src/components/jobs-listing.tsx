@@ -19,10 +19,13 @@ import { PanelHeader, PanelInset } from "./chart-panel";
 import { Alert, AlertAction, AlertTitle } from "./ui/alert";
 import { Button } from "./ui/button";
 
+import { withoutCdnKey } from "@/lib/cdn";
+
 type SP = Record<string, string | string[] | undefined>;
 
 /** Shared listing for /jobs and every programmatic landing page. `fixed` is the page's own filter. */
-export async function JobsListing({ searchParams, fixed = {}, basePath, heading, intro }: { searchParams: SP; fixed?: JobQuery; basePath: string; heading: React.ReactNode; intro?: React.ReactNode }) {
+export async function JobsListing({ searchParams: rawSearchParams, fixed = {}, basePath, heading, intro }: { searchParams: SP; fixed?: JobQuery; basePath: string; heading: React.ReactNode; intro?: React.ReactNode }) {
+  const searchParams = withoutCdnKey(rawSearchParams);
   const { user, ent } = await getViewer();
   const requested = { ...parseJobQuery(searchParams), ...fixed };
   const { query, stripped } = enforceQuery(requested, ent);

@@ -59,8 +59,10 @@ describe("routeKind", () => {
   });
 });
 
-const req = (path: string, init: { method?: string; accept?: string } = {}) =>
-  new NextRequest(`https://remora.works${path}`, { method: init.method ?? "GET", headers: init.accept ? { accept: init.accept } : {} });
+const req = (path: string, init: { method?: string; accept?: string; headers?: Record<string, string> } = {}) =>
+  new NextRequest(`https://remora.works${path}`, { method: init.method ?? "GET", headers: { ...(init.accept ? { accept: init.accept } : {}), ...init.headers } });
+const signedIn = { cookie: "__Secure-better-auth.session_token=abc.def" };
+const cdnTtl = (res: Response) => res.headers.get("vercel-cdn-cache-control");
 const rewriteOf = (res: Response) => res.headers.get("x-middleware-rewrite");
 
 describe("proxy", () => {
@@ -69,16 +71,34 @@ describe("proxy", () => {
     expect(rewriteOf(res)).toBe("https://remora.works/api/md?path=%2F");
     expect(res.headers.get("vary")).toContain("Accept");
   });
-  it("leaves HTML requests alone but still varies on Accept", () => {
-    const res = proxy(req("/", { accept: "text/html" }));
+  it("leaves signed-in HTML requests alone but still varies on Accept", () => {
+    const res = proxy(req("/", { accept: "text/html", headers: signedIn }));
     expect(rewriteOf(res)).toBeNull();
+    expect(cdnTtl(res)).toBeNull();
     expect(res.headers.get("link")).toContain('</.well-known/api-catalog>; rel="api-catalog"');
     expect(res.headers.get("link")).toContain('rel="service-doc"');
     expect(res.headers.get("vary")).toContain("Accept");
   });
   it("sends unknown paths to the Markdown 404 and keeps HTML-only pages as HTML", () => {
     expect(rewriteOf(proxy(req("/nope", { accept: "text/markdown" })))).toContain("/api/md?path=%2Fnope");
-    expect(rewriteOf(proxy(req("/jobs", { accept: "text/markdown" })))).toBeNull();
+    expect(rewriteOf(proxy(req("/jobs", { accept: "text/markdown", headers: signedIn })))).toBeNull();
+  });
+  it("lets the CDN cache public pages for signed-out visitors, keyed by country", () => {
+    const res = proxy(req("/job/engineer-abc123", { accept: "text/html", headers: { "x-vercel-ip-country": "IN" } }));
+    expect(rewriteOf(res)).toBe("https://remora.works/job/engineer-abc123?_cdn=in");
+    expect(cdnTtl(res)).toMatch(/max-age=3600/);
+    expect(res.headers.get("link")).toBeNull();
+    // The visitor's own country pick beats the IP guess, as in visitorGeo().
+    expect(rewriteOf(proxy(req("/jobs?level=senior", { headers: { "x-vercel-ip-country": "IN", cookie: "remora-country=de" } })))).toBe("https://remora.works/jobs?level=senior&_cdn=de");
+    expect(rewriteOf(proxy(req("/")))).toBe("https://remora.works/?_cdn=xx");
+    expect(proxy(req("/")).headers.get("link")).toContain('rel="api-catalog"');
+  });
+  it("never caches signed-in, private or non-GET requests", () => {
+    for (const r of [req("/jobs", { headers: signedIn }), req("/dashboard"), req("/account/saved"), req("/pricing"), req("/jobs", { method: "POST" })]) {
+      const res = proxy(r);
+      expect(cdnTtl(res)).toBeNull();
+      expect(rewriteOf(res)).toBeNull();
+    }
   });
   it("rewrites MCP clients on /mcp to the MCP handler", () => {
     expect(rewriteOf(proxy(req("/mcp", { method: "POST", accept: "application/json, text/event-stream" })))).toBe("https://remora.works/api/mcp");

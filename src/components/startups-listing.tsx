@@ -8,9 +8,12 @@ import { logoFor, parseCompanyQuery, searchCompanies, type CompanyQuery } from "
 import { flag } from "@/lib/geo";
 import { nf } from "@/lib/format";
 
+import { withoutCdnKey } from "@/lib/cdn";
+
 type SP = Record<string, string | string[] | undefined>;
 
-export async function StartupsListing({ searchParams, fixed = {}, basePath, heading, intro }: { searchParams: SP; fixed?: CompanyQuery; basePath: string; heading: string; intro?: React.ReactNode }) {
+export async function StartupsListing({ searchParams: rawSearchParams, fixed = {}, basePath, heading, intro }: { searchParams: SP; fixed?: CompanyQuery; basePath: string; heading: string; intro?: React.ReactNode }) {
+  const searchParams = withoutCdnKey(rawSearchParams);
   const query = { ...parseCompanyQuery(searchParams), ...fixed };
   const page = Math.min(300, Math.max(1, Number(searchParams.page) || 1));
   const res = await searchCompanies(query, page);
