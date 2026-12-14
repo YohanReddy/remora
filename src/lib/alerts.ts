@@ -8,6 +8,7 @@ import { getEntitlements } from "./entitlements";
 import { formatSalary, remoteLabel } from "./format";
 import { type JobCard, jobPath, jobsSeenSince, jobsSince } from "./jobs";
 import { absUrl } from "./site";
+import { trackFunnel } from "./funnel";
 
 /**
  * Send due alert digests. Idempotent per alert via lastJobIdSent.
@@ -203,5 +204,6 @@ export async function addAlert(userId: string, input: AlertInput) {
     // Only send jobs that appear after the alert is created.
     lastJobIdSent: maxJob?.m ?? 0,
   }).returning({ id: t.alerts.id });
+  if (n === 0) await trackFunnel("First Alert", { premium: ent.premium, category: query.category ?? null, worldwide: !!query.worldwide });
   return { ok: true as const, id: row.id };
 }

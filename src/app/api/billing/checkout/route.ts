@@ -4,6 +4,7 @@ import { getEntitlements } from "@/lib/entitlements";
 import { activeProvider } from "@/lib/payments";
 import { getSession } from "@/lib/session";
 import { absUrl } from "@/lib/site";
+import { trackFunnel } from "@/lib/funnel";
 
 /** POST form: plan=week|month|quarter, currency=USD|INR → redirect to hosted checkout. */
 export async function POST(req: Request) {
@@ -27,6 +28,7 @@ export async function POST(req: Request) {
       planId: plan.id,
       returnUrl: absUrl("/account/billing?checkout=return"),
     });
+    await trackFunnel("Checkout Start", { plan: plan.id, currency });
     return Response.redirect(url, 303);
   } catch (e) {
     console.error("[checkout]", (e as Error).message);

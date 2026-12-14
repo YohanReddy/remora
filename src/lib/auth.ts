@@ -5,6 +5,7 @@ import { magicLink } from "better-auth/plugins";
 import { eq, sql } from "drizzle-orm";
 import { db, t } from "@/db";
 import { emailLayout, sendEmail } from "./email";
+import { trackFunnel } from "./funnel";
 import { SITE_URL } from "./site";
 
 const adminEmails = (process.env.ADMIN_EMAILS ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
@@ -28,6 +29,8 @@ export const auth = betterAuth({
       create: {
         after: async (u) => {
           if (adminEmails.includes(u.email.toLowerCase())) await db.update(t.user).set({ role: "admin" }).where(eq(t.user.id, u.id));
+          // Created only once the email is confirmed (magic link) or Google returns, so this is a real sign-up.
+          await trackFunnel("Sign Up");
         },
       },
     },

@@ -5,6 +5,7 @@ import { authClient } from "@/lib/auth-client";
 import { type AlertPreset, signupFinishUrl } from "@/lib/job-query";
 import { cn } from "@/lib/utils";
 import { OptionSelect } from "./option-select";
+import { trackClient } from "./track-event";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -54,7 +55,10 @@ export function SignupForm({
     <div className={cn("space-y-3", className)}>
       {google && (
         <>
-          <Button type="button" variant="outline" size="lg" className="h-10 w-full" onClick={() => authClient.signIn.social({ provider: "google", callbackURL })}>
+          <Button type="button" variant="outline" size="lg" className="h-10 w-full" onClick={() => {
+              trackClient("Signup Start", { method: "google", alert: !!chosen, page: pageSection() });
+              authClient.signIn.social({ provider: "google", callbackURL });
+            }}>
             <GoogleMark />
             Continue with Google
           </Button>
@@ -70,6 +74,7 @@ export function SignupForm({
           setState("sending");
           const { error } = await authClient.signIn.magicLink({ email, callbackURL });
           setState(error ? "error" : "sent");
+          if (!error) trackClient("Signup Start", { method: "email", alert: !!chosen, page: pageSection() });
         }}
       >
         {choices && choices.length > 0 && (
@@ -96,6 +101,9 @@ export function SignupForm({
     </div>
   );
 }
+
+/** Where on the site the sign-up came from: "home", "job", "signup", "tools"... (the first path segment). */
+const pageSection = () => location.pathname.split("/")[1] || "home";
 
 function GoogleMark() {
   return (

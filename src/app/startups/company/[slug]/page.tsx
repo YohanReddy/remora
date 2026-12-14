@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState, ListCard, SectionHeading } from "@/components/surface";
 import { Card, CardAction, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { trackView } from "@/lib/analytics";
+import { TrackEvent } from "@/components/track-event";
 import { getCompany, logoFor } from "@/lib/companies";
 import { formatDate, nf } from "@/lib/format";
 import { COUNTRY_BY_CODE, flag } from "@/lib/geo";
@@ -172,6 +173,7 @@ export default async function CompanyPage({ params }: PageProps<"/startups/compa
                   </div>
                 ))}
                 <Button asChild className="w-full"><Link href="/pricing?from=founders">Unlock founders</Link></Button>
+                <TrackEvent name="Paywall View" props={{ wall: "founders" }} />
               </div>
             ) : c.founders.length ? (
               <ul className="space-y-3">

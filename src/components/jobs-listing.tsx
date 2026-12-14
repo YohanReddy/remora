@@ -20,6 +20,7 @@ import { Alert, AlertAction, AlertTitle } from "./ui/alert";
 import { Button } from "./ui/button";
 
 import { withoutCdnKey } from "@/lib/cdn";
+import { TrackEvent } from "./track-event";
 
 type SP = Record<string, string | string[] | undefined>;
 
@@ -50,6 +51,12 @@ export async function JobsListing({ searchParams: rawSearchParams, fixed = {}, b
     after(() => db.insert(t.searchLogs).values({ q: query.q!.toLowerCase(), filters: query, results: res.total, userId: user?.id ?? null }).catch(() => {}));
   }
 
+  // A search is the visitor narrowing the list themselves: a query or a filter beyond the page's own.
+  const searched = page === 1 && Object.keys(parseJobQuery(searchParams)).some((k) => !(k in fixed));
+  const searchProps = searched
+    ? { list: basePath, query: !!query.q, category: query.category ?? null, where: query.country ?? (query.worldwide ? "worldwide" : null), results: res.total }
+    : null;
+
   const chips = [
     !fixed.q && query.q && { key: "q", label: `“${query.q}”` },
     !fixed.category && query.category && { key: "category", label: categoryName(query.category)! },
@@ -68,6 +75,7 @@ export async function JobsListing({ searchParams: rawSearchParams, fixed = {}, b
 
   return (
     <>
+      {searchProps && <TrackEvent name="Search" props={searchProps} />}
       <PanelHeader
         wide
         title={heading}

@@ -2,6 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { db, t } from "@/db";
 import { dodo } from "./dodo";
 import type { DisputeState, PaymentProvider, PaymentState, RefundState, SubscriptionState } from "./types";
+import { trackFunnel } from "@/lib/funnel";
 
 export const providers: Record<string, PaymentProvider> = { dodo };
 export const activeProvider: PaymentProvider = dodo;
@@ -55,6 +56,10 @@ export async function syncSubscription(s: SubscriptionState) {
     .values(values)
     .onConflictDoUpdate({ target: [t.subscriptions.provider, t.subscriptions.providerSubscriptionId], set: values })
     .returning();
+  // A new paying member: the first time this subscription turns active. Renewals and recoveries from on_hold don't count.
+  if (s.status === "active" && (!existing || existing.status === "pending" || existing.status === "failed")) {
+    await trackFunnel("Paid", { plan: plan.id, currency: s.currency });
+  }
   return row;
 }
 

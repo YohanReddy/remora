@@ -12,6 +12,7 @@ import { CompanyLogo } from "@/components/company-logo";
 import { JobCard } from "@/components/job-card";
 import { SaveJobButton } from "@/components/save-job-button";
 import { SignupForm } from "@/components/signup-form";
+import { TrackEvent } from "@/components/track-event";
 import { ShareButtons } from "@/components/share-button";
 import { Button } from "@/components/ui/button";
 import { ListCard, SectionHeading } from "@/components/surface";
@@ -154,6 +155,8 @@ export default async function JobPage({ params }: PageProps<"/job/[slug]">) {
 
   return (
     <>
+      <TrackEvent name="Job View" props={{ category: job.category ?? "other", locked: !ent.features.applyLinks, signedIn: !!user }} />
+      {!ent.features.applyLinks && active && <TrackEvent name="Paywall View" props={{ wall: "apply" }} />}
       {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />}
       <ChartPanel soundings={[job.companyFull.remoteJobs, ...(job.salaryMax ? [Math.round(job.salaryMax / 1000)] : [])]}>
         <div className="mx-auto max-w-6xl px-6 pt-4 pb-10 sm:px-10 sm:pt-8 sm:pb-14">

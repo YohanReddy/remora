@@ -15,6 +15,7 @@ import { activeProvider } from "@/lib/payments";
 import { getViewer } from "@/lib/session";
 import { visitorGeo } from "@/lib/visitor";
 import { LEGAL_NAME, OPERATOR } from "@/lib/site";
+import { TrackEvent } from "@/components/track-event";
 
 export const metadata: Metadata = {
   title: "Pricing",
@@ -86,6 +87,7 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
 
   return (
     <>
+    <TrackEvent name="Pricing View" props={{ from: typeof sp.from === "string" ? sp.from.slice(0, 40) : null, currency, signedIn: !!user, premium: ent.premium }} />
     <PanelHeader
       title="Search free. Pay when you're applying."
       intro="Everything on Remora is searchable for free. Premium is one membership for the weeks you're actively applying. Pick how long you need it and cancel anytime."
