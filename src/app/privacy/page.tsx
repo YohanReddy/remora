@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { ProsePage } from "@/components/prose-page";
-import { SITE_NAME } from "@/lib/site";
+import { LEGAL_NAME, SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Privacy policy", description: "What data Remora collects, why, and your choices.", ...pageMeta("/privacy") };
 
 export default function Privacy() {
   return (
     <ProsePage publicDock title="Privacy policy" updated="December 2026">
-      <p>This policy explains what {SITE_NAME} collects when you use the site, why, and the choices you have.</p>
+      <p>This policy explains what {SITE_NAME} collects when you use the site, why, and the choices you have. {SITE_NAME} is operated by {LEGAL_NAME}, which is responsible for this data.</p>
       <h2>Account data</h2>
       <ul>
         <li><b>Email and name</b> when you sign in by email link or Google, used to run your account and send the emails you ask for.</li>

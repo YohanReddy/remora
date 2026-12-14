@@ -1,7 +1,7 @@
 // Machine-readable content for agents: llms.txt, Markdown page renditions, Organization JSON-LD.
 // Pure builders over plain data so they can be unit-tested without a database.
 import { SOURCE_NAMES } from "./source-types";
-import { absUrl, CONTACT_EMAIL, POSTAL_ADDRESS, SAME_AS, SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE } from "./site";
+import { absUrl, CONTACT_EMAIL, LEGAL_NAME, POSTAL_ADDRESS, SAME_AS, SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE } from "./site";
 
 export const MCP_URL = () => absUrl("/mcp");
 
@@ -88,6 +88,8 @@ export function organizationLd() {
     "@type": "Organization",
     "@id": absUrl("/#org"),
     name: SITE_NAME,
+    legalName: LEGAL_NAME,
+    parentOrganization: { "@type": "Organization", name: LEGAL_NAME },
     url: absUrl("/"),
     logo: absUrl("/icon"),
     description: `${SITE_NAME} is a remote job board and startup database that reads remote jobs directly from company career pages and refreshes them several times a day.`,

@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { ProsePage } from "@/components/prose-page";
-import { SITE_NAME } from "@/lib/site";
+import { LEGAL_NAME, SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Terms of service", description: "The terms for using Remora and Remora Premium.", ...pageMeta("/terms") };
 
 export default function Terms() {
   return (
     <ProsePage publicDock title="Terms of service" updated="December 2026">
-      <p>By using {SITE_NAME} you agree to these terms.</p>
+      <p>{SITE_NAME} is operated by {LEGAL_NAME} (&quot;we&quot;, &quot;us&quot;). By using {SITE_NAME} you agree to these terms.</p>
       <h2>The service</h2>
       <p>{SITE_NAME} indexes job postings and company information published by third parties. We don&apos;t employ anyone through the site, aren&apos;t party to any application, and can&apos;t guarantee that a posting is accurate, still open, or that you are eligible for it. Always confirm details with the employer.</p>
       <h2>Accounts</h2>

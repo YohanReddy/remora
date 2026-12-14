@@ -5,6 +5,8 @@ const vercelHost = process.env.VERCEL_ENV === "production" ? process.env.VERCEL_
 const withProtocol = (url: string) => (/^https?:\/\//i.test(url) ? url : `https://${url}`);
 export const SITE_URL = withProtocol((process.env.NEXT_PUBLIC_SITE_URL?.trim() || vercelHost || "http://localhost:3000")).replace(/\/+$/, "");
 export const SITE_NAME = process.env.NEXT_PUBLIC_SITE_NAME || "Remora";
+/** Registered business that operates the site. */
+export const LEGAL_NAME = "Assorted Machines";
 export const SITE_TAGLINE = "Remote jobs and startups, from the source";
 export const SITE_DESCRIPTION = "Discover remote jobs pulled directly from company career pages, explore startups on a global map, and reach the people who build them.";
 export const absUrl = (path: string) => `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;

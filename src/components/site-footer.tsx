@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowUp } from "lucide-react";
-import { SAME_AS, SOCIALS } from "@/lib/site";
+import { LEGAL_NAME, SAME_AS, SOCIALS } from "@/lib/site";
 import { CATEGORIES } from "@/lib/taxonomy";
 import { HalftoneWordmark } from "./halftone";
 
@@ -55,7 +55,7 @@ export function SiteFooter() {
       </div>
 
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-2 border-t px-4 py-5 text-[13px] text-muted-foreground">
-        <span>© {new Date().getFullYear()} Remora</span>
+        <span>© {new Date().getFullYear()} Remora by {LEGAL_NAME}</span>
         {LEGAL.map(([href, label]) => (
           <Link key={href} href={href} className="transition-colors hover:text-foreground">
             {label}
