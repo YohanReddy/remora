@@ -29,29 +29,31 @@ const PUBLIC: DockItem[] = [
 
 const toggle = <ThemeToggle className="text-[var(--hero-fg)] hover:bg-white/10 hover:text-[var(--hero-fg)]" />;
 
+/** The visitor's navigation without reading the session, so a page can still be built statically (the 404). */
+export function PublicDock() {
+  return (
+    <Dock
+      items={PUBLIC}
+      logo={<DockLogo />}
+      end={
+        <>
+          {toggle}
+          <Link href="/login" className="rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors hover:bg-white/10">
+            Sign in
+          </Link>
+          <Link href="/pricing" className="rounded-full bg-[var(--hero-fg)] px-3.5 py-1.5 text-[13px] font-semibold text-[var(--hero-deep)] transition-opacity hover:opacity-90">
+            Get full access
+          </Link>
+        </>
+      }
+    />
+  );
+}
+
 /** The site's navigation for whoever is looking: places and sign-in for visitors, their own app for members. */
 export async function SiteDock() {
   const { user, ent } = await getViewer();
-
-  if (!user) {
-    return (
-      <Dock
-        items={PUBLIC}
-        logo={<DockLogo />}
-        end={
-          <>
-            {toggle}
-            <Link href="/login" className="rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors hover:bg-white/10">
-              Sign in
-            </Link>
-            <Link href="/pricing" className="rounded-full bg-[var(--hero-fg)] px-3.5 py-1.5 text-[13px] font-semibold text-[var(--hero-deep)] transition-opacity hover:opacity-90">
-              Get full access
-            </Link>
-          </>
-        }
-      />
-    );
-  }
+  if (!user) return <PublicDock />;
 
   const counts = await getShellCounts(user.id);
   const items: DockItem[] = [

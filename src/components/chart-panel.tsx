@@ -1,5 +1,5 @@
 import { HalftoneChart } from "./halftone";
-import { SiteDock } from "./site-dock";
+import { PublicDock, SiteDock } from "./site-dock";
 import { cn } from "@/lib/utils";
 
 /**
@@ -7,12 +7,12 @@ import { cn } from "@/lib/utils";
  * and whatever the page puts on it.
  * `soundings` are real counts printed on the chart, as on a nautical chart's depth marks.
  */
-export function ChartPanel({ soundings = [], className, children }: { soundings?: number[]; className?: string; children: React.ReactNode }) {
+export function ChartPanel({ soundings = [], className, publicDock, children }: { soundings?: number[]; className?: string; publicDock?: boolean; children: React.ReactNode }) {
   return (
     <div className="px-2 pt-2 sm:px-3 sm:pt-3">
       <section className={cn("hero-panel relative isolate overflow-hidden rounded-[22px] sm:rounded-[28px]", className)}>
         <HalftoneChart className="hero-chart absolute inset-0 -z-10 size-full" soundings={soundings} />
-        <SiteDock />
+        {publicDock ? <PublicDock /> : <SiteDock />}
         {children}
       </section>
     </div>
@@ -26,6 +26,7 @@ export function PanelHeader({
   meta,
   soundings,
   wide,
+  publicDock,
   children,
 }: {
   title: React.ReactNode;
@@ -34,10 +35,12 @@ export function PanelHeader({
   soundings?: number[];
   /** Let the headline run the full width (listings) instead of a reading column. */
   wide?: boolean;
+  /** Visitor navigation without reading the session, for pages that must build statically. */
+  publicDock?: boolean;
   children?: React.ReactNode;
 }) {
   return (
-    <ChartPanel soundings={soundings}>
+    <ChartPanel soundings={soundings} publicDock={publicDock}>
       <div className="mx-auto max-w-6xl px-6 pt-6 pb-10 sm:px-10 sm:pt-10 sm:pb-14">
         <div className={cn("hero-copy", !wide && "max-w-3xl")}>
           {meta && <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11.5px] tracking-[0.06em] uppercase opacity-90">{meta}</p>}
