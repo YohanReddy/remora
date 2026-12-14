@@ -1,7 +1,7 @@
 import { Resend } from "resend";
 
 const key = process.env.RESEND_API_KEY;
-const from = process.env.EMAIL_FROM || "Remora <hello@remora.works>";
+const from = process.env.EMAIL_FROM || "Remora <hello@send.remora.works>";
 const resend = key ? new Resend(key) : null;
 
 export const emailConfigured = !!resend;
