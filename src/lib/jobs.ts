@@ -3,6 +3,7 @@ import { db, t } from "@/db";
 import type { JobQuery } from "@/db/schema";
 import type { Entitlements } from "./entitlements";
 import { htmlToText } from "@/ingest/normalize";
+import { reviveDate, shared } from "./shared-cache";
 
 export const PAGE_SIZE = 30;
 export const PREVIEW_CHARS = 700;
@@ -54,6 +55,9 @@ const cardColumns = {
   lastSeenAt: t.jobs.lastSeenAt,
   company: { name: t.companies.name, slug: t.companies.slug, logoUrl: t.companies.logoUrl, domain: t.companies.domain },
 };
+
+/** A JobCard read back from the shared cache, with its dates restored. */
+const reviveCard = (j: JobCard): JobCard => ({ ...j, postedAt: reviveDate(j.postedAt), firstSeenAt: reviveDate(j.firstSeenAt), lastSeenAt: reviveDate(j.lastSeenAt) });
 
 /** Filters only premium members may apply (enforced here, not just hidden in the UI). */
 export const ADVANCED_FILTERS = ["minSalary", "skill", "department"] as const;
@@ -267,17 +271,39 @@ export async function getJob(publicId: string, ent: Pick<Entitlements, "features
   };
 }
 
+const similarWhere = (category: string | null) =>
+  and(eq(t.jobs.status, "active"), category ? eq(t.jobs.category, category) : isNotNull(t.jobs.id), eq(t.jobs.remoteType, "remote"), postedOrSeenSince(new Date(Date.now() - STALE_DAYS * 86_400_000)));
+
+/**
+ * The newest live remote roles in a category: the same for every job page in it, so it's shared. 12 is plenty:
+ * similarJobs drops at most (same-company roles + 1) of these and needs the rest of its 6, so 7 always suffice,
+ * and a short list keeps each Data Cache read to a couple of 8 KB units.
+ */
+const recentInCategory = shared("recent-in-category", async (category: string | null) =>
+  (await db.select(cardColumns).from(t.jobs).innerJoin(t.companies, eq(t.companies.id, t.jobs.companyId)).where(similarWhere(category)).orderBy(desc(t.jobs.firstSeenAt), desc(t.jobs.id)).limit(12)) as JobCard[],
+);
+
+/** Roles like this one: the same company's first, then the newest in its category. */
 export async function similarJobs(job: { id: number; category: string | null; companyId: number }, limit = 6) {
-  return (await db
-    .select(cardColumns)
-    .from(t.jobs)
-    .innerJoin(t.companies, eq(t.companies.id, t.jobs.companyId))
-    .where(and(eq(t.jobs.status, "active"), sql`${t.jobs.id} <> ${job.id}`, job.category ? eq(t.jobs.category, job.category) : isNotNull(t.jobs.id), eq(t.jobs.remoteType, "remote"), postedOrSeenSince(new Date(Date.now() - STALE_DAYS * 86_400_000))))
-    .orderBy(sql`(${t.jobs.companyId} = ${job.companyId}) desc`, desc(t.jobs.firstSeenAt))
-    .limit(limit)) as JobCard[];
+  const [sameCompany, recent] = await Promise.all([
+    db
+      .select(cardColumns)
+      .from(t.jobs)
+      .innerJoin(t.companies, eq(t.companies.id, t.jobs.companyId))
+      .where(and(similarWhere(job.category), eq(t.jobs.companyId, job.companyId), sql`${t.jobs.id} <> ${job.id}`))
+      .orderBy(desc(t.jobs.firstSeenAt), desc(t.jobs.id))
+      .limit(limit) as Promise<JobCard[]>,
+    recentInCategory(job.category),
+  ]);
+  if (sameCompany.length >= limit) return sameCompany;
+  // Fewer than `limit` from this company means sameCompany holds all of them, so dropping those ids from the
+  // shared list drops every same-company role: the rest are other companies', newest first, as before.
+  const taken = new Set([job.id, ...sameCompany.map((j) => j.id)]);
+  const others = recent.filter((j) => !taken.has(j.id)).slice(0, limit - sameCompany.length).map(reviveCard);
+  return [...sameCompany, ...others];
 }
 
-export async function jobFacets() {
+export const jobFacets = shared("job-facets", async () => {
   const rows = await db
     .select({ category: t.jobs.category, n: sql<number>`count(*)::int` })
     .from(t.jobs)
@@ -285,9 +311,9 @@ export async function jobFacets() {
     .groupBy(t.jobs.category)
     .orderBy(sql`2 desc`);
   return rows;
-}
+});
 
-export async function siteStats() {
+export const siteStats = shared("site-stats", async () => {
   const [r] = await db.execute<{ jobs: number; remote: number; today: number; companies: number; hiring: number; countries: number }>(sql`
     select
       (select count(*)::int from jobs where status = 'active') as jobs,
@@ -298,7 +324,7 @@ export async function siteStats() {
       (select count(distinct country_code)::int from companies where country_code is not null) as countries
   `);
   return r;
-}
+});
 
 export function jobPath(j: { publicId: string; slug: string }) {
   return `/job/${j.slug}-${j.publicId}`;
@@ -309,8 +335,7 @@ export function parseJobParam(param: string) {
   return m?.[1] ?? null;
 }
 
-/** The most recent finished job-board sweep, for "last sweep 40m ago" lines. */
-export async function lastSweep() {
+const latestSweep = shared("last-sweep", async () => {
   const [run] = await db
     .select({ finishedAt: t.ingestionRuns.finishedAt, inserted: t.ingestionRuns.inserted, expired: t.ingestionRuns.expired })
     .from(t.ingestionRuns)
@@ -318,4 +343,27 @@ export async function lastSweep() {
     .orderBy(desc(t.ingestionRuns.startedAt))
     .limit(1);
   return run ?? null;
+});
+
+/** The most recent finished job-board sweep, for "last sweep 40m ago" lines. */
+export async function lastSweep() {
+  const run = await latestSweep();
+  return run && { ...run, finishedAt: reviveDate(run.finishedAt) };
 }
+
+const newestJobs = shared("latest-jobs", async (limit: number) => (await searchJobs({}, 1, limit)).jobs);
+/** The newest live roles, for the home page feed. */
+export const latestJobs = async (limit: number) => (await newestJobs(limit)).map(reviveCard);
+
+/** How many live roles are open to a country, for the home page's "open to you" link. */
+export const countOpenTo = shared("count-open-to", async (country: string) => countJobs({ country }));
+
+/** Enabled job boards by type ("career pages read directly"). */
+export const boardCounts = shared("board-counts", async () =>
+  db
+    .select({ type: t.sources.type, n: sql<number>`count(*)::int` })
+    .from(t.sources)
+    .where(eq(t.sources.enabled, true))
+    .groupBy(t.sources.type)
+    .orderBy(sql`2 desc`),
+);

@@ -2,20 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { and, desc, eq, gt, isNotNull, sql } from "drizzle-orm";
-import { db, t } from "@/db";
 import { CompanyLogo } from "@/components/company-logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { HalftoneChart } from "@/components/halftone";
 import { HeroSearch } from "@/components/hero-search";
 import { SiteDock } from "@/components/site-dock";
-import { logoFor } from "@/lib/companies";
+import { logoFor, topHiringCompanies } from "@/lib/companies";
 import { formatSalary, nf, remoteLabel, timeAgo } from "@/lib/format";
 import { organizationLd } from "@/lib/agent-content";
 import { JsonLd, pageMeta } from "@/lib/seo";
 import { absUrl, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
-import { countJobs, jobFacets, jobPath, lastSweep, searchJobs, siteStats } from "@/lib/jobs";
+import { boardCounts, countOpenTo, jobFacets, jobPath, lastSweep, latestJobs, siteStats } from "@/lib/jobs";
 import { CATEGORY_BY_SLUG } from "@/lib/taxonomy";
 import { visitorGeo } from "@/lib/visitor";
 import { getSession } from "@/lib/session";
@@ -57,24 +55,15 @@ export default async function Home() {
 
 async function Landing() {
   const { country: here } = await visitorGeo();
+  // All shared across visitors (lib/shared-cache.ts): a CDN miss re-renders without re-running these.
   const [stats, feed, facets, leaders, lastRun, boards, openHere] = await Promise.all([
     siteStats(),
-    searchJobs({}, 1, 6),
+    latestJobs(6),
     jobFacets(),
-    db
-      .select({ id: t.companies.id, slug: t.companies.slug, name: t.companies.name, logoUrl: t.companies.logoUrl, domain: t.companies.domain, oneLiner: t.companies.oneLiner, remoteJobs: t.companies.remoteJobs })
-      .from(t.companies)
-      .where(and(gt(t.companies.remoteJobs, 0), isNotNull(t.companies.oneLiner), eq(t.companies.status, "active")))
-      .orderBy(desc(t.companies.remoteJobs))
-      .limit(10),
+    topHiringCompanies(10),
     lastSweep(),
-    db
-      .select({ type: t.sources.type, n: sql<number>`count(*)::int` })
-      .from(t.sources)
-      .where(eq(t.sources.enabled, true))
-      .groupBy(t.sources.type)
-      .orderBy(sql`2 desc`),
-    here ? countJobs({ country: here.code }) : null,
+    boardCounts(),
+    here ? countOpenTo(here.code) : null,
   ]);
   // Popular searches lead with the visitor's own country (from Vercel IP geolocation), India otherwise.
   const popular = [here ? { label: openHere ? `${nf(openHere)} open to ${here.name}` : `Open to ${here.name}`, href: `/jobs/country/${here.slug}` } : { label: "From India", href: "/jobs/country/india" }, ...POPULAR];
@@ -135,7 +124,7 @@ async function Landing() {
                 </Link>
               </div>
               <ol>
-                {feed.jobs.map((j) => {
+                {feed.map((j) => {
                   const salary = formatSalary(j);
                   return (
                     <li key={j.id} className="border-b last:border-b-0">

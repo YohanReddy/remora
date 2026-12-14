@@ -1,6 +1,7 @@
 import { and, arrayOverlaps, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import { db, t } from "@/db";
 import type { Entitlements } from "./entitlements";
+import { shared } from "./shared-cache";
 import { STARTUP_INDUSTRIES, TEAM_SIZES } from "./taxonomy";
 
 export type CompanyQuery = {
@@ -152,14 +153,24 @@ export async function companiesByIds(ids: number[]) {
   return (await db.select(listCols).from(t.companies).where(inArray(t.companies.id, ids))) as CompanyCard[];
 }
 
-export async function countryCounts() {
-  return db
+export const countryCounts = shared("country-counts", async () =>
+  db
     .select({ code: t.companies.countryCode, n: sql<number>`count(*)::int`, hiring: sql<number>`count(*) filter (where ${t.companies.remoteJobs} > 0)::int` })
     .from(t.companies)
     .where(and(eq(t.companies.status, "active"), isNotNull(t.companies.countryCode)))
     .groupBy(t.companies.countryCode)
-    .orderBy(sql`2 desc`);
-}
+    .orderBy(sql`2 desc`),
+);
+
+/** Startups with the most open remote roles and a one-line pitch, for the home page. */
+export const topHiringCompanies = shared("top-hiring-companies", async (limit: number) =>
+  db
+    .select({ id: t.companies.id, slug: t.companies.slug, name: t.companies.name, logoUrl: t.companies.logoUrl, domain: t.companies.domain, oneLiner: t.companies.oneLiner, remoteJobs: t.companies.remoteJobs })
+    .from(t.companies)
+    .where(and(gt(t.companies.remoteJobs, 0), isNotNull(t.companies.oneLiner), eq(t.companies.status, "active")))
+    .orderBy(desc(t.companies.remoteJobs))
+    .limit(limit),
+);
 
 export function logoFor(c: { logoUrl?: string | null; domain?: string | null }) {
   if (c.logoUrl) return c.logoUrl;

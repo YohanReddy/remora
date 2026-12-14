@@ -3,6 +3,7 @@ import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
+import { shared } from "@/lib/shared-cache";
 import { ProsePage } from "@/components/prose-page";
 import { nf, timeAgo } from "@/lib/format";
 import { LiveMeta } from "@/components/surface";
@@ -16,13 +17,19 @@ export const metadata: Metadata = {
 };
 export const dynamic = "force-dynamic";
 
-export default async function About() {
+/** The live counts in the intro: the same for everyone, so shared across requests (lib/shared-cache.ts). */
+const aboutStats = shared("about-stats", async () => {
   const [s] = await db.execute<{ sources: number; healthy: number; jobs: number; companies: number; last: string | null }>(sql`
     select (select count(*)::int from sources where enabled) sources,
            (select count(*)::int from sources where enabled and consecutive_failures = 0 and last_success_at > now() - interval '1 day') healthy,
            (select count(*)::int from jobs where status = 'active') jobs,
            (select count(*)::int from companies) companies,
            (select max(finished_at)::text from ingestion_runs where status = 'success') last`);
+  return s;
+});
+
+export default async function About() {
+  const s = await aboutStats();
   return (
     <ProsePage
       title={`About ${SITE_NAME}`}
