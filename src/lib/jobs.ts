@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, ilike, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, gte, ilike, inArray, isNotNull, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { db, t } from "@/db";
 import type { JobQuery } from "@/db/schema";
 import type { Entitlements } from "./entitlements";
@@ -351,8 +351,21 @@ export async function lastSweep() {
   return run && { ...run, finishedAt: reviveDate(run.finishedAt) };
 }
 
-const newestJobs = shared("latest-jobs", async (limit: number) => (await searchJobs({}, 1, limit)).jobs);
-/** The newest live roles, for the home page feed. */
+const newestJobs = shared("latest-jobs-profiled", async (limit: number) => {
+  // Only companies with a directory profile (YC and curated startups and known tech companies). Companies we
+  // know only from their job board are mostly large employers (AECOM, AccorHotel…) and don't belong up front.
+  const rows = (await db
+    .select(cardColumns)
+    .from(t.jobs)
+    .innerJoin(t.companies, eq(t.companies.id, t.jobs.companyId))
+    .where(and(where({}), ne(t.companies.source, "ats"), isNotNull(t.companies.oneLiner), eq(t.companies.status, "active")))
+    .orderBy(sql`coalesce(${t.jobs.postedAt}, ${t.jobs.firstSeenAt}) desc`, desc(t.jobs.id))
+    .limit(limit * 8)) as JobCard[];
+  // One role per company, so a single employer posting the same role in several places can't fill the feed.
+  const seen = new Set<string>();
+  return rows.filter((j) => !seen.has(j.company.slug) && seen.add(j.company.slug)).slice(0, limit);
+});
+/** The newest live roles at startups and known companies, one per company, for the home page feed. */
 export const latestJobs = async (limit: number) => (await newestJobs(limit)).map(reviveCard);
 
 /** How many live roles are open to a country, for the home page's "open to you" link. */
