@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 import { addVary, isMcpRequest, parseAccept, prefersMarkdown, routeKind } from "@/lib/agent";
 import { llmsTxt, notFoundMarkdown, organizationLd } from "@/lib/agent-content";
 import { proxy } from "@/proxy";
-import { CDN_CACHEABLE_SOURCES, SESSION_COOKIES } from "@/lib/cdn";
+import { CDN_CACHEABLE_SOURCES, CDN_LONG_CACHE_SOURCES, SESSION_COOKIES } from "@/lib/cdn";
 import nextConfig from "../next.config";
 import { GET as markdownGET } from "@/app/api/md/route";
 import { GET as llmsGET } from "@/app/llms.txt/route";
@@ -96,8 +96,8 @@ describe("proxy", () => {
   });
   it("sets the CDN lifetime in next.config, only without a session cookie", async () => {
     const rules = (await nextConfig.headers!()).filter((r) => r.headers.some((h) => h.key === "Vercel-CDN-Cache-Control"));
-    const pages = rules.filter((r) => CDN_CACHEABLE_SOURCES.includes(r.source));
-    expect(pages.map((r) => r.source)).toEqual(CDN_CACHEABLE_SOURCES);
+    const pages = rules.filter((r) => r.missing);
+    expect(pages.map((r) => r.source)).toEqual([...CDN_CACHEABLE_SOURCES, ...CDN_LONG_CACHE_SOURCES]);
     for (const r of pages) expect(r.missing?.map((m) => m.key)).toEqual(SESSION_COOKIES);
     // The only rules cached for everyone are content that's the same for everyone.
     expect(rules.filter((r) => !r.missing).map((r) => r.source)).toEqual(["/sitemap/:path*", "/(.*)/opengraph-image(.*)"]);

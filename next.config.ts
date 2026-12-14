@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { CDN_CACHEABLE_SOURCES, SESSION_COOKIES } from "./src/lib/cdn";
+import { CDN_CACHEABLE_SOURCES, CDN_LONG_CACHE_SOURCES, SESSION_COOKIES } from "./src/lib/cdn";
 
 const nextConfig: NextConfig = {
   // Pages are DB-driven and personalised (session, entitlements); we render dynamically and
@@ -46,6 +46,13 @@ const nextConfig: NextConfig = {
         source,
         missing: SESSION_COOKIES.map((key) => ({ type: "cookie" as const, key })),
         headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=3600, stale-while-revalidate=86400" }],
+      })),
+      // Detail pages: one render per page and country a day, served stale for a week while it refreshes. After the
+      // rule above, so it wins for these paths.
+      ...CDN_LONG_CACHE_SOURCES.map((source) => ({
+        source,
+        missing: SESSION_COOKIES.map((key) => ({ type: "cookie" as const, key })),
+        headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=86400, stale-while-revalidate=604800" }],
       })),
       // Social/preview images are the same for everyone and costly to draw; src/proxy.ts leaves them out of the
       // per-country key, so each one renders once a day. Last, so it wins over the page rule above.

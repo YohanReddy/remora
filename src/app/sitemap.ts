@@ -49,11 +49,13 @@ export default async function sitemap(props: { id: Promise<string> }): Promise<M
     ]);
   }
   const rows = await db
-    .select({ publicId: t.jobs.publicId, slug: t.jobs.slug, updatedAt: t.jobs.lastSeenAt })
+    // firstSeenAt, not lastSeenAt: lastSeenAt moves on every ingestion pass, which told crawlers that every job
+    // changed every few hours and had them re-crawl (and re-render) all of them.
+    .select({ publicId: t.jobs.publicId, slug: t.jobs.slug, updatedAt: t.jobs.firstSeenAt })
     .from(t.jobs)
     .where(eq(t.jobs.status, "active"))
     .orderBy(asc(t.jobs.id))
     .limit(JOBS_PER_MAP)
     .offset((id - 2) * JOBS_PER_MAP);
-  return rows.map((j) => ({ url: absUrl(jobPath(j)), lastModified: j.updatedAt, changeFrequency: "daily" as const, priority: 0.6 }));
+  return rows.map((j) => ({ url: absUrl(jobPath(j)), lastModified: j.updatedAt, changeFrequency: "weekly" as const, priority: 0.6 }));
 }
