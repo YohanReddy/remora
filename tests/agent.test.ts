@@ -3,6 +3,8 @@ import { NextRequest } from "next/server";
 import { addVary, isMcpRequest, parseAccept, prefersMarkdown, routeKind } from "@/lib/agent";
 import { llmsTxt, notFoundMarkdown, organizationLd } from "@/lib/agent-content";
 import { proxy } from "@/proxy";
+import { SESSION_COOKIES } from "@/lib/cdn";
+import nextConfig from "../next.config";
 import { GET as markdownGET } from "@/app/api/md/route";
 import { GET as llmsGET } from "@/app/llms.txt/route";
 
@@ -61,7 +63,7 @@ describe("routeKind", () => {
 
 const req = (path: string, init: { method?: string; accept?: string; headers?: Record<string, string> } = {}) =>
   new NextRequest(`https://remora.works${path}`, { method: init.method ?? "GET", headers: { ...(init.accept ? { accept: init.accept } : {}), ...init.headers } });
-const signedIn = { cookie: "__Secure-better-auth.session_token=abc.def" };
+const signedIn = { cookie: `${SESSION_COOKIES[1]}=abc.def` };
 const cdnTtl = (res: Response) => res.headers.get("vercel-cdn-cache-control");
 const rewriteOf = (res: Response) => res.headers.get("x-middleware-rewrite");
 
@@ -86,12 +88,17 @@ describe("proxy", () => {
   it("lets the CDN cache public pages for signed-out visitors, keyed by country", () => {
     const res = proxy(req("/job/engineer-abc123", { accept: "text/html", headers: { "x-vercel-ip-country": "IN" } }));
     expect(rewriteOf(res)).toBe("https://remora.works/job/engineer-abc123?_cdn=in");
-    expect(cdnTtl(res)).toMatch(/max-age=3600/);
     expect(res.headers.get("link")).toBeNull();
     // The visitor's own country pick beats the IP guess, as in visitorGeo().
     expect(rewriteOf(proxy(req("/jobs?level=senior", { headers: { "x-vercel-ip-country": "IN", cookie: "remora-country=de" } })))).toBe("https://remora.works/jobs?level=senior&_cdn=de");
     expect(rewriteOf(proxy(req("/")))).toBe("https://remora.works/?_cdn=xx");
     expect(proxy(req("/")).headers.get("link")).toContain('rel="api-catalog"');
+  });
+  it("sets the CDN lifetime in next.config, only without a session cookie", async () => {
+    const rules = (await nextConfig.headers!()).filter((r) => r.headers.some((h) => h.key === "Vercel-CDN-Cache-Control"));
+    expect(rules.map((r) => r.source)).toEqual(expect.arrayContaining(["/", "/job/:path*", "/jobs/:path*", "/startups/:path*"]));
+    for (const r of rules) expect(r.missing?.map((m) => m.key)).toEqual(SESSION_COOKIES);
+    expect(rules.some((r) => /dashboard|account|pricing|admin/.test(r.source))).toBe(false);
   });
   it("never caches signed-in, private or non-GET requests", () => {
     for (const r of [req("/jobs", { headers: signedIn }), req("/dashboard"), req("/account/saved"), req("/pricing"), req("/jobs", { method: "POST" })]) {

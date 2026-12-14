@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { addVary, isMcpRequest, MD_PATH_HEADER, prefersMarkdown, routeKind } from "@/lib/agent";
 import { agentLinkHeader } from "@/lib/discovery";
-import { CDN_KEY_PARAM } from "@/lib/cdn";
+import { CDN_KEY_PARAM, isCdnCacheable, SESSION_COOKIES } from "@/lib/cdn";
 import { COUNTRY_COOKIE } from "@/lib/visitor";
 
 /**
@@ -32,8 +32,8 @@ export function proxy(req: NextRequest) {
     // key, since pages answer "can I work from here?". Signed-in requests never get here: they always render fresh.
     const url = req.nextUrl.clone();
     url.searchParams.set(CDN_KEY_PARAM, visitorCountry(req));
+    // The cache lifetime itself is set in next.config.ts: Vercel's cache doesn't see headers added here.
     res = NextResponse.rewrite(url);
-    res.headers.set("Vercel-CDN-Cache-Control", "max-age=3600, stale-while-revalidate=86400");
   } else {
     res = NextResponse.next();
   }
@@ -43,15 +43,9 @@ export function proxy(req: NextRequest) {
   return res;
 }
 
-/** Public pages that look the same for every signed-out visitor from one country. */
-const CDN_CACHEABLE = /^\/(?:$|about$|job\/|jobs(?:$|\/)|startups(?:$|\/))/;
-function isCdnCacheable(pathname: string) {
-  return CDN_CACHEABLE.test(pathname);
-}
-
-/** Better Auth's session cookie ("better-auth.session_token", "__Secure-" prefixed over HTTPS). */
+/** Exactly the cookies next.config.ts checks, so a rewritten (country-keyed) request is the only kind that's cached. */
 function hasSession(req: NextRequest) {
-  return req.cookies.getAll().some((c) => c.name.endsWith("session_token") && c.value);
+  return SESSION_COOKIES.some((name) => req.cookies.has(name));
 }
 
 /** Same precedence as visitorGeo(): the visitor's own pick, then Vercel's IP country. */

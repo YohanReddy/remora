@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { CDN_CACHEABLE_SOURCES, SESSION_COOKIES } from "./src/lib/cdn";
 
 const nextConfig: NextConfig = {
   // Pages are DB-driven and personalised (session, entitlements); we render dynamically and
@@ -34,6 +35,15 @@ const nextConfig: NextConfig = {
       },
       // Pages answer `Accept: text/markdown` with Markdown (see src/proxy.ts), so caches must key on Accept.
       { source: "/((?!api/|_next/|.*\\.[\\w]+$).*)", headers: [{ key: "Vary", value: "Accept" }] },
+      // Signed-out visitors and crawlers get public pages from Vercel's CDN: one render per page, country and hour.
+      // src/proxy.ts puts the country in the cache key. This has to live here, not in the proxy: Vercel's cache
+      // only reads headers from the function response or the project config, and headers the proxy adds are
+      // applied after it. Requests with a session cookie never get it, so a signed-in render is never cached.
+      ...CDN_CACHEABLE_SOURCES.map((source) => ({
+        source,
+        missing: SESSION_COOKIES.map((key) => ({ type: "cookie" as const, key })),
+        headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=3600, stale-while-revalidate=86400" }],
+      })),
     ];
   },
 };

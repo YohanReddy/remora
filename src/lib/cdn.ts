@@ -10,3 +10,11 @@ export function withoutCdnKey<T extends Record<string, unknown>>(params: T): T {
   delete rest[CDN_KEY_PARAM];
   return rest;
 }
+
+/** Better Auth's session cookie, plain and with the "__Secure-" prefix it gets over HTTPS. */
+export const SESSION_COOKIES = ["better-auth.session_token", "__Secure-better-auth.session_token"];
+
+/** Public pages that look the same for every signed-out visitor from one country (next.config.ts header sources). */
+export const CDN_CACHEABLE_SOURCES = ["/", "/about", "/job/:path*", "/jobs", "/jobs/:path*", "/startups", "/startups/:path*"];
+const CDN_CACHEABLE = /^\/(?:$|about$|job\/|jobs(?:$|\/)|startups(?:$|\/))/;
+export const isCdnCacheable = (pathname: string) => CDN_CACHEABLE.test(pathname);
