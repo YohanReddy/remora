@@ -23,6 +23,14 @@ describe("subscriptionGrantsAccess", () => {
     expect(subscriptionGrantsAccess(sub("on_hold", 0, -1), now)).toBe(true);
     expect(subscriptionGrantsAccess(sub("on_hold", 0, -5), now)).toBe(false);
   });
+  it("counts the on_hold grace from when it went on hold, not the last sync", () => {
+    const touched = { ...sub("on_hold", 0, 0), onHoldSince: new Date(now.getTime() - 5 * day) };
+    expect(subscriptionGrantsAccess(touched, now)).toBe(false);
+  });
+  it("removes access after a full refund or an open dispute", () => {
+    expect(subscriptionGrantsAccess({ ...sub("active", 20), accessRevokedAt: new Date(now.getTime() - day) }, now)).toBe(false);
+    expect(subscriptionGrantsAccess({ ...sub("active", 20), accessRevokedAt: null }, now)).toBe(true);
+  });
   it("never grants access for pending, failed, expired or missing period", () => {
     for (const s of ["pending", "failed", "expired"]) expect(subscriptionGrantsAccess(sub(s, 30), now)).toBe(false);
     expect(subscriptionGrantsAccess(sub("active", null), now)).toBe(false);

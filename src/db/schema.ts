@@ -98,6 +98,12 @@ export const subscriptions = pgTable(
     currency: text("currency"),
     currentPeriodEnd: ts("current_period_end"),
     cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
+    /** When the subscription first went on_hold; the failed-renewal grace period counts from here. */
+    onHoldSince: ts("on_hold_since"),
+    /** Set by a full refund or an open dispute. Provider syncs never clear it; only the matching resolution does. */
+    accessRevokedAt: ts("access_revoked_at"),
+    accessRevokedReason: text("access_revoked_reason"), // refund | dispute
+    accessRevokedPaymentId: text("access_revoked_payment_id"),
     createdAt: now("created_at"),
     updatedAt: now("updated_at"),
   },
@@ -114,7 +120,8 @@ export const payments = pgTable(
     providerPaymentId: text("provider_payment_id").notNull(),
     amountCents: integer("amount_cents").notNull(),
     currency: text("currency").notNull(),
-    status: text("status").notNull(), // succeeded | failed | refunded | processing
+    status: text("status").notNull(), // succeeded | failed | processing | refunded | chargeback
+    refundedCents: integer("refunded_cents").notNull().default(0),
     createdAt: now("created_at"),
   },
   (t) => [uniqueIndex("payments_provider_id_uq").on(t.provider, t.providerPaymentId), index("payments_user_idx").on(t.userId)],

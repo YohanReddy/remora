@@ -1,6 +1,6 @@
 "use server";
 import { createHash, randomBytes } from "node:crypto";
-import { and, count, eq, isNull, sql } from "drizzle-orm";
+import { and, count, eq, inArray, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -200,7 +200,7 @@ export async function deleteAccount(_: unknown, form: FormData) {
   const [renewing] = await db
     .select({ id: t.subscriptions.id })
     .from(t.subscriptions)
-    .where(and(eq(t.subscriptions.userId, s.user.id), eq(t.subscriptions.status, "active")))
+    .where(and(eq(t.subscriptions.userId, s.user.id), inArray(t.subscriptions.status, ["active", "on_hold"]), eq(t.subscriptions.cancelAtPeriodEnd, false)))
     .limit(1);
   if (renewing) return { ok: false, error: "Cancel your subscription under Subscription first, so you aren't charged again." };
   // Everything else references the user with ON DELETE CASCADE (payments keep a null user for accounting).

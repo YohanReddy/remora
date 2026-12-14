@@ -179,7 +179,7 @@ export async function adminSendCampaign(_: unknown, form: FormData) {
   const body = String(form.get("body") ?? "").slice(0, 10000);
   const confirm = String(form.get("confirm") ?? "");
   if (!subject || body.length < 10) return { msg: "Subject and body required" };
-  const premiumIds = (await db.execute<{ user_id: string }>(sql`select distinct user_id from subscriptions where status in ('active','cancelled','on_hold') and current_period_end > now()`)).map((r) => r.user_id);
+  const premiumIds = (await db.execute<{ user_id: string }>(sql`select distinct user_id from subscriptions where status in ('active','cancelled','on_hold') and current_period_end > now() and access_revoked_at is null`)).map((r) => r.user_id);
   const users = await db.select({ id: t.user.id, email: t.user.email }).from(t.user);
   const list = users.filter((u) => (audience === "premium" ? premiumIds.includes(u.id) : audience === "free" ? !premiumIds.includes(u.id) : true));
   if (confirm !== `SEND ${list.length}`) return { msg: `This will email ${list.length} users. Type "SEND ${list.length}" to confirm.` };

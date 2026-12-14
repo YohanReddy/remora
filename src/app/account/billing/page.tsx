@@ -29,7 +29,13 @@ export default async function BillingPage({ searchParams }: PageProps<"/account/
           <AlertDescription>You keep access until the end of the current period.</AlertDescription>
         </Alert>
       )}
-      {sp.error && (
+      {sp.error === "already-subscribed" ? (
+        <Alert>
+          <CircleAlert />
+          <AlertTitle>You already have an active plan.</AlertTitle>
+          <AlertDescription>Your current plan stays in place, so you weren&apos;t charged again.</AlertDescription>
+        </Alert>
+      ) : sp.error && (
         <Alert variant="destructive">
           <CircleAlert />
           <AlertTitle>That action isn&apos;t available right now.</AlertTitle>

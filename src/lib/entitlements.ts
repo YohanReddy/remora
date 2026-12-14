@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { cache } from "react";
 import { db, t } from "@/db";
 
@@ -45,11 +45,11 @@ export const ACCESS_STATUSES = ["active", "cancelled", "on_hold"] as const;
 /** Grace period for on_hold (failed renewal) before access is removed. */
 const ON_HOLD_GRACE_MS = 3 * 24 * 3600 * 1000;
 
-export type SubLike = { status: string; currentPeriodEnd: Date | null; updatedAt: Date };
+export type SubLike = { status: string; currentPeriodEnd: Date | null; updatedAt: Date; onHoldSince?: Date | null; accessRevokedAt?: Date | null };
 
 /** Pure access decision – unit tested. */
 export function subscriptionGrantsAccess(sub: SubLike, now = new Date()): boolean {
-  if (!sub.currentPeriodEnd) return false;
+  if (!sub.currentPeriodEnd || sub.accessRevokedAt) return false;
   const end = sub.currentPeriodEnd.getTime();
   switch (sub.status) {
     case "active":
@@ -57,7 +57,7 @@ export function subscriptionGrantsAccess(sub: SubLike, now = new Date()): boolea
     case "cancelled": // cancelled at period end: keep access until period end
       return end > now.getTime();
     case "on_hold": // renewal failed: short grace window from the moment it went on hold
-      return sub.updatedAt.getTime() + ON_HOLD_GRACE_MS > now.getTime() && end + ON_HOLD_GRACE_MS > now.getTime();
+      return (sub.onHoldSince ?? sub.updatedAt).getTime() + ON_HOLD_GRACE_MS > now.getTime() && end + ON_HOLD_GRACE_MS > now.getTime();
     default:
       return false;
   }
@@ -84,7 +84,7 @@ export const getEntitlements = cache(async (userId: string | null | undefined): 
     .select({ sub: t.subscriptions, plan: t.plans })
     .from(t.subscriptions)
     .innerJoin(t.plans, eq(t.plans.id, t.subscriptions.planId))
-    .where(and(eq(t.subscriptions.userId, userId), inArray(t.subscriptions.status, [...ACCESS_STATUSES])))
+    .where(and(eq(t.subscriptions.userId, userId), inArray(t.subscriptions.status, [...ACCESS_STATUSES]), isNull(t.subscriptions.accessRevokedAt)))
     .orderBy(desc(t.subscriptions.currentPeriodEnd));
 
   const active = subs.find((s) => subscriptionGrantsAccess(s.sub));

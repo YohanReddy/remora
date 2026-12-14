@@ -1,5 +1,5 @@
 import { Webhook } from "standardwebhooks";
-import type { PaymentProvider, PaymentState, SubscriptionState, WebhookResult } from "./types";
+import { InvalidWebhookError, type DisputeAction, type DisputeState, type PaymentProvider, type PaymentState, type RefundState, type SubscriptionState, type WebhookResult } from "./types";
 
 /**
  * Dodo Payments (merchant of record). Docs: https://docs.dodopayments.com
@@ -39,9 +39,23 @@ type DodoPayment = {
   subscription_id?: string | null;
   total_amount: number;
   currency: string;
-  status?: string;
+  status?: string | null;
+  created_at?: string;
   customer?: { customer_id?: string; email?: string };
   metadata?: Record<string, string>;
+};
+
+type DodoRefund = {
+  refund_id: string;
+  payment_id: string;
+  status: string;
+  is_partial?: boolean;
+  amount?: number | null;
+};
+
+type DodoDispute = {
+  dispute_id: string;
+  payment_id: string;
 };
 
 const SUB_STATUS: Record<string, SubscriptionState["status"]> = {
@@ -69,18 +83,67 @@ export function mapDodoSubscription(s: DodoSub): SubscriptionState {
   };
 }
 
-export function mapDodoPayment(p: DodoPayment, type: string): PaymentState {
-  const status: PaymentState["status"] = type === "payment.succeeded" ? "succeeded" : type === "payment.failed" ? "failed" : type.startsWith("refund") ? "refunded" : "processing";
+/** Payment status from a `payment.*` event type, or from the payment object's own status when read from the API. */
+function paymentStatus(statusOrType: string | null | undefined): PaymentState["status"] {
+  const v = (statusOrType ?? "").replace(/^payment\./, "");
+  if (v === "succeeded") return "succeeded";
+  if (v === "failed" || v === "cancelled") return "failed";
+  return "processing";
+}
+
+export function mapDodoPayment(p: DodoPayment, type?: string): PaymentState {
   return {
     provider: "dodo",
     providerPaymentId: p.payment_id,
     providerSubscriptionId: p.subscription_id ?? null,
     amountCents: p.total_amount,
     currency: p.currency,
-    status,
+    status: paymentStatus(type ?? p.status),
+    createdAt: p.created_at ? new Date(p.created_at) : null,
     userId: p.metadata?.user_id ?? null,
     email: p.customer?.email ?? null,
   };
+}
+
+const REFUND_STATUS = new Set<RefundState["status"]>(["succeeded", "failed", "pending", "review"]);
+
+export function mapDodoRefund(r: DodoRefund, type: string): RefundState {
+  // The event type is the source of truth for what happened; fall back to the object's status.
+  const fromType = type.replace(/^refund\./, "") as RefundState["status"];
+  const status = REFUND_STATUS.has(fromType) ? fromType : REFUND_STATUS.has(r.status as RefundState["status"]) ? (r.status as RefundState["status"]) : "pending";
+  return {
+    provider: "dodo",
+    providerRefundId: r.refund_id,
+    providerPaymentId: r.payment_id,
+    status,
+    isPartial: !!r.is_partial,
+    amountCents: typeof r.amount === "number" ? r.amount : null,
+  };
+}
+
+/**
+ * Open or contested disputes suspend access; a dispute that ends in the merchant's favour (or is withdrawn) restores it;
+ * one the cardholder wins (lost, accepted, or left to expire) keeps access removed.
+ */
+export function disputeAction(type: string): DisputeAction | null {
+  switch (type) {
+    case "dispute.opened":
+    case "dispute.challenged":
+      return "revoke";
+    case "dispute.won":
+    case "dispute.cancelled":
+      return "restore";
+    case "dispute.lost":
+    case "dispute.accepted":
+    case "dispute.expired":
+      return "lost";
+    default:
+      return null;
+  }
+}
+
+export function mapDodoDispute(d: DodoDispute, type: string): DisputeState {
+  return { provider: "dodo", providerDisputeId: d.dispute_id, providerPaymentId: d.payment_id, action: disputeAction(type) };
 }
 
 export const dodo: PaymentProvider = {
@@ -102,17 +165,33 @@ export const dodo: PaymentProvider = {
 
   async parseWebhook(rawBody, headers) {
     if (!SECRET) throw new Error("DODO_WEBHOOK_SECRET is not configured");
-    const wh = new Webhook(SECRET);
     const id = headers.get("webhook-id") ?? "";
-    wh.verify(rawBody, { "webhook-id": id, "webhook-signature": headers.get("webhook-signature") ?? "", "webhook-timestamp": headers.get("webhook-timestamp") ?? "" });
-    const evt = JSON.parse(rawBody) as { type: string; data: Record<string, unknown> };
-    if (evt.type.startsWith("subscription.")) return { kind: "subscription", eventId: id, type: evt.type, state: mapDodoSubscription(evt.data as DodoSub), raw: evt };
-    if (evt.type.startsWith("payment.") || evt.type.startsWith("refund.")) return { kind: "payment", eventId: id, type: evt.type, state: mapDodoPayment(evt.data as DodoPayment, evt.type), raw: evt };
-    return { kind: "ignored", eventId: id, type: evt.type, raw: evt } satisfies WebhookResult;
+    try {
+      new Webhook(SECRET).verify(rawBody, { "webhook-id": id, "webhook-signature": headers.get("webhook-signature") ?? "", "webhook-timestamp": headers.get("webhook-timestamp") ?? "" });
+    } catch (e) {
+      throw new InvalidWebhookError(`signature: ${(e as Error).message}`);
+    }
+    let evt: { type: string; data: Record<string, unknown> };
+    try {
+      evt = JSON.parse(rawBody);
+    } catch {
+      throw new InvalidWebhookError("body is not JSON");
+    }
+    if (typeof evt?.type !== "string" || !evt.data || typeof evt.data !== "object") throw new InvalidWebhookError("body has no type or data");
+    const base = { eventId: id, type: evt.type, raw: evt };
+    if (evt.type.startsWith("subscription.")) return { ...base, kind: "subscription", state: mapDodoSubscription(evt.data as DodoSub) };
+    if (evt.type.startsWith("payment.")) return { ...base, kind: "payment", state: mapDodoPayment(evt.data as DodoPayment, evt.type) };
+    if (evt.type.startsWith("refund.")) return { ...base, kind: "refund", state: mapDodoRefund(evt.data as DodoRefund, evt.type) };
+    if (evt.type.startsWith("dispute.")) return { ...base, kind: "dispute", state: mapDodoDispute(evt.data as DodoDispute, evt.type) };
+    return { ...base, kind: "ignored" } satisfies WebhookResult;
   },
 
   async getSubscription(id) {
     return mapDodoSubscription(await api<DodoSub>(`/subscriptions/${encodeURIComponent(id)}`));
+  },
+
+  async getPayment(id) {
+    return mapDodoPayment(await api<DodoPayment>(`/payments/${encodeURIComponent(id)}`));
   },
 
   async cancelAtPeriodEnd(id) {

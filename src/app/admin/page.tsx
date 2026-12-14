@@ -25,13 +25,13 @@ export default async function AdminHome() {
     q<{ users: number; users7: number; premium: number; mrr: number; churned30: number; active30ago: number; conv30: number; revenue30: number }>(sql`
       select (select count(*)::int from "user") users,
              (select count(*)::int from "user" where created_at > now() - interval '7 days') users7,
-             (select count(distinct user_id)::int from subscriptions where status in ('active','cancelled','on_hold') and current_period_end > now()) premium,
+             (select count(distinct user_id)::int from subscriptions where status in ('active','cancelled','on_hold') and current_period_end > now() and access_revoked_at is null) premium,
              (select coalesce(sum(case p.interval when 'week' then p.price_usd_cents*52/12.0 when 'quarter' then p.price_usd_cents/3.0 else p.price_usd_cents end),0)::int
-                from subscriptions s join plans p on p.id=s.plan_id where s.status='active' and not s.cancel_at_period_end and s.current_period_end > now()) mrr,
+                from subscriptions s join plans p on p.id=s.plan_id where s.status='active' and not s.cancel_at_period_end and s.current_period_end > now() and s.access_revoked_at is null) mrr,
              (select count(*)::int from subscriptions where status in ('expired','cancelled','failed') and updated_at > now() - interval '30 days') churned30,
              (select count(*)::int from subscriptions where created_at < now() - interval '30 days') active30ago,
              (select count(*)::int from subscriptions where created_at > now() - interval '30 days') conv30,
-             (select coalesce(sum(amount_cents),0)::int from payments where status='succeeded' and created_at > now() - interval '30 days' and currency='USD') revenue30`),
+             (select coalesce(sum(amount_cents - refunded_cents),0)::int from payments where status='succeeded' and created_at > now() - interval '30 days' and currency='USD') revenue30`),
     q<{ q: string; n: number; avg: number }>(sql`select q, count(*)::int n, avg(results)::int avg from search_logs where created_at > now() - interval '30 days' group by q order by n desc limit 15`),
     q<{ title: string; company: string; n: number }>(sql`select j.title, c.name company, sum(v.count)::int n from entity_views v join jobs j on j.id=v.entity_id join companies c on c.id=j.company_id where v.entity_type='job' and v.day > now() - interval '30 days' group by 1,2 order by n desc limit 10`),
     q<{ name: string; n: number }>(sql`select c.name, sum(v.count)::int n from entity_views v join companies c on c.id=v.entity_id where v.entity_type='company' and v.day > now() - interval '30 days' group by 1 order by n desc limit 10`),

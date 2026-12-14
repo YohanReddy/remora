@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { db, t } from "@/db";
+import { getEntitlements } from "@/lib/entitlements";
 import { activeProvider } from "@/lib/payments";
 import { getSession } from "@/lib/session";
 import { absUrl } from "@/lib/site";
@@ -11,6 +12,8 @@ export async function POST(req: Request) {
   const planId = String(form.get("plan") ?? "");
   const currency = form.get("currency") === "INR" ? "INR" : "USD";
   if (!s?.user) return Response.redirect(absUrl(`/login?next=${encodeURIComponent(`/pricing?plan=${planId}`)}`), 303);
+  // One paid plan at a time: a second checkout would start a second, separately billed subscription.
+  if ((await getEntitlements(s.user.id)).premium) return Response.redirect(absUrl("/account/billing?error=already-subscribed"), 303);
   const plan = await db.query.plans.findFirst({ where: eq(t.plans.id, planId) });
   if (!plan || !plan.active || plan.interval === "none") return Response.redirect(absUrl("/pricing?error=plan"), 303);
   const productId = plan.providerProducts?.[activeProvider.id]?.[currency] ?? plan.providerProducts?.[activeProvider.id]?.USD;
