@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 export default function Docs() {
   const url = MCP_URL();
   return (
-    <ProsePage title={`${SITE_NAME} API docs`} intro={`The ${SITE_NAME} API gives agents and developers the same live index of remote jobs and startups as the website, served as an MCP server and as Markdown pages.`}>
+    <ProsePage publicDock title={`${SITE_NAME} API docs`} intro={`The ${SITE_NAME} API gives agents and developers the same live index of remote jobs and startups as the website, served as an MCP server and as Markdown pages.`}>
       <h2>When to use {SITE_NAME}</h2>
       <ul>{WHEN_TO_USE.map((w) => <li key={w}>{w}</li>)}</ul>
       <p>Not a fit:</p>

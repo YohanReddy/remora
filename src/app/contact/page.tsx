@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default function Contact() {
   const addr = POSTAL_ADDRESS ? Object.values(POSTAL_ADDRESS).filter(Boolean).join(", ") : null;
   return (
-    <ProsePage title={`Contact ${SITE_NAME}`} intro="Every message is read by a person. Pick the channel that fits and we'll get back to you.">
+    <ProsePage publicDock title={`Contact ${SITE_NAME}`} intro="Every message is read by a person. Pick the channel that fits and we'll get back to you.">
       {CONTACT_EMAIL && (
         <p>
           Email us at <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> for anything not covered below, including partnerships, press and questions about the data.
