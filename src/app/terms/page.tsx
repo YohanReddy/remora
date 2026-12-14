@@ -20,7 +20,8 @@ export default function Terms() {
         <li>You can cancel at any time from <Link href="/account/billing">Billing</Link>. You keep Premium until the end of the period you paid for; we don&apos;t pro-rate partial periods.</li>
         <li>If a renewal payment fails, access continues for a short grace period while payment is retried, then pauses.</li>
         <li>Prices may change for future periods; we&apos;ll tell you before a change affects your renewal.</li>
-        <li>Refund requests are handled case by case within 7 days of a charge, and as required by law.</li>
+        <li>Payments are non-refundable, including for unused time in a period you cancel. We refund only a duplicate charge, a charge made after you cancelled, or where the law requires it. <Link href="/contact">Contact us</Link> within 7 days of the charge.</li>
+        <li>If a payment is refunded or disputed with your bank, Premium on that subscription ends straight away.</li>
       </ul>
       <h2>Acceptable use</h2>
       <p>Don&apos;t scrape or bulk-download the site, resell our data, circumvent usage limits, share accounts, or use founder information for spam or harassment. Contacting founders must comply with anti-spam law (e.g. CAN-SPAM, GDPR/PECR). We may suspend accounts that break these rules. Programmatic access is available through our MCP server within its limits.</p>

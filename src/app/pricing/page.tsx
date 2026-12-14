@@ -41,7 +41,7 @@ const FAQ = [
   ["Where do the jobs come from?", "Directly from companies' own job boards (Greenhouse, Lever, Ashby and others). We don't repost from aggregators, and every listing links to the original posting."],
   ["How fresh is the data?", "Each company board is re-read several times a day. When a role disappears from the company's board, it's marked expired and removed from search within hours."],
   ["What does Premium unlock?", "Full job descriptions, direct application links, salary/technology/department filters, full startup profiles, founder names, titles and LinkedIn, more alerts, saved searches and more resume checks."],
-  ["Can I cancel anytime?", "Yes. Plans are week, month or quarter. Cancel from your account and you keep access until the end of the period you paid for."],
+  ["Can I cancel anytime?", "Yes. Plans are week, month or quarter. Cancel from your account and you keep access until the end of the period you paid for. Payments aren't refunded for unused time, so pick the shortest plan you need."],
   ["Is the founder data public?", "We only show information that founders or companies have published publicly (names, titles and LinkedIn or X profiles), each with its source. Anyone can request a correction or removal."],
   ["Do you support payment in INR?", "Yes. Checkout is handled by our merchant of record, which supports cards and local payment methods, with INR pricing for India."],
 ];
