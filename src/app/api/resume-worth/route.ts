@@ -6,6 +6,7 @@ import { analyzeResume } from "@/lib/resume";
 import { resumeFromForm, ResumeFileError } from "@/lib/resume-file";
 import { matchingRoles, pricedFixes, priceBand, readProfile, valueAt, type Valuation } from "@/lib/resume-worth";
 import { getSession } from "@/lib/session";
+import { visitorGeo } from "@/lib/visitor";
 
 export const maxDuration = 60;
 
@@ -36,7 +37,7 @@ export async function POST(req: Request) {
   const analysis = analyzeResume(text, pages);
   if (analysis.wordCount < 80) return Response.json({ error: "We couldn't find enough text in that file. If it's a scan, export it from a word processor instead." }, { status: 400 });
 
-  const fallbackCountry = h.get("x-vercel-ip-country")?.toUpperCase() ?? (process.env.VERCEL ? null : (process.env.DEV_GEO_COUNTRY ?? null));
+  const fallbackCountry = (await visitorGeo()).country?.code ?? null;
   const profile = await readProfile(text, fallbackCountry);
   const band = await priceBand(profile);
   const valueUsd = valueAt(analysis.score, band);

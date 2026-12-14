@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 export default async function MapPage() {
-  // Open over the visitor's own part of the world (Vercel IP geolocation) instead of mid-Atlantic.
+  // Open over the country the visitor picked, if any, instead of mid-Atlantic.
   const { lat, lng } = await visitorGeo();
   // Same coral frame and dock as every other page; the map is set into it and fills the rest of the screen.
   return (

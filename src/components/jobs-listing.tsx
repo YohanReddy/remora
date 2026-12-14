@@ -33,7 +33,7 @@ export async function JobsListing({ searchParams: rawSearchParams, fixed = {}, b
   // Fixed page filters (e.g. /jobs/remote-react uses skill) always apply, even for free users.
   Object.assign(query, fixed);
   const page = Math.min(500, Math.max(1, Number(searchParams.page) || 1));
-  const { country: here, source: hereSource } = await visitorGeo();
+  const { country: here } = await visitorGeo();
   // Offer "only roles open to you" when the visitor's country is known and nothing narrows by country yet.
   const offerHere = here && !query.country && !query.worldwide ? here : null;
   const [res, sweep, openHere] = await Promise.all([searchJobs(query, page), lastSweep(), offerHere ? countJobs({ ...query, country: offerHere.code }) : null]);
@@ -92,8 +92,7 @@ export async function JobsListing({ searchParams: rawSearchParams, fixed = {}, b
             <Alert>
               <MapPin />
               <AlertTitle className="font-normal">
-                <span aria-hidden>{flag(offerHere.code)}</span> <span className="font-medium">{nf(openHere)}</span> of these are open to people in {offerHere.name}
-                {hereSource === "ip" && <span className="text-muted-foreground"> (based on your location)</span>}.
+                <span aria-hidden>{flag(offerHere.code)}</span> <span className="font-medium">{nf(openHere)}</span> of these are open to people in {offerHere.name}.
               </AlertTitle>
               <AlertAction>
                 <Button asChild variant="outline" size="xs">

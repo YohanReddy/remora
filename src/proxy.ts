@@ -28,8 +28,8 @@ export function proxy(req: NextRequest) {
     res = NextResponse.rewrite(target, { request: { headers } });
   } else if ((req.method === "GET" || req.method === "HEAD") && isCdnCacheable(pathname) && !hasSession(req)) {
     // Signed-out visitors and crawlers get a copy from Vercel's CDN, so a page renders at most once an hour per
-    // country instead of on every request. The rewrite (to the same page) puts the visitor's country in the cache
-    // key, since pages answer "can I work from here?". Signed-in requests never get here: they always render fresh.
+    // country instead of on every request. The rewrite (to the same page) puts the visitor's picked country in the
+    // cache key, since pages answer "can I work from here?". Signed-in requests never get here: they always render fresh.
     const url = req.nextUrl.clone();
     url.searchParams.set(CDN_KEY_PARAM, visitorCountry(req));
     // The cache lifetime itself is set in next.config.ts: Vercel's cache doesn't see headers added here.
@@ -48,9 +48,9 @@ function hasSession(req: NextRequest) {
   return SESSION_COOKIES.some((name) => req.cookies.has(name));
 }
 
-/** Same precedence as visitorGeo(): the visitor's own pick, then Vercel's IP country. */
+/** Same as visitorGeo(): the visitor's own pick, if any. */
 function visitorCountry(req: NextRequest) {
-  const v = req.cookies.get(COUNTRY_COOKIE)?.value || req.headers.get("x-vercel-ip-country") || "xx";
+  const v = req.cookies.get(COUNTRY_COOKIE)?.value || "xx";
   return /^[a-z]{2}$/i.test(v) ? v.toLowerCase() : "xx";
 }
 

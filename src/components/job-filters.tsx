@@ -62,14 +62,14 @@ function FilterSelect({ label, value, onChange, options, locked }: { label: stri
   );
 }
 
-/** Remember an explicit "I can work from" pick so it beats IP geolocation on later visits. */
+/** Remember an explicit "I can work from" pick so it applies on later visits. */
 function rememberCountry(code?: string) {
   document.cookie = code ? `remora-country=${code}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax` : "remora-country=; path=/; max-age=0";
 }
 
 function FilterFields({ query, advanced, here }: { query: JobQuery; advanced: boolean; here?: string }) {
   const { set } = useSetParam();
-  // The visitor's own country (from their location or last pick) goes first in the list.
+  // The visitor's own country (their last pick) goes first in the list.
   const countries = [...COUNTRIES].sort((a, b) => Number(b.code === here) - Number(a.code === here) || a.name.localeCompare(b.name));
   return (
     <div className="flex flex-col gap-4">

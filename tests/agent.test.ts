@@ -87,9 +87,9 @@ describe("proxy", () => {
   });
   it("lets the CDN cache public pages for signed-out visitors, keyed by country", () => {
     const res = proxy(req("/job/engineer-abc123", { accept: "text/html", headers: { "x-vercel-ip-country": "IN" } }));
-    expect(rewriteOf(res)).toBe("https://remora.works/job/engineer-abc123?_cdn=in");
+    expect(rewriteOf(res)).toBe("https://remora.works/job/engineer-abc123?_cdn=xx");
     expect(res.headers.get("link")).toBeNull();
-    // The visitor's own country pick beats the IP guess, as in visitorGeo().
+    // Only the visitor's own country pick keys the cache, never the IP country.
     expect(rewriteOf(proxy(req("/jobs?level=senior", { headers: { "x-vercel-ip-country": "IN", cookie: "remora-country=de" } })))).toBe("https://remora.works/jobs?level=senior&_cdn=de");
     expect(rewriteOf(proxy(req("/")))).toBe("https://remora.works/?_cdn=xx");
     expect(proxy(req("/")).headers.get("link")).toContain('rel="api-catalog"');

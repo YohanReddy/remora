@@ -65,7 +65,7 @@ async function Landing() {
     boardCounts(),
     here ? countOpenTo(here.code) : null,
   ]);
-  // Popular searches lead with the visitor's own country (from Vercel IP geolocation), India otherwise.
+  // Popular searches lead with the visitor's own country (their own pick), India otherwise.
   const popular = [here ? { label: openHere ? `${nf(openHere)} open to ${here.name}` : `Open to ${here.name}`, href: `/jobs/country/${here.slug}` } : { label: "From India", href: "/jobs/country/india" }, ...POPULAR];
 
   const categories = facets.filter((f) => f.category && f.category !== "other").slice(0, 10);
