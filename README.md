@@ -176,7 +176,7 @@ pnpm test && pnpm typecheck && pnpm lint && pnpm build
 | **Email** | Resend |
 | **AI** | AI SDK via Vercel AI Gateway (resume review) |
 | **Agents** | MCP server via `mcp-handler`, `llms.txt`, markdown routes |
-| **Infra** | Vercel Functions + scheduled jobs |
+| **Infra** | Vercel Functions + GitHub Actions scheduled jobs |
 
 ---
 
@@ -243,16 +243,16 @@ company boards ──► adapters (greenhouse / lever / ashby / workable / recru
 
 <br>
 
-Defined in [vercel.json](vercel.json).
+Run by GitHub Actions ([.github/workflows/scheduled.yml](.github/workflows/scheduled.yml)), not Vercel, so their CPU time doesn't count against the hosting plan. The job code is [src/jobs/scheduled.ts](src/jobs/scheduled.ts); run one locally with `pnpm scheduled hourly`.
 
 | Schedule | Cadence | What it does |
 |---|---|---|
-| `hourly` | every hour | runs three steps back to back: (1) refreshes the boards that are due; each board is re-read every `INGEST_REFRESH_HOURS` (default 6), within a 2.5-minute budget; (2) checks 30 imported startups for public ATS boards, verifying each match by company name or domain; (3) geocodes up to 20 new HQ cities through Nominatim (≤1 req/s, cached) |
-| `import-startups` | daily 03:15 UTC | refreshes the YC directory import |
-| `alert-digests` | daily 07:00 UTC | emails new matching jobs to each active alert |
+| `hourly` | every hour (:07) | runs three steps back to back: (1) refreshes the boards that are due; each board is re-read every `INGEST_REFRESH_HOURS` (default 6), within a 2.5-minute budget; (2) checks 30 imported startups for public ATS boards, verifying each match by company name or domain; (3) geocodes up to 20 new HQ cities through Nominatim (≤1 req/s, cached) |
+| `startups` | daily 03:15 UTC | refreshes the YC directory import |
+| `alerts` | daily 07:00 UTC | emails new matching jobs to each active alert |
 | `maintenance` | daily 04:30 UTC | stale-job sweep, expires lapsed subscriptions, prunes logs |
 
-These are `path` schedules that send a GET with `Authorization: Bearer $CRON_SECRET`. Each route rejects any request without that header.
+The workflow needs the repository secrets `DATABASE_URL` and `RESEND_API_KEY`. Any job can be started by hand from the Actions tab. The `/api/cron/*` routes run the same jobs on request and reject any call without `Authorization: Bearer $CRON_SECRET`.
 
 </details>
 
@@ -333,7 +333,7 @@ All of them are listed with comments in [.env.example](.env.example).
    - Add a webhook endpoint `https://YOUR_DOMAIN/api/webhooks/dodo` subscribed to `subscription.*`, `payment.*` and `refund.*`.
    - Set `DODO_API_KEY`, `DODO_WEBHOOK_SECRET` and `DODO_ENVIRONMENT`.
    - Test the whole flow in `test_mode` first.
-6. **Schedules:** set `CRON_SECRET`. The schedules in `vercel.json` are activated by the production deployment.
+6. **Schedules:** add `DATABASE_URL` and `RESEND_API_KEY` as GitHub Actions repository secrets; the workflow in `.github/workflows/scheduled.yml` runs the jobs. Set `CRON_SECRET` on Vercel only if you want to call the `/api/cron/*` routes by hand.
 7. **Domain:** add it under Project → Domains and update `NEXT_PUBLIC_SITE_URL` and `BETTER_AUTH_URL`.
 8. **Optional:** add `AI_GATEWAY_API_KEY` for the Premium AI resume review.
 

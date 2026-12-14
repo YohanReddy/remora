@@ -1,0 +1,61 @@
+# Scheduled jobs (job ingestion, startup import, alert digests, maintenance).
+# They run here instead of on Vercel so their CPU time doesn't count against the hosting plan.
+# The code is src/jobs/scheduled.ts; scripts/scheduled.ts runs one job by name.
+#
+# Repository secrets needed (Settings → Secrets and variables → Actions):
+#   DATABASE_URL     the production Postgres URL (same value as on Vercel)
+#   RESEND_API_KEY   for the alert digests; without it digests are only logged
+#
+# GitHub may start scheduled runs a few minutes late, and pauses schedules after 60 days without
+# repository activity. Run any job by hand from the Actions tab (Run workflow).
+name: Scheduled jobs
+
+on:
+  schedule:
+    - cron: "7 * * * *"    # hourly: refresh due job boards, discover boards, geocode
+    - cron: "15 3 * * *"   # startups: import/refresh YC companies
+    - cron: "30 4 * * *"   # maintenance: expire stale jobs and lapsed subscriptions, trim old data
+    - cron: "0 7 * * *"    # alerts: send alert digests
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Job to run
+        required: true
+        type: choice
+        options: [hourly, startups, alerts, maintenance]
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      JOB: >-
+        ${{ github.event_name == 'workflow_dispatch' && inputs.job
+        || github.event.schedule == '15 3 * * *' && 'startups'
+        || github.event.schedule == '30 4 * * *' && 'maintenance'
+        || github.event.schedule == '0 7 * * *' && 'alerts'
+        || 'hourly' }}
+    concurrency:
+      # Never run two copies of the same job at once; a late run waits for the one before it.
+      group: scheduled-${{ github.event_name == 'workflow_dispatch' && inputs.job || github.event.schedule }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Run ${{ env.JOB }}
+        run: pnpm exec tsx scripts/scheduled.ts "$JOB"
+        env:
+          NODE_ENV: production
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          EMAIL_FROM: "Remora <hello@remora.works>"
+          NEXT_PUBLIC_SITE_URL: https://www.remora.works
+          INGEST_USER_AGENT: "RemoraBot/1.0 (+https://www.remora.works/about)"

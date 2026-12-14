@@ -1,5 +1,6 @@
-import { runAlerts } from "@/lib/alerts";
 import { cronHandler } from "@/lib/cron";
+import { alerts } from "@/jobs/scheduled";
 
+// Scheduled from GitHub Actions now (see src/jobs/scheduled.ts); this route stays for manual runs.
 export const maxDuration = 300;
-export const GET = cronHandler(() => runAlerts());
+export const GET = cronHandler(alerts);
