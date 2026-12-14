@@ -14,6 +14,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { activeProvider } from "@/lib/payments";
 import { getViewer } from "@/lib/session";
 import { visitorGeo } from "@/lib/visitor";
+import { LEGAL_NAME, OPERATOR } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Pricing",
@@ -147,6 +148,9 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
           </div>
         ))}
       </Card>
+      <p className="mt-4 text-center text-sm text-muted-foreground">
+        Built and run by <a href={OPERATOR.href} target="_blank" rel="noopener me" className="font-medium text-foreground underline-offset-4 hover:underline">{OPERATOR.name}</a> at {LEGAL_NAME}. Questions before you pay? <Link href="/contact" className="underline underline-offset-4">Get in touch</Link>.
+      </p>
       {!activeProvider.configured && <p className="mt-4 font-mono text-xs text-muted-foreground">Payments are in setup mode on this deployment.</p>}
 
       <section className="mt-16">

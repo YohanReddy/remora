@@ -7,7 +7,7 @@ import { shared } from "@/lib/shared-cache";
 import { ProsePage } from "@/components/prose-page";
 import { nf, timeAgo } from "@/lib/format";
 import { LiveMeta } from "@/components/surface";
-import { SITE_NAME } from "@/lib/site";
+import { LEGAL_NAME, OPERATOR, SITE_NAME } from "@/lib/site";
 import { SOURCE_NAMES } from "@/lib/source-types";
 
 export const metadata: Metadata = {
@@ -40,6 +40,7 @@ export default async function About() {
         {SITE_NAME} tracks <b>{nf(s.jobs)}</b> open roles from <b>{nf(s.sources)}</b> company job boards ({nf(s.healthy)} refreshed successfully in the last 24 hours) and profiles <b>{nf(s.companies)}</b> startups.
         {s.last && <> The last successful refresh finished {new Date(s.last).toUTCString()}.</>}
       </p>
+      <p>{SITE_NAME} is built and run by <a href={OPERATOR.href} target="_blank" rel="noopener me">{OPERATOR.name}</a> at {LEGAL_NAME}.</p>
       <h2>Where jobs come from</h2>
       <p>Every job is read from the public job-board feed a company publishes for exactly this purpose - currently {SOURCE_NAMES} boards. We don&apos;t repost from other job sites, accept paid placements, or write listings ourselves. Each listing links to the company&apos;s original posting.</p>
       <ul>
