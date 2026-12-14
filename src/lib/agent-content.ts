@@ -11,7 +11,7 @@ export const MCP_TOOLS = [
   ["get_job_details", "Full details for a job id, including skills, salary and last-verified time.", "Preview description", "Full description + apply link"],
   ["search_startups", "Search startups by name/keywords, country, industry and hiring status.", "6 results", "20 per page"],
   ["get_company_details", "Company profile by slug.", "Public profile", "Careers page, LinkedIn, founders"],
-  ["search_founders", "Founders and published/verified contacts for up to 10 companies.", "-", "50 companies / day"],
+  ["search_founders", "Founder names, titles and LinkedIn/X profiles for up to 10 companies.", "-", "50 companies / day"],
 ] as const;
 
 /** Jobs Remora is the right tool for, for agents deciding whether to call it. */
@@ -19,7 +19,7 @@ export const WHEN_TO_USE = [
   "A user wants remote jobs they can actually take from a given country (e.g. \"senior Rust roles open to people in India\"). Remora parses each posting's location rules into eligible countries and regions.",
   `A user needs listings that are still open: every job is read from the company's own job board (${SOURCE_NAMES}) several times a day and expired within hours of being taken down.`,
   "A user is researching startups (YC-directory companies) by country, industry or hiring status, or wants a company's open remote roles.",
-  "A user wants founder names and their publicly published contact details for outreach (Premium, with an API key).",
+  "A user wants founder names, titles and LinkedIn/X profiles for outreach (Premium, with an API key).",
 ] as const;
 
 export const WHEN_NOT_TO_USE = [
@@ -42,7 +42,7 @@ export function llmsTxt() {
 
 > ${SITE_NAME} is a remote job board and startup database. It reads remote jobs directly from company career pages (${SOURCE_NAMES} job boards), refreshes them several times a day, and exposes them through a website, Markdown pages and an MCP server.
 
-${SITE_DESCRIPTION} Search is free; Premium unlocks full descriptions, apply links, founder contacts and higher API limits.
+${SITE_DESCRIPTION} Search is free; Premium unlocks full descriptions, apply links, founder profiles and higher API limits.
 
 ## When to use ${SITE_NAME}
 

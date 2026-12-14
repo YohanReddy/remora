@@ -63,7 +63,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/account/
           <div className="flex items-center justify-between gap-4">
             <div>
               <div className="font-medium">Free plan</div>
-              <div className="text-sm text-muted-foreground">Upgrade to unlock apply links, full descriptions and founder contacts.</div>
+              <div className="text-sm text-muted-foreground">Upgrade to unlock apply links, full descriptions and founder profiles.</div>
             </div>
             <Button asChild><Link href="/pricing">See plans</Link></Button>
           </div>

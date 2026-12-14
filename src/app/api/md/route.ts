@@ -60,7 +60,7 @@ ${jobs || "No jobs indexed yet."}
 - [Search remote jobs](${absUrl("/jobs")}) by country, category, salary and level
 - [Startups](${absUrl("/startups")}) and the [startup map](${absUrl("/map")})
 - [Resume checker](${absUrl("/resume-checker")})
-- [Pricing](${absUrl("/pricing")}): searching is free; Premium unlocks apply links, full descriptions and founder contacts
+- [Pricing](${absUrl("/pricing")}): searching is free; Premium unlocks apply links, full descriptions and founder profiles
 
 ## For agents
 
@@ -93,7 +93,7 @@ Company profiles start from the openly licensed Y Combinator company directory d
 
 ## Founder information
 
-Only founder details published publicly by the founder or company are shown, with source and verification status. Corrections and removal: ${absUrl("/corrections")}.
+Only founder details published publicly by the founder or company are shown (names, titles, LinkedIn and X), each with its source. Corrections and removal: ${absUrl("/corrections")}.
 `;
 }
 

@@ -17,7 +17,7 @@ import { visitorGeo } from "@/lib/visitor";
 
 export const metadata: Metadata = {
   title: "Pricing",
-  description: "Search is free. Premium unlocks full job descriptions, direct application links, founder contacts and advanced filters. From $6/week.",
+  description: "Search is free. Premium unlocks full job descriptions, direct application links, founder profiles and advanced filters. From $6/week.",
   ...pageMeta("/pricing"),
 };
 
@@ -31,7 +31,6 @@ const ROWS: [string, string | boolean, string | boolean][] = [
   ["Sort by highest salary", false, true],
   ["Full startup profiles (careers page, LinkedIn, links)", false, true],
   ["Founder names & LinkedIn", false, true],
-  ["Founder contact details (where published/verified)", false, true],
   ["Job alerts", "1", "20 + company alerts"],
   ["Saved searches", false, "25"],
   ["Resume checks", "3 / month", "50 / month + AI review"],
@@ -41,9 +40,9 @@ const ROWS: [string, string | boolean, string | boolean][] = [
 const FAQ = [
   ["Where do the jobs come from?", "Directly from companies' own job boards (Greenhouse, Lever, Ashby and others). We don't repost from aggregators, and every listing links to the original posting."],
   ["How fresh is the data?", "Each company board is re-read several times a day. When a role disappears from the company's board, it's marked expired and removed from search within hours."],
-  ["What does Premium unlock?", "Full job descriptions, direct application links, salary/technology/department filters, full startup profiles, founder names and contacts, more alerts, saved searches and more resume checks."],
+  ["What does Premium unlock?", "Full job descriptions, direct application links, salary/technology/department filters, full startup profiles, founder names, titles and LinkedIn, more alerts, saved searches and more resume checks."],
   ["Can I cancel anytime?", "Yes. Plans are week, month or quarter. Cancel from your account and you keep access until the end of the period you paid for."],
-  ["Is the founder data public?", "We only show information that founders or companies have published publicly, marked with its source and verification status. Anyone can request a correction or removal."],
+  ["Is the founder data public?", "We only show information that founders or companies have published publicly (names, titles and LinkedIn or X profiles), each with its source. Anyone can request a correction or removal."],
   ["Do you support payment in INR?", "Yes. Checkout is handled by our merchant of record, which supports cards and local payment methods, with INR pricing for India."],
 ];
 

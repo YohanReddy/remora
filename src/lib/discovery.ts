@@ -178,7 +178,7 @@ Without MCP, search with \`GET ${absUrl(PATHS.search)}?q=<query>\` (Markdown res
 ## Notes
 
 - Always link users to the original posting; confirm country eligibility there.
-- Founder contacts are publicly published data only; respect anti-spam laws.
+- Founder profiles are publicly published data only; respect the person's preferences when reaching out.
 
 Docs: ${absUrl("/docs")}
 `;

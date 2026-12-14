@@ -204,7 +204,7 @@ async function Landing() {
           <CardContent className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
           <div>
             <h2 className="font-serif text-[1.9rem] leading-none tracking-[-0.02em]">Searching is free, forever.</h2>
-            <p className="mt-2 text-[15px] text-muted-foreground">Premium adds direct apply links, salary filters and founder contacts.</p>
+            <p className="mt-2 text-[15px] text-muted-foreground">Premium adds direct apply links, salary filters and founder profiles.</p>
           </div>
           <div className="flex shrink-0 items-center gap-5">
             <div className="text-sm text-muted-foreground">

@@ -52,7 +52,7 @@ export default async function About() {
       <h2>Where startup data comes from</h2>
       <p>Company profiles start from the openly licensed Y Combinator company directory dataset, enriched with each company&apos;s public job board and geocoded headquarters (via OpenStreetMap Nominatim). Hiring status is computed from live job data.</p>
       <h2>Founder information</h2>
-      <p>We only show founder details that were published publicly by the founder or company, each with a link to its source and a verification status. We never guess or generate email addresses. Founders can ask for corrections or removal at any time on the <Link href="/corrections">corrections page</Link>, and removed records are not re-added.</p>
+      <p>We only show founder details that were published publicly by the founder or company, each with a link to its source: names, titles and LinkedIn or X profiles. We don&apos;t collect or guess founder email addresses. Founders can ask for corrections or removal at any time on the <Link href="/corrections">corrections page</Link>, and removed records are not re-added.</p>
       <h2>Salaries and classification</h2>
       <p>Salaries come from the pay ranges companies publish (structured pay-transparency data or the posting text). Annualised USD figures used for filtering are approximate conversions. Seniority, category and skills are inferred from the job text and may be imperfect.</p>
       <h2>Contact</h2>

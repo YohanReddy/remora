@@ -244,7 +244,7 @@ export default async function JobPage({ params }: PageProps<"/job/[slug]">) {
                     <Card className="rounded-2xl bg-subtle text-center [--card-spacing:--spacing(6)]">
                       <CardHeader>
                         <CardTitle className="font-semibold">The rest is on the other side of Premium.</CardTitle>
-                        <CardDescription className="mx-auto max-w-md">Full descriptions, the direct apply link, founder contacts and advanced filters, from $6/week.</CardDescription>
+                        <CardDescription className="mx-auto max-w-md">Full descriptions, the direct apply link, founder profiles and advanced filters, from $6/week.</CardDescription>
                       </CardHeader>
                       <CardContent className="flex flex-col items-center gap-3">
                         <Button asChild size="lg" className="px-4">

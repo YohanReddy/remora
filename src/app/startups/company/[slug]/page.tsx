@@ -163,7 +163,7 @@ export default async function CompanyPage({ params }: PageProps<"/startups/compa
             {c.gated.founders ? (
               <div className="space-y-3">
                 <p className="text-sm text-muted-foreground">
-                  {c.founderCount > 0 ? `${c.founderCount} founder${c.founderCount > 1 ? "s" : ""} on file with LinkedIn and contact details.` : "Founder names, LinkedIn profiles and verified contact details, where publicly available."}
+                  {c.founderCount > 0 ? `${c.founderCount} founder${c.founderCount > 1 ? "s" : ""} on file with titles and LinkedIn.` : "Founder names, titles and LinkedIn profiles, where publicly available."}
                 </p>
                 {Array.from({ length: Math.max(1, Math.min(3, c.founderCount)) }).map((_, i) => (
                   <div key={i} className="flex items-center gap-3 blur-[3px] select-none" aria-hidden>
@@ -199,7 +199,7 @@ export default async function CompanyPage({ params }: PageProps<"/startups/compa
             )}
             </CardContent>
             <CardFooter className="block text-[11px] text-muted-foreground">
-              Only publicly published information, labelled by verification status.{" "}
+              Only publicly published information, with its source.{" "}
               <Link href={`/corrections?company=${c.slug}`} className="underline underline-offset-2">Request a correction or removal</Link>
             </CardFooter>
           </Card>

@@ -92,7 +92,7 @@ export async function searchCompanies(q: CompanyQuery, page = 1, pageSize = 30) 
 }
 
 /**
- * Company profile. Premium-only fields (careers page, LinkedIn, founders' contact details) are
+ * Company profile. Premium-only fields (careers page, LinkedIn, founder profiles) are
  * removed server-side for free viewers.
  */
 export async function getCompany(slug: string, ent: Pick<Entitlements, "features">) {

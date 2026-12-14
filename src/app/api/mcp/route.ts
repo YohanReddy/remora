@@ -99,11 +99,11 @@ const handler = createMcpHandler(
 
     server.registerTool(
       "search_founders",
-      { title: "Get founder contacts", description: "Founders and published/verified contact details for up to 10 company slugs. Premium only; counts toward a daily company limit.", inputSchema: z.object({ slugs: z.array(z.string().max(120)).min(1).max(10) }) },
+      { title: "Get founders", description: "Founder names, titles and LinkedIn/X profiles for up to 10 company slugs. Premium only; counts toward a daily company limit.", inputSchema: z.object({ slugs: z.array(z.string().max(120)).min(1).max(10) }) },
       async ({ slugs }, ctx) => {
         const userId = userOf(ctx);
         const ent = await getEntitlements(userId);
-        if (!userId || !ent.features.founderEmails) return text({ error: `Founder contacts require Premium and an API key: ${absUrl("/pricing")}` });
+        if (!userId || !ent.features.founderEmails) return text({ error: `Founder profiles require Premium and an API key: ${absUrl("/pricing")}` });
         const used = await bumpUsage(userId, "mcp_founder_companies", slugs.length);
         if (used > ent.features.mcpFounderCompaniesPerDay) return text({ error: `Daily limit of ${ent.features.mcpFounderCompaniesPerDay} companies reached. Resets at 00:00 UTC.` });
         const out = [];
@@ -111,7 +111,7 @@ const handler = createMcpHandler(
           const c = await getCompany(slug, ent);
           if (c) out.push({ company: c.name, slug, founders: c.founders.map((f) => ({ name: f.name, title: f.title, linkedinUrl: f.linkedinUrl, email: f.email, emailStatus: f.emailStatus ?? (f.email ? "unverified" : null) })) });
         }
-        return text({ results: out, note: "Only publicly published contacts are included. Respect anti-spam laws and the person's preferences." });
+        return text({ results: out, note: "Only publicly published profiles are included. Respect the person's preferences when reaching out." });
       },
     );
   },
