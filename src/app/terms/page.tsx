@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Terms of service", description: "The
 
 export default function Terms() {
   return (
-    <ProsePage title="Terms of service" updated="December 2026">
+    <ProsePage publicDock title="Terms of service" updated="December 2026">
       <p>By using {SITE_NAME} you agree to these terms.</p>
       <h2>The service</h2>
       <p>{SITE_NAME} indexes job postings and company information published by third parties. We don&apos;t employ anyone through the site, aren&apos;t party to any application, and can&apos;t guarantee that a posting is accurate, still open, or that you are eligible for it. Always confirm details with the employer.</p>

@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Privacy policy", description: "What 
 
 export default function Privacy() {
   return (
-    <ProsePage title="Privacy policy" updated="December 2026">
+    <ProsePage publicDock title="Privacy policy" updated="December 2026">
       <p>This policy explains what {SITE_NAME} collects when you use the site, why, and the choices you have.</p>
       <h2>Account data</h2>
       <ul>
