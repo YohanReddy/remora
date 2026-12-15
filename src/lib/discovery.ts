@@ -65,7 +65,7 @@ export function serverCard() {
     title: `${SITE_NAME} MCP server`,
     description: "Search live remote jobs, startups and founders read directly from company career pages.",
     websiteUrl: absUrl("/docs"),
-    icons: [{ src: absUrl("/icon"), mimeType: "image/png" }],
+    icons: [{ src: absUrl("/icon.png"), mimeType: "image/png" }],
     remotes: [
       {
         type: "streamable-http",

@@ -15,7 +15,7 @@ export function withoutCdnKey<T extends Record<string, unknown>>(params: T): T {
 export const SESSION_COOKIES = ["better-auth.session_token", "__Secure-better-auth.session_token"];
 
 /** Public pages that look the same for every signed-out visitor from one country (src/lib/edge-cache.ts caches them). */
-const CDN_CACHEABLE = /^\/(?:$|about$|job\/|jobs(?:$|\/)|startups(?:$|\/))/;
+const CDN_CACHEABLE = /^\/(?:$|(?:about|pricing|privacy|terms|contact|corrections|map|resume-checker|docs)$|job\/|jobs(?:$|\/)|startups(?:$|\/))/;
 /** Pages that get the per-country cache key. Preview images don't vary by country, so they're cached once. */
 export const isCdnCacheable = (pathname: string) => CDN_CACHEABLE.test(pathname) && !pathname.includes("/opengraph-image");
 

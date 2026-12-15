@@ -37,7 +37,8 @@ export default defineConfig({
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
-      runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*"],
+      // Static files the asset layer serves without running the Worker (free, and no CPU time).
+      runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*", "!/icon.png", "!/apple-icon.png"],
     },
     env: {
       ASSETS: bindings.assets(),

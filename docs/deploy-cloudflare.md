@@ -18,9 +18,8 @@ Also reachable at https://remora.yohanreddy1.workers.dev
 
 - **Domains:** `www.remora.works` and `remora.works` are Worker custom domains (`domains` in `cloudflare.config.ts`).
   The Worker redirects the bare domain to www (`src/worker.ts`).
-- **Plan:** Workers **free**. Uncached renders use 50–800 ms CPU against a 10 ms limit; Cloudflare tolerated it at
-  launch, but watch Workers → remora → Metrics for errors (1102 / `exceededCpu`) and the 100K requests/day cap
-  (error 1027). If either shows up, turn on Workers Paid ($5/month).
+- **Plan:** Workers **Paid** ($5/month) since 2026-12-15. The free plan's 10 ms CPU cap took the site down within hours:
+  uncached renders use 30–300 ms. Static files listed in `runWorkerFirst` exclusions (the icons) never run the Worker.
 - **Hyperdrive** `remora-neon` → Neon's direct endpoint, query caching off.
 - **Secrets:** copied from Vercel's production env. `DATABASE_URL` must not contain `channel_binding=require`
   (postgres.js can't do channel binding inside a Worker).

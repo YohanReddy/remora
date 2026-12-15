@@ -124,15 +124,3 @@ export function OgCard({ eyebrow, title, subtitle, facts = [], live, badge }: Og
 export async function ogImage(props: OgCardProps) {
   return new ImageResponse(<OgCard {...props} />, { ...OG_SIZE, fonts: await fonts() });
 }
-
-/** The square brand mark, for icon.tsx / apple-icon.tsx. */
-export function markImage(px: number) {
-  return new ImageResponse(
-    (
-      <div tw="flex h-full w-full">
-        <Mark size={px} />
-      </div>
-    ),
-    { width: px, height: px },
-  );
-}

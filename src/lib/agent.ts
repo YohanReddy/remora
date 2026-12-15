@@ -50,7 +50,7 @@ const MARKDOWN_PAGES = new Set(["/", "/about", "/docs", "/mcp", "/contact"]);
 const MARKDOWN_PATTERNS = [/^\/job\/[^/]+$/, /^\/startups\/company\/[^/]+$/];
 
 /** Every other route the app serves (pages and well-known documents). These keep their own format even when Markdown is asked for. */
-const HTML_PAGES = new Set(["/mcp/server-card", "/jobs", "/startups", "/map", "/resume-checker", "/resume-worth", "/pricing", "/corrections", "/privacy", "/terms", "/login", "/signup", "/icon", "/apple-icon"]);
+const HTML_PAGES = new Set(["/mcp/server-card", "/jobs", "/startups", "/map", "/resume-checker", "/resume-worth", "/pricing", "/corrections", "/privacy", "/terms", "/login", "/signup"]);
 const HTML_PATTERNS = [
   /^\/(account|admin)(\/.*)?$/,
   /^\/jobs\/[^/]+$/,

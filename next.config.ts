@@ -22,6 +22,13 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return { beforeFiles: [{ source: "/sitemap.xml", destination: "/sitemap-index.xml" }], afterFiles: [], fallback: [] };
   },
+  // The icons used to be generated at /icon and /apple-icon; they're static PNGs now. Old links still work.
+  async redirects() {
+    return [
+      { source: "/icon", destination: "/icon.png", permanent: true },
+      { source: "/apple-icon", destination: "/apple-icon.png", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {

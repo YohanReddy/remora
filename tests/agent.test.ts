@@ -132,12 +132,13 @@ describe("proxy", () => {
     expect(edgeTtl("/")).toBe(3600);
     expect(edgeTtl("/jobs")).toBe(3600);
     expect(edgeTtl("/about")).toBe(3600);
+    for (const p of ["/pricing", "/privacy", "/terms", "/contact", "/corrections", "/map", "/resume-checker", "/docs"]) expect(edgeTtl(p)).toBe(3600);
     expect(edgeTtl("/job/engineer-abc123")).toBe(86400);
     expect(edgeTtl("/jobs/company/acme")).toBe(86400);
     expect(edgeTtl("/startups/company/acme")).toBe(86400);
     expect(edgeTtl("/job/engineer-abc123/opengraph-image")).toBe(86400);
     expect(edgeTtl("/sitemap/0.xml")).toBe(21600);
-    for (const p of ["/dashboard", "/account/saved", "/pricing", "/admin", "/api/health", "/login"]) expect(edgeTtl(p)).toBe(0);
+    for (const p of ["/dashboard", "/account/saved", "/admin", "/api/health", "/login", "/signup", "/resume-worth", "/mcp"]) expect(edgeTtl(p)).toBe(0);
   });
   it("keys the edge cache by country and HTML vs Markdown, and skips signed-in or non-GET requests", () => {
     const key = (path: string, init?: RequestInit) => edgeCacheKey(new Request(`https://remora.works${path}`, init))?.url ?? null;
@@ -148,11 +149,11 @@ describe("proxy", () => {
     expect(key("/job/x-1/opengraph-image", { headers: { cookie: "remora-country=in" } })).toBe("https://remora.works/job/x-1/opengraph-image");
     for (const name of SESSION_COOKIES) expect(key("/jobs", { headers: { cookie: `${name}=abc` } })).toBeNull();
     expect(key("/jobs", { method: "POST" })).toBeNull();
-    expect(key("/pricing")).toBeNull();
+    expect(key("/login")).toBeNull();
   });
   it("never caches signed-in, private or non-GET requests", () => {
     expect(rewriteOf(proxy(req("/job/x-1/opengraph-image", { headers: { "cf-ipcountry": "IN" } })))).toBeNull();
-    for (const r of [req("/jobs", { headers: signedIn }), req("/dashboard"), req("/account/saved"), req("/pricing"), req("/jobs", { method: "POST" })]) {
+    for (const r of [req("/jobs", { headers: signedIn }), req("/dashboard"), req("/account/saved"), req("/login"), req("/jobs", { method: "POST" })]) {
       const res = proxy(r);
       expect(cdnTtl(res)).toBeNull();
       expect(rewriteOf(res)).toBeNull();

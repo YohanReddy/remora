@@ -20,6 +20,8 @@ export const metadata: Metadata = {
   title: { default: `${SITE_NAME} - ${SITE_TAGLINE}`, template: `%s · ${SITE_NAME}` },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
+  // Static files in public/, served by Cloudflare's asset layer without running the Worker.
+  icons: { icon: { url: "/icon.png", type: "image/png", sizes: "512x512" }, apple: "/apple-icon.png" },
   // No canonical here: it would be inherited by every page that doesn't set its own.
   openGraph: OG_BASE,
   twitter: { card: "summary_large_image" },

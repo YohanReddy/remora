@@ -91,7 +91,7 @@ export function organizationLd() {
     legalName: LEGAL_NAME,
     parentOrganization: { "@type": "Organization", name: LEGAL_NAME },
     url: absUrl("/"),
-    logo: absUrl("/icon"),
+    logo: absUrl("/icon.png"),
     description: `${SITE_NAME} is a remote job board and startup database that reads remote jobs directly from company career pages and refreshes them several times a day.`,
     knowsAbout: ["Remote jobs", "Startup jobs", "Startup database", "Remote job board"],
     contactPoint: {
