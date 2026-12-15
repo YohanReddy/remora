@@ -115,7 +115,7 @@ export function HeroSearch() {
           autoComplete="off"
           className="peer h-11 rounded-lg border-0 bg-transparent pr-10 pl-9 text-[15px] shadow-none placeholder:text-muted-foreground/80 focus-visible:ring-0 md:text-[15px] dark:bg-transparent"
         />
-        <Kbd className="pointer-events-none absolute right-2.5 hidden transition-opacity peer-focus:opacity-0 sm:inline-flex">/</Kbd>
+        <Kbd className="pointer-events-none absolute right-3 hidden bg-transparent text-muted-foreground/70 shadow-[0_0_0_1px_var(--border)] transition-opacity peer-focus:opacity-0 sm:inline-flex">/</Kbd>
         {showList && (
           <ul
             id={listId}
@@ -154,7 +154,7 @@ export function HeroSearch() {
         )}
       </div>
       <div className="flex items-center gap-1 border-t pt-1 @xl:border-t-0 @xl:pt-0">
-      <Separator orientation="vertical" className="hidden h-5 @xl:block" />
+      <Separator orientation="vertical" className="mx-1 hidden h-6 data-vertical:self-center @xl:block" />
       <OptionSelect
         value={country}
         onValueChange={(v) => setCountry(v ?? "")}
