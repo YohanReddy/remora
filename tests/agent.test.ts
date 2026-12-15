@@ -86,6 +86,8 @@ describe("proxy", () => {
     expect(proxy(req("/job/x-1", { headers: { "user-agent": "Mozilla/5.0 (compatible; ClaudeBot/1.0; +claudebot@anthropic.com)" } })).status).toBe(403);
     expect(proxy(new NextRequest("https://remora.works/job/x-1", { headers: { "user-agent": "WhatsApp/2.23.20.0" } })).status).not.toBe(403);
     await expect(markdownGET(new Request("https://remora.works/api/md?path=/jobs", { headers: { "user-agent": "curl/8" } }))).resolves.toHaveProperty("status", 403);
+    // OpenAI's ads reviewer must reach landing pages, or ChatGPT ads fail review.
+    expect(proxy(new NextRequest("https://remora.works/jobs", { headers: { "user-agent": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; OAI-AdsBot/1.0; +https://openai.com/adsbot" } })).status).not.toBe(403);
     // MCP clients keep using the MCP endpoint.
     expect(rewriteOf(proxy(new NextRequest("https://remora.works/mcp", { method: "POST", headers: { accept: "application/json, text/event-stream" } })))).toContain("/api/mcp");
   });

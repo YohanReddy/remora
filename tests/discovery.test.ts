@@ -86,9 +86,9 @@ describe("Agent Skills index (v0.2.0)", () => {
 });
 
 describe("robots.txt", () => {
-  it("shuts every crawler out and advertises no sitemaps", async () => {
+  it("shuts every crawler but the ChatGPT ads reviewer out and advertises no sitemaps", async () => {
     const body = await robotsGET().text();
-    expect(body).toBe(`User-Agent: *\nContent-Signal: ${CONTENT_SIGNAL}\nDisallow: /\n`);
+    expect(body).toBe(`User-Agent: OAI-AdsBot\nAllow: /\n\nUser-Agent: *\nContent-Signal: ${CONTENT_SIGNAL}\nDisallow: /\n`);
     expect(body).not.toMatch(/Sitemap:/);
   });
 });
