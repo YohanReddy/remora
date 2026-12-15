@@ -1,3 +1,4 @@
+import { isBlockedClient } from "@/lib/bots";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { contactMarkdown, docsMarkdown, mcpMarkdown, notFoundMarkdown } from "@/lib/agent-content";
@@ -17,6 +18,8 @@ export const dynamic = "force-dynamic";
  * `Accept: text/markdown`; `?path=` is the page that was asked for.
  */
 export async function GET(req: Request) {
+  // Called directly, this route skips src/proxy.ts; keep bots from rendering every page through it.
+  if (isBlockedClient(req.headers)) return new Response("Automated access is not allowed.\n", { status: 403, headers: { "Cache-Control": "no-store" } });
   const url = new URL(req.url);
   const path = req.headers.get(MD_PATH_HEADER) || url.searchParams.get("path") || (url.pathname !== "/api/md" ? url.pathname : "/");
   const body = routeKind(path) === "markdown" ? await render(path.length > 1 ? path.replace(/\/$/, "") : path) : null;

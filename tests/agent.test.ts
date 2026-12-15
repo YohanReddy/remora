@@ -69,7 +69,7 @@ const cdnTtl = (res: Response) => res.headers.get("vercel-cdn-cache-control");
 const rewriteOf = (res: Response) => res.headers.get("x-middleware-rewrite");
 
 describe("proxy", () => {
-  it("turns bots and scripts away before rendering, but lets people and link previews in", () => {
+  it("turns bots and scripts away before rendering, but lets people and link previews in", async () => {
     const blocked: Record<string, string>[] = [
       { "user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", "accept-language": "en" },
       { "user-agent": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2)" },
@@ -82,6 +82,7 @@ describe("proxy", () => {
     for (const headers of blocked) expect(proxy(new NextRequest("https://remora.works/job/x-1", { headers })).status).toBe(403);
     expect(proxy(req("/job/x-1")).status).not.toBe(403);
     expect(proxy(new NextRequest("https://remora.works/job/x-1", { headers: { "user-agent": "WhatsApp/2.23.20.0" } })).status).not.toBe(403);
+    await expect(markdownGET(new Request("https://remora.works/api/md?path=/jobs", { headers: { "user-agent": "curl/8" } }))).resolves.toHaveProperty("status", 403);
     // MCP clients keep using the MCP endpoint.
     expect(rewriteOf(proxy(new NextRequest("https://remora.works/mcp", { method: "POST", headers: { accept: "application/json, text/event-stream" } })))).toContain("/api/mcp");
   });
@@ -135,7 +136,7 @@ describe("proxy", () => {
 });
 
 describe("Markdown route", () => {
-  const get = (path: string) => markdownGET(new Request(`https://remora.works/api/md?path=${encodeURIComponent(path)}`));
+  const get = (path: string) => markdownGET(new Request(`https://remora.works/api/md?path=${encodeURIComponent(path)}`, { headers: BROWSER }));
   it("renders static pages as Markdown", async () => {
     for (const p of ["/docs", "/mcp", "/contact"]) {
       const res = await get(p);
@@ -156,7 +157,7 @@ describe("Markdown route", () => {
     expect(body).toContain("/llms.txt");
   });
   it("reads the page path from the proxy header on a rewrite", async () => {
-    const res = await markdownGET(new Request("https://remora.works/__ora-404-probe", { headers: { "x-remora-md-path": "/__ora-404-probe" } }));
+    const res = await markdownGET(new Request("https://remora.works/__ora-404-probe", { headers: { ...BROWSER, "x-remora-md-path": "/__ora-404-probe" } }));
     expect(res.status).toBe(404);
     expect(await res.text()).toContain("`/__ora-404-probe`");
   });
