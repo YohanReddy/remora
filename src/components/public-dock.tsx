@@ -24,7 +24,7 @@ export const PUBLIC_DOCK_ITEMS: DockItem[] = [
   { href: "/pricing", label: "Pricing" },
 ];
 
-export const dockThemeToggle = <ThemeToggle className="text-[var(--hero-fg)] hover:bg-white/10 hover:text-[var(--hero-fg)]" />;
+export const dockThemeToggle = <ThemeToggle className="text-[var(--hero-fg)] hover:text-[var(--hero-fg)] data-[size^=icon]:hover:!bg-white/15 dark:data-[size^=icon]:hover:!bg-white/15" />;
 
 /**
  * The visitor's navigation without reading the session, so a page can still be built statically (the 404) or
