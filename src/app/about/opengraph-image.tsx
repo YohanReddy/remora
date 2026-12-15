@@ -5,5 +5,5 @@ export const contentType = OG_TYPE;
 export const alt = "About Remora";
 
 export default function Image() {
-  return ogImage({ eyebrow: "About", title: "Jobs from the source, not from aggregators.", subtitle: "How Remora reads company job boards and keeps every listing fresh.", facts: ["Company boards", "Re-checked daily"] });
+  return ogImage({ eyebrow: "About", title: "Jobs from the source, not from aggregators.", subtitle: "How Remora reads company job boards and keeps listings fresh.", facts: ["Company boards", "Re-checked daily"] });
 }
