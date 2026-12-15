@@ -56,7 +56,7 @@
 
 Most remote job boards repost each other. By the time a role reaches you it's been scraped three times, the apply link goes through two redirects, and half the time the role closed last month.
 
-Remora skips all that. It finds a company's public job board on **Greenhouse, Lever, Ashby, Workable, Recruitee, SmartRecruiters or Personio**, reads it every few hours, and keeps only the remote and hybrid roles. When a company takes a role down, Remora takes it down too.
+Remora skips all that. It finds a company's public job board on **Greenhouse, Lever, Ashby, Workable, Recruitee, SmartRecruiters or Personio**, reads it every few hours, and keeps only the remote roles. When a company takes a role down, Remora takes it down too.
 
 <img alt="Hiring leaderboard, live counts and a halftone histogram of open roles by category" src="docs/readme/home-data.webp">
 
@@ -226,7 +226,7 @@ company boards ──► adapters (greenhouse / lever / ashby / workable / recru
 - A failed fetch or a failed transaction leaves the previous data untouched.
 - A board that returns 404 three times in a row is disabled and its jobs are expired.
 - Jobs not seen for 7 days are expired, even if their board can't be reached. Their descriptions are cut to a short excerpt 7 days after expiry.
-- Only remote and hybrid roles are stored (`INGEST_INCLUDE_ONSITE=true` keeps onsite roles too).
+- Only remote roles are stored (`INGEST_INCLUDE_ONSITE=true` keeps hybrid and onsite roles too).
 - Health for each source is tracked: last success, consecutive failures, counts and last error. See **Admin → Data & ingestion**, which also has buttons to run each job and a form to add a board.
 
 **Storage**

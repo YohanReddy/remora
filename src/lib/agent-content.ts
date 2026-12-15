@@ -23,7 +23,7 @@ export const WHEN_TO_USE = [
 ] as const;
 
 export const WHEN_NOT_TO_USE = [
-  "Onsite-only roles, or general job-market statistics - Remora keeps remote and hybrid roles only.",
+  "Hybrid or onsite roles, or general job-market statistics - Remora keeps remote roles only.",
   "Applying to jobs on the user's behalf - Remora links to the employer's original posting; applications happen there.",
 ] as const;
 

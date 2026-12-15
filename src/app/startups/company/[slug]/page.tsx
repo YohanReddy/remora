@@ -48,7 +48,7 @@ export default async function CompanyPage({ params }: PageProps<"/startups/compa
   if (!r) notFound();
   const { c, user } = r;
   const [jobs, saved] = await Promise.all([
-    searchJobs({ company: c.slug, remote: "any" }, 1, 10),
+    searchJobs({ company: c.slug }, 1, 10),
     user ? db.query.savedCompanies.findFirst({ where: and(eq(t.savedCompanies.userId, user.id), eq(t.savedCompanies.companyId, c.id)) }) : null,
   ]);
   const h = await headers();
@@ -127,14 +127,14 @@ export default async function CompanyPage({ params }: PageProps<"/startups/compa
           <section>
             <SectionHeading
               title="Open roles"
-              note="Remote and hybrid, read from their own job board"
+              note="Remote roles, read from their own job board"
               action={jobs.total > 10 ? <Link href={`/jobs/company/${c.slug}`} className="font-medium text-muted-foreground hover:text-foreground">All {nf(jobs.total)} →</Link> : undefined}
             />
             {jobs.jobs.length ? (
               <ListCard>{jobs.jobs.map((j) => <JobCard key={j.id} job={j} showSave={false} showCompany={false} />)}</ListCard>
             ) : (
               <EmptyState>
-                No remote or hybrid roles listed right now.{c.isHiring ? " The company says it's hiring, so their careers page may have more." : ""}
+                No remote roles listed right now.{c.isHiring ? " The company says it's hiring, so their careers page may have more." : ""}
               </EmptyState>
             )}
           </section>

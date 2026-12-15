@@ -18,7 +18,7 @@ export const AGENCY_NAME =
   /\b(staffing|recruit(?:ers?|ing|ment)|headhunt\w*|agency|agencies|manpower|placements?|outsourcing|employment (?:services|solutions|agency)|talent (?:partners|solutions|acquisition|group|network))\b/i;
 
 export const GATE = {
-  /** A board needs at least this many postings we would publish (we keep remote and hybrid roles only). */
+  /** A board needs at least this many postings we would publish (we keep remote roles only). */
   minRemote: 1,
   /** Boards this large with nearly everything flagged remote: the employer's flag is usually wrong (home care, field sales). */
   allRemoteMinPostings: 100,
@@ -36,7 +36,7 @@ export function assessBoard({ companyName, token, postings }: GateInput, gate = 
   for (const p of postings) {
     titles.add(normalizeTitle(p.title).toLowerCase());
     try {
-      if (normalizePosting(p).remoteType !== "onsite") remote++;
+      if (normalizePosting(p).remoteType === "remote") remote++;
     } catch {
       /* an invalid posting is rejected at publish time anyway */
     }
@@ -51,7 +51,7 @@ export function assessBoard({ companyName, token, postings }: GateInput, gate = 
   const v = (action: GateVerdict["action"], reason: string | null): GateVerdict => ({ action, reason, stats });
 
   if (!n) return v("skip", "empty board");
-  if (remote < gate.minRemote) return v("skip", "no remote or hybrid roles");
+  if (remote < gate.minRemote) return v("skip", "no remote roles");
   const name = `${companyName ?? ""} ${token.replace(/[-_.]+/g, " ")}`;
   const agency = name.match(AGENCY_NAME);
   if (agency) return v("hold", `name suggests a recruiter or agency ("${agency[0]}")`);

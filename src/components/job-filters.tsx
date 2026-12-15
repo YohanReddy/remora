@@ -14,7 +14,6 @@ import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Separator } from "./ui/separator";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "./ui/sheet";
-import { ToggleGroup, ToggleGroupItem } from "./ui/toggle-group";
 
 function useSetParam() {
   const router = useRouter();
@@ -73,14 +72,6 @@ function FilterFields({ query, advanced, here }: { query: JobQuery; advanced: bo
   const countries = [...COUNTRIES].sort((a, b) => Number(b.code === here) - Number(a.code === here) || a.name.localeCompare(b.name));
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1.5">
-        <span className="text-xs font-medium text-muted-foreground">Work type</span>
-        <ToggleGroup type="single" variant="outline" className="w-full" value={query.remote ?? "remote"} onValueChange={(v) => v && set({ remote: v === "remote" ? undefined : v })} aria-label="Work type">
-          <ToggleGroupItem value="remote" className="flex-1">Remote</ToggleGroupItem>
-          <ToggleGroupItem value="hybrid" className="flex-1">Hybrid</ToggleGroupItem>
-          <ToggleGroupItem value="any" className="flex-1">Both</ToggleGroupItem>
-        </ToggleGroup>
-      </div>
       <FilterSelect label="Category" value={query.category} onChange={(v) => set({ category: v })} options={CATEGORIES.map((c) => ({ value: c.slug, label: c.name }))} />
       <FilterSelect
         label="I can work from"

@@ -91,7 +91,7 @@ async function importBoardsCmd(file: string | undefined) {
   const out = file.replace(/(\.json)?$/, dryRun ? ".import-dry.json" : ".import.json");
   writeFileSync(out, JSON.stringify({ counts, rows }, null, 1));
   const remote = rows.filter((r) => r.outcome === "imported" || r.outcome === "attached").reduce((a, r) => a + (r.stats?.remote ?? 0), 0);
-  console.log(counts, `≈${remote} remote/hybrid postings on boards that will publish`, `report: ${out}`);
+  console.log(counts, `≈${remote} remote postings on boards that will publish`, `report: ${out}`);
   if (!dryRun && flags.has("--ingest")) {
     const ids = rows.filter((r) => r.sourceId && r.outcome !== "held").map((r) => r.sourceId!);
     for (let i = 0; i < ids.length; i += 200) console.log(await runJobIngestion({ sourceIds: ids.slice(i, i + 200), limit: 200, deadlineMs: 60 * 60_000 }));

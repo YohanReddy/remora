@@ -415,7 +415,7 @@ export type JobQuery = {
   minSalary?: number;
   posted?: string; // 24h | 7d | 30d
   company?: string; // slug
-  remote?: string; // remote | hybrid | onsite | any
+  remote?: string; // legacy: ignored, Remora lists remote roles only
   sort?: string;
 };
 

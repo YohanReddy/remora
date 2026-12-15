@@ -19,13 +19,13 @@ describe("board import quality gate", () => {
     const postings = [posting("Senior Backend Engineer", "remote"), posting("Product Designer", "onsite"), posting("Data Analyst", "hybrid")];
     const v = assessBoard({ companyName: "Acme Robotics", token: "acme", postings });
     expect(v.action).toBe("import");
-    expect(v.stats).toMatchObject({ postings: 3, remote: 2 });
+    expect(v.stats).toMatchObject({ postings: 3, remote: 1 });
   });
 
   it("skips empty boards and boards with nothing we would publish", () => {
     expect(assessBoard({ companyName: "Acme", token: "acme", postings: [] })).toMatchObject({ action: "skip", reason: "empty board" });
     const onsite = [posting("Store Manager", "onsite"), posting("Barista", "onsite")];
-    expect(assessBoard({ companyName: "Acme Coffee", token: "acme", postings: onsite })).toMatchObject({ action: "skip", reason: "no remote or hybrid roles" });
+    expect(assessBoard({ companyName: "Acme Coffee", token: "acme", postings: onsite })).toMatchObject({ action: "skip", reason: "no remote roles" });
   });
 
   it("holds agency and staffing boards by name or slug", () => {
@@ -52,7 +52,7 @@ describe("board import quality gate", () => {
   });
 
   it("holds boards that repeat the same few titles", () => {
-    const postings = many(60, (i) => posting(i % 2 ? "Delivery Driver" : "Warehouse Associate", i % 3 ? "onsite" : "hybrid"));
+    const postings = many(60, (i) => posting(i % 2 ? "Delivery Driver" : "Warehouse Associate", i % 3 ? "onsite" : "remote"));
     expect(assessBoard({ companyName: "Logistix", token: "logistix", postings })).toMatchObject({ action: "hold", reason: "2 distinct titles across 60 postings" });
   });
 

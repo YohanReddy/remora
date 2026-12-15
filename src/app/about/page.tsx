@@ -48,7 +48,7 @@ export default async function About() {
         <li><b>Expiry.</b> When a role disappears from the company&apos;s board it is marked expired and removed from search. Jobs not seen for 7 days are expired even if a board can&apos;t be reached.</li>
         <li><b>Safety.</b> If a board suddenly returns nothing or far fewer roles than usual, we treat it as a possible outage and keep the last good data instead of wiping it.</li>
         <li><b>Duplicates.</b> The same role posted in several places is collapsed into one listing.</li>
-        <li><b>Remote only.</b> We keep roles marked remote or hybrid, and parse location text into the countries and regions you can work from. Parsing is automatic and can be wrong - always confirm eligibility in the original posting.</li>
+        <li><b>Remote only.</b> We keep roles marked remote, and parse location text into the countries and regions you can work from. Parsing is automatic and can be wrong - always confirm eligibility in the original posting.</li>
       </ul>
       <h2>Where startup data comes from</h2>
       <p>Company profiles start from the openly licensed Y Combinator company directory dataset, enriched with each company&apos;s public job board and geocoded headquarters (via OpenStreetMap Nominatim). Hiring status is computed from live job data.</p>

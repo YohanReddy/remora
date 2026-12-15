@@ -56,7 +56,7 @@ export function prepareBoard(companyId: number, postings: RawPosting[], remoteOn
     if (seenId.has(n.sourceJobId)) continue;
     seenId.add(n.sourceJobId);
     allTypes++;
-    if (remoteOnly && n.remoteType === "onsite") continue;
+    if (remoteOnly && n.remoteType !== "remote") continue; // hybrid and on-site stay off the board; existing rows expire on this run
     if (isPipelinePosting(n.title)) continue; // stays off the board; an existing row expires on this run
     const fp = fingerprint(companyId, n.title, n.locationRaw);
     if (seenFp.has(fp)) continue; // same title + same location posted twice on one board

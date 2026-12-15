@@ -328,7 +328,7 @@ export const smartrecruiters: SourceAdapter = {
     const includeOnsite = process.env.INGEST_INCLUDE_ONSITE === "true";
     // Postings with no stored description come first, so a large board fills in over successive refreshes
     // instead of re-fetching the same first SR_MAX_DETAILS every time.
-    const publishable = opts?.probe ? [] : list.filter((p) => includeOnsite || p.location?.remote || p.location?.hybrid);
+    const publishable = opts?.probe ? [] : list.filter((p) => includeOnsite || p.location?.remote);
     const known = opts?.described;
     const wanted = known ? [...publishable.filter((p) => !known.has(p.id)), ...publishable.filter((p) => known.has(p.id))].slice(0, SR_MAX_DETAILS) : publishable.slice(0, SR_MAX_DETAILS);
     const details = new Map<string, SrDetail>();

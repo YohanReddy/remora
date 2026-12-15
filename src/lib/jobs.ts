@@ -80,7 +80,6 @@ export function parseJobQuery(sp: Record<string, string | string[] | undefined>)
     minSalary: Number.isFinite(minSalary) && minSalary > 0 ? minSalary : undefined,
     posted: ["24h", "7d", "30d"].includes(g("posted") ?? "") ? g("posted") : undefined,
     company: g("company"),
-    remote: ["remote", "hybrid", "any"].includes(g("remote") ?? "") ? g("remote") : undefined,
     sort: ["newest", "salary", "relevance"].includes(g("sort") ?? "") ? g("sort") : undefined,
   };
 }
@@ -105,8 +104,7 @@ export function enforceQuery(q: JobQuery, ent: Pick<Entitlements, "features">) {
 
 function where(q: JobQuery): SQL {
   const c: SQL[] = [eq(t.jobs.status, "active")];
-  if (q.remote === "hybrid") c.push(eq(t.jobs.remoteType, "hybrid"));
-  else if (q.remote !== "any") c.push(eq(t.jobs.remoteType, "remote"));
+  c.push(eq(t.jobs.remoteType, "remote"));
   if (q.q) c.push(sql`${t.jobs.search} @@ websearch_to_tsquery('english', ${q.q})`);
   if (q.category) c.push(eq(t.jobs.category, q.category));
   if (q.level) c.push(q.level === "mid" ? or(eq(t.jobs.experienceLevel, "mid"), isNull(t.jobs.experienceLevel))! : eq(t.jobs.experienceLevel, q.level));

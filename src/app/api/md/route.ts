@@ -88,7 +88,7 @@ Every job is read from the public job-board feed a company publishes (${SOURCE_N
 
 - Freshness: boards are re-read several times a day; each job shows when it was last verified.
 - Expiry: roles that disappear from the company's board are removed from search; jobs not seen for 7 days are expired.
-- Remote only: remote and hybrid roles, with location text parsed into eligible countries and regions. Confirm eligibility in the original posting.
+- Remote only: fully remote roles, with location text parsed into eligible countries and regions. Confirm eligibility in the original posting.
 
 ## Where startup data comes from
 

@@ -68,7 +68,6 @@ export async function JobsListing({ searchParams: rawSearchParams, fixed = {}, b
     query.minSalary && { key: "minSalary", label: `$${Math.round(query.minSalary / 1000)}k+` },
     query.skill && !fixed.skill && { key: "skill", label: skillName(query.skill) },
     query.department && { key: "department", label: query.department },
-    query.remote && { key: "remote", label: query.remote === "any" ? "Remote + hybrid" : "Hybrid" },
   ].filter(Boolean) as { key: string; label: string }[];
 
   const params = Object.fromEntries(Object.entries(searchParams).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]));

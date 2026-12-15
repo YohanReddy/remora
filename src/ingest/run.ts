@@ -5,7 +5,7 @@ import { FetchError, pool } from "./http";
 import { publishBoard, refreshCompanyCounts } from "./publish";
 
 const REFRESH_HOURS = Number(process.env.INGEST_REFRESH_HOURS ?? 6);
-/** Boards with no remote or hybrid job right now publish nothing, so they are checked less often. */
+/** Boards with no remote job right now publish nothing, so they are checked less often. */
 const QUIET_REFRESH_HOURS = Number(process.env.INGEST_QUIET_REFRESH_HOURS ?? 24);
 /** Ratio of refreshes to first fetches in a run, so a large import can't hold back refreshes of live boards (or vice versa). */
 const MIX = { refresh: 3, fresh: 2 };

@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: PageProps<"/jobs/company/[slu
   if (!c) return {};
   return {
     title: `${c.name} remote jobs (${nf(c.remoteJobs)} open)`,
-    description: `All ${nf(c.remoteJobs)} open remote and hybrid roles at ${c.name}, read from their own job board. ${c.oneLiner ?? ""}`.trim(),
+    description: `All ${nf(c.remoteJobs)} open remote roles at ${c.name}, read from their own job board. ${c.oneLiner ?? ""}`.trim(),
     ...pageMeta(`/jobs/company/${c.slug}`),
     robots: indexable(c.remoteJobs >= 1 ? 5 : 0),
   };
@@ -28,12 +28,12 @@ export default async function CompanyJobs({ params, searchParams }: PageProps<"/
   return (
     <JobsListing
       searchParams={await searchParams}
-      fixed={{ company: c.slug, remote: "any" }}
+      fixed={{ company: c.slug }}
       basePath={`/jobs/company/${c.slug}`}
       heading={`Jobs at ${c.name}`}
       intro={
         <>
-          Remote and hybrid roles currently listed on {c.name}&apos;s job board. <Link href={`/startups/company/${c.slug}`} className="underline">View company profile</Link>.
+          Remote roles currently listed on {c.name}&apos;s job board. <Link href={`/startups/company/${c.slug}`} className="underline">View company profile</Link>.
         </>
       }
     />
