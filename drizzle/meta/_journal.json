@@ -36,6 +36,13 @@
       "when": 1797246938531,
       "tag": "0004_billing_refunds_disputes",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797345105809,
+      "tag": "0005_email_optouts",
+      "breakpoints": true
     }
   ]
 }

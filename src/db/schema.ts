@@ -33,6 +33,12 @@ export const user = pgTable("user", {
   updatedAt: now("updated_at"),
 });
 
+/** Users who opted out of product-update campaigns. Alerts and sign-in mail are separate and unaffected. */
+export const emailOptouts = pgTable("email_optouts", {
+  userId: text("user_id").primaryKey().references(() => user.id, { onDelete: "cascade" }),
+  createdAt: now("created_at"),
+});
+
 export const session = pgTable("session", {
   id: text("id").primaryKey(),
   expiresAt: ts("expires_at").notNull(),

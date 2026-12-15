@@ -3,9 +3,9 @@ import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, t } from "@/db";
 import type { JobQuery } from "@/db/schema";
-import { emailLayout, sendEmail } from "./email";
+import { emailButton, emailLayout, emailParagraph, escapeHtml, mail, sendEmail } from "./email";
 import { getEntitlements } from "./entitlements";
-import { formatSalary, remoteLabel } from "./format";
+import { formatSalary, remoteLabel, timeAgo } from "./format";
 import { type JobCard, jobPath, jobsSeenSince, jobsSince } from "./jobs";
 import { absUrl } from "./site";
 import { trackFunnel } from "./funnel";
@@ -63,28 +63,49 @@ export async function runAlerts({ limit = 500, deadlineMs = 240_000 } = {}) {
 
 type AlertRow = typeof t.alerts.$inferSelect;
 
+/** Truncates for subject lines, which phones cut at roughly 40-60 characters. */
+const clip = (s: string, n: number) => {
+  if (s.length <= n) return s;
+  const cut = s.slice(0, n - 1);
+  const sp = cut.lastIndexOf(" ");
+  return `${(sp > n * 0.6 ? cut.slice(0, sp) : cut).trimEnd()}…`;
+};
+
 /** The digest email. `first` is the welcome batch: recent open roles rather than ones posted since the last email. */
-function alertEmail(a: AlertRow, to: string, jobs: JobCard[], first = false) {
+export function alertEmail(a: AlertRow, to: string, jobs: JobCard[], first = false) {
   const unsub = absUrl(`/api/alerts/unsubscribe?token=${a.unsubscribeToken}`);
   const more = jobs.length === 15 ? "+" : "";
   const rows = jobs
-    .map(
-      (j) => `<tr><td style="padding:10px 0;border-top:1px solid #eee">
-        <a href="${absUrl(jobPath(j))}?utm_source=alert" style="color:#0a0a0a;font-weight:600;font-size:14px;text-decoration:none">${escape(j.title)}</a>
-        <div style="color:#525252;font-size:13px;margin-top:2px">${escape(j.company.name)} · ${escape(remoteLabel(j))}${formatSalary(j) ? ` · ${escape(formatSalary(j)!)}` : ""}</div></td></tr>`,
-    )
+    .map((j) => {
+      const salary = formatSalary(j);
+      const when = j.postedAt ?? j.firstSeenAt;
+      const meta = [j.company.name, remoteLabel(j), salary || null, when ? `posted ${timeAgo(when)}` : null].filter(Boolean).map((x) => escapeHtml(String(x))).join(" · ");
+      return `<tr>
+        <td width="44" valign="top" style="padding:13px 0;border-top:1px solid ${mail.line}"><div style="width:34px;height:34px;border-radius:8px;background:${mail.tint};color:${mail.tintInk};font-weight:700;font-size:15px;text-align:center;line-height:34px;font-family:${mail.sans}">${escapeHtml(j.company.name.charAt(0).toUpperCase())}</div></td>
+        <td valign="top" style="padding:13px 0;border-top:1px solid ${mail.line};font-family:${mail.sans}"><a href="${absUrl(jobPath(j))}?utm_source=alert" style="color:${mail.ink};font-weight:600;font-size:15px;text-decoration:none">${escapeHtml(j.title)}</a>
+        <div style="color:${mail.muted};font-size:13px;line-height:1.45;margin-top:2px">${meta}</div></td></tr>`;
+    })
     .join("");
   const cadence = a.frequency === "weekly" ? "once a week" : "each morning";
+  const count = `${jobs.length}${more}`;
+  const plural = jobs.length === 1 ? "" : "s";
+  const intro = first
+    ? emailParagraph(`The newest matches right now. After this you'll get only new ones, ${cadence}.`)
+    : emailParagraph(`Posted since your last email. Your alert: ${escapeHtml(a.name)}.`);
+  const footer = `You're getting this because you created the alert “${escapeHtml(clip(a.name, 60))}”.<br><a href="${absUrl("/account/alerts")}" style="color:${mail.muted}">Edit alert</a> · <a href="${unsub}" style="color:${mail.muted}">Unsubscribe</a><br>Remora · Remote jobs and startups, from the source.`;
   return {
     to,
-    subject: first ? `Your first ${jobs.length}${more} matches: ${a.name}` : `${jobs.length}${more} new: ${a.name}`,
+    subject: first ? `Your first ${count} match${jobs.length === 1 ? "" : "es"}: ${clip(a.name, 48)}` : `${count} new: ${clip(a.name, 52)}`,
     html: emailLayout(
-      first ? `${jobs.length} open role${jobs.length > 1 ? "s" : ""} for “${escape(a.name)}”` : `${jobs.length} new job${jobs.length > 1 ? "s" : ""} for “${escape(a.name)}”`,
-      `${first ? `<p style="margin:0 0 12px;color:#525252;font-size:14px">The newest matches on Remora right now. From here on you'll get only new ones, ${cadence}.</p>` : ""}
-       <table width="100%" cellspacing="0" cellpadding="0">${rows}</table>
-       <p style="margin-top:20px"><a href="${absUrl("/account/alerts")}" style="font-size:13px;color:#0a0a0a">Manage alerts</a> · <a href="${unsub}" style="font-size:13px;color:#737373">Unsubscribe</a></p>`,
+      first ? `${count} open role${plural} for your alert` : `${count} new role${plural} for your alert`,
+      `${intro}<table role="presentation" width="100%" cellspacing="0" cellpadding="0">${rows}</table>
+       <div style="margin-top:18px">${emailButton(absUrl("/jobs"), "See all roles on Remora", { block: true })}</div>`,
+      footer,
     ),
-    text: jobs.map((j) => `${j.title} - ${j.company.name}\n${absUrl(jobPath(j))}`).join("\n\n") + `\n\nUnsubscribe: ${unsub}`,
+    text:
+      `${first ? `Your first ${count} matches` : `${count} new roles`} for "${a.name}"\n\n` +
+      jobs.map((j) => `${j.title} - ${j.company.name} (${remoteLabel(j)})\n${absUrl(jobPath(j))}`).join("\n\n") +
+      `\n\nEdit alert: ${absUrl("/account/alerts")}\nUnsubscribe: ${unsub}`,
     headers: { "List-Unsubscribe": `<${unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
   };
 }
@@ -145,10 +166,6 @@ export async function runFirstAlerts() {
     }
   }
   return out;
-}
-
-function escape(s: string) {
-  return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 }
 
 const querySchema = z

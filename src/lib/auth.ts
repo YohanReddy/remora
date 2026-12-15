@@ -4,7 +4,7 @@ import { nextCookies } from "better-auth/next-js";
 import { magicLink } from "better-auth/plugins";
 import { eq, sql } from "drizzle-orm";
 import { db, t } from "@/db";
-import { emailLayout, sendEmail } from "./email";
+import { emailButton, emailLayout, emailParagraph, escapeHtml, mail, sendEmail } from "./email";
 import { trackFunnel } from "./funnel";
 import { SITE_URL } from "./site";
 
@@ -42,17 +42,17 @@ export const auth = betterAuth({
         // The same link signs in or creates the account, so word it for whichever this is.
         const existing = await db.query.user.findFirst({ where: eq(sql`lower(${t.user.email})`, email.toLowerCase()), columns: { id: true } });
         const [subject, title, body, cta] = existing
-          ? ["Your Remora sign-in link", "Sign in to Remora", "Click the button below to sign in.", "Sign in"]
-          : ["Confirm your email for Remora", "Welcome to Remora", "Confirm your email to finish creating your free account. Your job alert starts as soon as you do.", "Confirm and continue"];
+          ? ["Your Remora sign-in link", "Sign in to Remora", "Tap the button to sign in. No password needed.", "Sign in"]
+          : ["Confirm your email to start your Remora alert", "One click and you're in.", "Confirm your email to finish creating your free account. If you set up a job alert, your first matches arrive right after.", "Confirm my email"];
         await sendEmail({
           to: email,
           subject,
-          text: `${title}: ${url}\n\nThis link expires in 15 minutes.`,
+          text: `${title}\n\n${body}\n\n${cta}: ${url}\n\nThis link expires in 15 minutes. If you didn't request it, ignore this email and nothing happens.`,
           html: emailLayout(
             title,
-            `<p style="font-size:14px;line-height:1.6">${body} The link expires in 15 minutes.</p>
-             <p><a href="${url}" style="display:inline-block;background:#0a0a0a;color:#fff;text-decoration:none;padding:10px 16px;border-radius:8px;font-size:14px">${cta}</a></p>
-             <p style="font-size:12px;color:#737373">If you didn't request this, you can ignore this email.</p>`,
+            `${emailParagraph(body)}
+             <div style="margin:22px 0">${emailButton(url, cta)}</div>
+             <p style="font-size:12px;line-height:1.55;color:${mail.muted};margin:0">The link expires in 15 minutes. Button not working? Paste this into your browser:<br><span style="word-break:break-all">${escapeHtml(url)}</span><br>Didn't ask for this? Ignore it and nothing happens.</p>`,
           ),
         });
       },

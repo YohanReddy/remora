@@ -8,7 +8,7 @@ import { reviewHeldSource } from "@/ingest/board-import";
 import { runJobIngestion } from "@/ingest/run";
 import { addSource, importYc, runDiscovery, runGeocode } from "@/ingest/startups";
 import { runAlerts } from "@/lib/alerts";
-import { emailLayout, sendEmail } from "@/lib/email";
+import { emailButton, emailLayout, emailParagraph, escapeHtml, mail, sendEmail, unsubscribeHeaders, unsubscribeUrl } from "@/lib/email";
 import type { Features } from "@/lib/entitlements";
 import { requireAdmin } from "@/lib/session";
 import { SOURCE_TYPES } from "@/lib/source-types";
@@ -180,13 +180,30 @@ export async function adminSendCampaign(_: unknown, form: FormData) {
   const confirm = String(form.get("confirm") ?? "");
   if (!subject || body.length < 10) return { msg: "Subject and body required" };
   const premiumIds = (await db.execute<{ user_id: string }>(sql`select distinct user_id from subscriptions where status in ('active','cancelled','on_hold') and current_period_end > now() and access_revoked_at is null`)).map((r) => r.user_id);
+  const optedOut = new Set((await db.select({ id: t.emailOptouts.userId }).from(t.emailOptouts)).map((r) => r.id));
   const users = await db.select({ id: t.user.id, email: t.user.email }).from(t.user);
-  const list = users.filter((u) => (audience === "premium" ? premiumIds.includes(u.id) : audience === "free" ? !premiumIds.includes(u.id) : true));
-  if (confirm !== `SEND ${list.length}`) return { msg: `This will email ${list.length} users. Type "SEND ${list.length}" to confirm.` };
+  const list = users.filter((u) => !optedOut.has(u.id)).filter((u) => (audience === "premium" ? premiumIds.includes(u.id) : audience === "free" ? !premiumIds.includes(u.id) : true));
+  if (confirm !== `SEND ${list.length}`) return { msg: `This will email ${list.length} users${optedOut.size ? ` (${optedOut.size} opted out are skipped)` : ""}. Type "SEND ${list.length}" to confirm.` };
+  // Optional call to action: a line starting "button: Label | https://…" at the end of the body becomes the one primary button.
+  const m = body.match(/\n*button:\s*(.+?)\s*\|\s*(https?:\/\/\S+)\s*$/i);
+  const text = m ? body.slice(0, m.index).trim() : body;
+  const paragraphs = text.split(/\n{2,}/).map((p) => emailParagraph(escapeHtml(p).replace(/\n/g, "<br>"))).join("");
+  const cta = m ? `<div style="margin-top:22px">${emailButton(m[2], escapeHtml(m[1]))}</div>` : "";
   let sent = 0;
   for (const u of list) {
     try {
-      await sendEmail({ to: u.email, subject, html: emailLayout(subject, body.split(/\n{2,}/).map((p) => `<p style="font-size:14px;line-height:1.6">${p.replace(/</g, "&lt;").replace(/\n/g, "<br>")}</p>`).join("")) });
+      const unsub = unsubscribeUrl(u.id);
+      await sendEmail({
+        to: u.email,
+        subject,
+        html: emailLayout(
+          escapeHtml(subject),
+          paragraphs + cta,
+          `You're getting this because you have a Remora account.<br><a href="${unsub}" style="color:${mail.muted}">Unsubscribe from product updates</a><br>Remora · Remote jobs and startups, from the source.`,
+        ),
+        text: `${text}${m ? `\n\n${m[1]}: ${m[2]}` : ""}\n\nUnsubscribe from product updates: ${unsub}`,
+        headers: unsubscribeHeaders(unsub),
+      });
       sent++;
     } catch {}
   }
