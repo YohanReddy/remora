@@ -2,8 +2,8 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 import { COUNTRY_BY_CODE, type Country } from "./geo";
 
-/** Cookie set when a visitor picks "I can work from" themselves. */
-export const COUNTRY_COOKIE = "remora-country";
+export { COUNTRY_COOKIE } from "./cdn";
+import { COUNTRY_COOKIE } from "./cdn";
 
 export type VisitorGeo = {
   /** The country the visitor picked as where they can work from, if they have. */

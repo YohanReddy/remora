@@ -37,12 +37,12 @@ export function proxy(req: NextRequest) {
     headers.set(MD_PATH_HEADER, pathname);
     res = NextResponse.rewrite(target, { request: { headers } });
   } else if ((req.method === "GET" || req.method === "HEAD") && isCdnCacheable(pathname) && !hasSession(req)) {
-    // Signed-out visitors and crawlers get a copy from Vercel's CDN, so a page renders at most once an hour per
+    // Signed-out visitors and crawlers get a copy from Cloudflare's cache, so a page renders at most once an hour per
     // country instead of on every request. The rewrite (to the same page) puts the visitor's picked country in the
     // cache key, since pages answer "can I work from here?". Signed-in requests never get here: they always render fresh.
     const url = req.nextUrl.clone();
     url.searchParams.set(CDN_KEY_PARAM, visitorCountry(req));
-    // The cache lifetime itself is set in next.config.ts: Vercel's cache doesn't see headers added here.
+    // The cache lifetime itself is set in next.config.ts: the cache doesn't see headers added here.
     res = NextResponse.rewrite(url);
   } else {
     res = NextResponse.next();

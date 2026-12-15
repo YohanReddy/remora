@@ -50,7 +50,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {/* WebMCP: registers read-only Remora tools with in-browser agents (document.modelContext). No-op elsewhere. */}
           <Script src="/api/mcp?webmcp-script" strategy="afterInteractive" />
         </ThemeProvider>
-        <Analytics />
+        {/* Vercel Analytics only collects on Vercel; elsewhere its script is a 404 on every page view. */}
+        {process.env.VERCEL ? <Analytics /> : null}
       </body>
     </html>
   );

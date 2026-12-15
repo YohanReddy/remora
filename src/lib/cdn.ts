@@ -1,6 +1,6 @@
 /**
  * Query parameter src/proxy.ts adds (by rewrite, never in the browser's URL) to signed-out page requests, so
- * Vercel's CDN keeps one cached copy per country. Pages that turn their searchParams into links drop it.
+ * Cloudflare's cache keeps one copy per country. Pages that turn their searchParams into links drop it.
  */
 export const CDN_KEY_PARAM = "_cdn";
 
@@ -21,3 +21,6 @@ export const CDN_LONG_CACHE_SOURCES = ["/job/:path*", "/jobs/company/:path*", "/
 const CDN_CACHEABLE = /^\/(?:$|about$|job\/|jobs(?:$|\/)|startups(?:$|\/))/;
 /** Pages that get the per-country cache key. Preview images don't vary by country, so they're cached once. */
 export const isCdnCacheable = (pathname: string) => CDN_CACHEABLE.test(pathname) && !pathname.includes("/opengraph-image");
+
+/** Cookie set when a visitor picks "I can work from" themselves. Part of the cache key for signed-out pages. */
+export const COUNTRY_COOKIE = "remora-country";

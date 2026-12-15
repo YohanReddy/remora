@@ -3,7 +3,7 @@ import { unstable_cache } from "next/cache";
 /**
  * Seconds a shared read is served from Next's data cache before it's refetched in the background. An hour, the
  * same as the CDN keeps signed-out pages: fresher data wouldn't show for most visitors anyway, and each refetch
- * is a Data Cache write, which Vercel meters (about ten times a read).
+ * is a cache write (Workers KV), which costs about ten times a read.
  */
 export const SHARED_REVALIDATE = 3600;
 

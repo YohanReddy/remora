@@ -16,6 +16,10 @@ const eslintConfig = defineConfig([
     "public/maplibre/**",
     "data/**",
     "launch-video/**",
+    // vinext / Cloudflare build output and generated types.
+    ".cloudflare/**",
+    ".vinext/**",
+    "dist/**",
   ]),
 ]);
 

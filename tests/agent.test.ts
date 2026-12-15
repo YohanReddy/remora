@@ -5,6 +5,7 @@ import { llmsTxt, notFoundMarkdown, organizationLd } from "@/lib/agent-content";
 import { proxy } from "@/proxy";
 import { CDN_CACHEABLE_SOURCES, CDN_LONG_CACHE_SOURCES, SESSION_COOKIES } from "@/lib/cdn";
 import nextConfig from "../next.config";
+import { edgeCacheKey, edgeTtl } from "@/lib/edge-cache";
 import { GET as markdownGET } from "@/app/api/md/route";
 import { GET as llmsGET } from "@/app/llms.txt/route";
 
@@ -136,6 +137,28 @@ describe("proxy", () => {
     // The only rules cached for everyone are content that's the same for everyone.
     expect(rules.filter((r) => !r.missing).map((r) => r.source)).toEqual(["/sitemap/:path*", "/(.*)/opengraph-image(.*)"]);
     expect(rules.some((r) => /dashboard|account|pricing|admin/.test(r.source))).toBe(false);
+  });
+  it("keeps signed-out pages at the edge for an hour, detail pages and preview images a day", () => {
+    expect(edgeTtl("/")).toBe(3600);
+    expect(edgeTtl("/jobs")).toBe(3600);
+    expect(edgeTtl("/about")).toBe(3600);
+    expect(edgeTtl("/job/engineer-abc123")).toBe(86400);
+    expect(edgeTtl("/jobs/company/acme")).toBe(86400);
+    expect(edgeTtl("/startups/company/acme")).toBe(86400);
+    expect(edgeTtl("/job/engineer-abc123/opengraph-image")).toBe(86400);
+    expect(edgeTtl("/sitemap/0.xml")).toBe(21600);
+    for (const p of ["/dashboard", "/account/saved", "/pricing", "/admin", "/api/health", "/login"]) expect(edgeTtl(p)).toBe(0);
+  });
+  it("keys the edge cache by country and HTML vs Markdown, and skips signed-in or non-GET requests", () => {
+    const key = (path: string, init?: RequestInit) => edgeCacheKey(new Request(`https://remora.works${path}`, init))?.url ?? null;
+    expect(key("/jobs?level=senior")).toBe("https://remora.works/jobs?_cdn=xx&level=senior");
+    expect(key("/jobs", { headers: { cookie: "remora-country=DE" } })).toBe("https://remora.works/jobs?_cdn=de");
+    expect(key("/job/x-1", { headers: { accept: "text/markdown" } })).toBe("https://remora.works/job/x-1?_cdn=xx&_md=1");
+    // Preview images and sitemaps are the same for every country.
+    expect(key("/job/x-1/opengraph-image", { headers: { cookie: "remora-country=in" } })).toBe("https://remora.works/job/x-1/opengraph-image");
+    for (const name of SESSION_COOKIES) expect(key("/jobs", { headers: { cookie: `${name}=abc` } })).toBeNull();
+    expect(key("/jobs", { method: "POST" })).toBeNull();
+    expect(key("/pricing")).toBeNull();
   });
   it("never caches signed-in, private or non-GET requests", () => {
     expect(rewriteOf(proxy(req("/job/x-1/opengraph-image", { headers: { "x-vercel-ip-country": "IN" } })))).toBeNull();
