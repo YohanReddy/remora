@@ -10,6 +10,10 @@ import { CDN_KEY_PARAM, COUNTRY_COOKIE, isCdnCacheable, SESSION_COOKIES } from "
  * Uses the Workers Cache API, which is per data center and only works on a custom domain (not *.workers.dev).
  */
 
+declare const __BUILD_ID__: string | undefined;
+/** Set at build time (vite.config.ts); absent under tests. */
+const BUILD_ID = typeof __BUILD_ID__ === "undefined" ? undefined : __BUILD_ID__;
+
 const HOUR = 3600;
 const DAY = 24 * HOUR;
 
@@ -49,6 +53,8 @@ export function edgeCacheKey(req: Request): Request | null {
     url.searchParams.set(CDN_KEY_PARAM, /^[a-z]{2}$/i.test(country) ? country.toLowerCase() : "xx");
     if (prefersMarkdown(req.headers.get("accept"))) url.searchParams.set("_md", "1");
   }
+  // Cached HTML names this build's hashed JS/CSS files, so an entry from an older build must never be served.
+  if (BUILD_ID) url.searchParams.set("_build", BUILD_ID);
   url.searchParams.sort();
   return new Request(url.toString(), { method: "GET" });
 }
