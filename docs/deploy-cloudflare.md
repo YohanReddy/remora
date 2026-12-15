@@ -35,13 +35,6 @@ NEXT_PUBLIC_SITE_URL=https://www.remora.works pnpm build && npx cf deploy --preb
 
 Change a secret: `npx cf workers secrets update <NAME>`.
 
-### Rolling back to Vercel
-
-Only while the Vercel project still exists. Remove the two custom domains from `cloudflare.config.ts` (or in the
-dashboard), then recreate the old DNS records: `www` A `64.29.17.65` and A `216.198.79.1` (proxied), and
-`remora.works` CNAME `e6add68324fb0e21.vercel-dns-017.com`. Redeploy Vercel from a commit before the move
-(`88a9a97` or earlier); later commits build with Vite, not Next.
-
 ## What changed from Vercel
 
 - **Database connections.** A Worker can't use a connection opened during another request, so `src/db/index.ts`
