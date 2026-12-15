@@ -16,7 +16,7 @@ const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 /** Free, no sign-up: read the resume in memory, price it, keep only the result. */
 export async function POST(req: Request) {
   const [s, h] = await Promise.all([getSession(), headers()]);
-  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";
+  const ip = (h.get("cf-connecting-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "");
   const visitor = s?.user?.id ?? `ip:${sha(`${ip}|${process.env.BETTER_AUTH_SECRET ?? ""}`).slice(0, 24)}`;
   const limit = s?.user ? DAILY.user : DAILY.anon;
   const [{ used }] = await db

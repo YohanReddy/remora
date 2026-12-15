@@ -3,10 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "vite dev --port 3000",
     "prebuild": "node scripts/copy-maplibre-worker.mjs",
-    "build": "next build",
-    "start": "next start",
+    "build": "vite build",
+    "start": "vite preview",
+    "deploy": "vinext-cloudflare deploy",
     "lint": "eslint",
     "db:start": "pglite-server --db=./data/pglite --port=5433 --max-connections=10",
     "db:push": "drizzle-kit push --force && tsx scripts/db-tune.ts",
@@ -17,17 +18,12 @@
     "scheduled": "tsx --env-file=.env.local scripts/scheduled.ts",
     "test": "vitest run",
     "typecheck": "next typegen && tsc --noEmit",
-    "postinstall": "node scripts/copy-maplibre-worker.mjs",
-    "dev:vinext": "vite dev --port 3001",
-    "build:vinext": "vite build",
-    "start:vinext": "vite preview",
-    "deploy:vinext": "vinext-cloudflare deploy"
+    "postinstall": "node scripts/copy-maplibre-worker.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.1",
     "@electric-sql/pglite-socket": "^0.3.1",
     "@modelcontextprotocol/server": "^2.4.0",
-    "@vercel/analytics": "^2.0.1",
     "@vinext/cloudflare": "^1.5.1",
     "ai": "^7.1.1",
     "better-auth": "^1.7.29",

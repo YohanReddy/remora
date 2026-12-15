@@ -3,8 +3,7 @@ import { NextRequest } from "next/server";
 import { addVary, isMcpRequest, parseAccept, prefersMarkdown, routeKind } from "@/lib/agent";
 import { llmsTxt, notFoundMarkdown, organizationLd } from "@/lib/agent-content";
 import { proxy } from "@/proxy";
-import { CDN_CACHEABLE_SOURCES, CDN_LONG_CACHE_SOURCES, SESSION_COOKIES } from "@/lib/cdn";
-import nextConfig from "../next.config";
+import { SESSION_COOKIES } from "@/lib/cdn";
 import { edgeCacheKey, edgeTtl } from "@/lib/edge-cache";
 import { GET as markdownGET } from "@/app/api/md/route";
 import { GET as llmsGET } from "@/app/llms.txt/route";
@@ -121,22 +120,13 @@ describe("proxy", () => {
     expect(rewriteOf(proxy(req("/jobs", { accept: "text/markdown", headers: signedIn })))).toBeNull();
   });
   it("lets the CDN cache public pages for signed-out visitors, keyed by country", () => {
-    const res = proxy(req("/job/engineer-abc123", { accept: "text/html", headers: { "x-vercel-ip-country": "IN" } }));
+    const res = proxy(req("/job/engineer-abc123", { accept: "text/html", headers: { "cf-ipcountry": "IN" } }));
     expect(rewriteOf(res)).toBe("https://remora.works/job/engineer-abc123?_cdn=xx");
     expect(res.headers.get("link")).toBeNull();
     // Only the visitor's own country pick keys the cache, never the IP country.
-    expect(rewriteOf(proxy(req("/jobs?level=senior", { headers: { "x-vercel-ip-country": "IN", cookie: "remora-country=de" } })))).toBe("https://remora.works/jobs?level=senior&_cdn=de");
+    expect(rewriteOf(proxy(req("/jobs?level=senior", { headers: { "cf-ipcountry": "IN", cookie: "remora-country=de" } })))).toBe("https://remora.works/jobs?level=senior&_cdn=de");
     expect(rewriteOf(proxy(req("/")))).toBe("https://remora.works/?_cdn=xx");
     expect(proxy(req("/")).headers.get("link")).toContain('rel="api-catalog"');
-  });
-  it("sets the CDN lifetime in next.config, only without a session cookie", async () => {
-    const rules = (await nextConfig.headers!()).filter((r) => r.headers.some((h) => h.key === "Vercel-CDN-Cache-Control"));
-    const pages = rules.filter((r) => r.missing);
-    expect(pages.map((r) => r.source)).toEqual([...CDN_CACHEABLE_SOURCES, ...CDN_LONG_CACHE_SOURCES]);
-    for (const r of pages) expect(r.missing?.map((m) => m.key)).toEqual(SESSION_COOKIES);
-    // The only rules cached for everyone are content that's the same for everyone.
-    expect(rules.filter((r) => !r.missing).map((r) => r.source)).toEqual(["/sitemap/:path*", "/(.*)/opengraph-image(.*)"]);
-    expect(rules.some((r) => /dashboard|account|pricing|admin/.test(r.source))).toBe(false);
   });
   it("keeps signed-out pages at the edge for an hour, detail pages and preview images a day", () => {
     expect(edgeTtl("/")).toBe(3600);
@@ -161,7 +151,7 @@ describe("proxy", () => {
     expect(key("/pricing")).toBeNull();
   });
   it("never caches signed-in, private or non-GET requests", () => {
-    expect(rewriteOf(proxy(req("/job/x-1/opengraph-image", { headers: { "x-vercel-ip-country": "IN" } })))).toBeNull();
+    expect(rewriteOf(proxy(req("/job/x-1/opengraph-image", { headers: { "cf-ipcountry": "IN" } })))).toBeNull();
     for (const r of [req("/jobs", { headers: signedIn }), req("/dashboard"), req("/account/saved"), req("/pricing"), req("/jobs", { method: "POST" })]) {
       const res = proxy(r);
       expect(cdnTtl(res)).toBeNull();

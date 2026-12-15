@@ -26,7 +26,7 @@
   <img alt="Postgres + Drizzle" src="https://img.shields.io/badge/Postgres_+_Drizzle-4169e1?style=flat-square&logo=postgresql&logoColor=white">
   <img alt="Tailwind" src="https://img.shields.io/badge/Tailwind-06b6d4?style=flat-square&logo=tailwindcss&logoColor=white">
   <img alt="MCP server" src="https://img.shields.io/badge/MCP_server-cf5331?style=flat-square">
-  <img alt="Vercel" src="https://img.shields.io/badge/Vercel-000?style=flat-square&logo=vercel&logoColor=white">
+  <img alt="Cloudflare Workers" src="https://img.shields.io/badge/Cloudflare_Workers-f38020?style=flat-square&logo=cloudflare&logoColor=white">
 </p>
 
 <br>
@@ -155,7 +155,7 @@ pnpm db:push && pnpm db:seed     # tables + Free / Week / Month / Quarter plans
 pnpm ingest yc                   # import ~6k startups from the open YC directory
 pnpm ingest seed                 # register the starter ATS boards
 pnpm ingest jobs-all             # fetch every board now
-pnpm dev                         # → http://localhost:3000
+pnpm dev                         # → http://localhost:3000 (vinext: Next.js on Vite, as a Worker)
 ```
 
 Magic links print to the console when `RESEND_API_KEY` isn't set. Put your email in `ADMIN_EMAILS` to open `/admin`.
@@ -176,7 +176,7 @@ pnpm test && pnpm typecheck && pnpm lint && pnpm build
 | **Email** | Resend |
 | **AI** | AI SDK via Vercel AI Gateway (resume review) |
 | **Agents** | MCP server via `mcp-handler`, `llms.txt`, markdown routes |
-| **Infra** | Vercel Functions + GitHub Actions scheduled jobs |
+| **Infra** | Cloudflare Workers via [vinext](https://github.com/cloudflare/vinext), Neon through Hyperdrive, GitHub Actions scheduled jobs |
 
 ---
 
@@ -243,7 +243,7 @@ company boards ──► adapters (greenhouse / lever / ashby / workable / recru
 
 <br>
 
-Run by GitHub Actions ([.github/workflows/scheduled.yml](.github/workflows/scheduled.yml)), not Vercel, so their CPU time doesn't count against the hosting plan. The job code is [src/jobs/scheduled.ts](src/jobs/scheduled.ts); run one locally with `pnpm scheduled hourly`.
+Run by GitHub Actions ([.github/workflows/scheduled.yml](.github/workflows/scheduled.yml)), not the Worker, so their CPU time doesn't count against the hosting plan. The job code is [src/jobs/scheduled.ts](src/jobs/scheduled.ts); run one locally with `pnpm scheduled hourly`.
 
 | Schedule | Cadence | What it does |
 |---|---|---|
@@ -308,34 +308,28 @@ All of them are listed with comments in [.env.example](.env.example).
 </details>
 
 <details>
-<summary><b>Deploying to Vercel</b></summary>
+<summary><b>Deploying</b></summary>
 
 <br>
 
-1. **Project:** import the repository into Vercel (framework: Next.js). The Pro plan is recommended: Hobby is for non-commercial use, and it limits schedules to 15-minute jitter.
-2. **Database:** add **Neon Postgres** from the Vercel Marketplace (Storage → Neon). It sets `DATABASE_URL` for you. Then create the schema and plans from your machine:
-   ```bash
-   vercel env pull .env.production.local
-   node --env-file=.env.production.local node_modules/drizzle-kit/bin.cjs migrate   # applies drizzle/*.sql
-   pnpm exec tsx --env-file=.env.production.local scripts/db-tune.ts
-   pnpm exec tsx --env-file=.env.production.local scripts/seed-plans.ts
-   pnpm exec tsx --env-file=.env.production.local scripts/ingest.ts yc
-   pnpm exec tsx --env-file=.env.production.local scripts/ingest.ts seed
-   pnpm exec tsx --env-file=.env.production.local scripts/ingest.ts jobs-all
-   ```
-   After that, the schedules keep the data fresh. For later schema changes: edit `src/db/schema.ts`, run `pnpm db:generate` to add a migration under `drizzle/`, commit it, and apply it with the `migrate` command above. `pnpm db:push` is for the local database only.
-3. **Auth:** set `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_SITE_URL` and `ADMIN_EMAILS`. For Google sign-in, create an OAuth client (Web) with redirect URI `https://YOUR_DOMAIN/api/auth/callback/google`.
-4. **Email:** create a Resend account, verify your sending domain (DNS records), then set `RESEND_API_KEY` and `EMAIL_FROM`.
-5. **Payments (Dodo):**
-   - Create a Dodo Payments account and complete business verification (required for live mode).
-   - Create **subscription products** for Week, Month and Quarter, in USD and (optionally) INR.
-   - Paste the product IDs into **Admin → Plans**.
-   - Add a webhook endpoint `https://YOUR_DOMAIN/api/webhooks/dodo` subscribed to `subscription.*`, `payment.*` and `refund.*`.
-   - Set `DODO_API_KEY`, `DODO_WEBHOOK_SECRET` and `DODO_ENVIRONMENT`.
-   - Test the whole flow in `test_mode` first.
-6. **Schedules:** add `DATABASE_URL` and `RESEND_API_KEY` as GitHub Actions repository secrets; the workflow in `.github/workflows/scheduled.yml` runs the jobs. Set `CRON_SECRET` on Vercel only if you want to call the `/api/cron/*` routes by hand.
-7. **Domain:** add it under Project → Domains and update `NEXT_PUBLIC_SITE_URL` and `BETTER_AUTH_URL`.
-8. **Optional:** add `AI_GATEWAY_API_KEY` for the Premium AI resume review.
+Remora runs as one Cloudflare Worker (`remora`) on `www.remora.works`; the bare domain redirects to www. The full
+runbook — Hyperdrive, secrets, placement, measured CPU, rollback — is in [docs/deploy-cloudflare.md](docs/deploy-cloudflare.md).
+
+```bash
+npx cf auth login
+NEXT_PUBLIC_SITE_URL=https://www.remora.works pnpm build && npx cf deploy --prebuilt
+```
+
+- **Database:** Neon Postgres. Apply migrations from your machine with `DATABASE_URL` set to Neon:
+  `node node_modules/drizzle-kit/bin.cjs migrate`, then `scripts/db-tune.ts` and `scripts/seed-plans.ts` once. For
+  schema changes: edit `src/db/schema.ts`, `pnpm db:generate`, commit, migrate. `pnpm db:push` is local only.
+- **Secrets:** `npx cf workers secrets update <NAME>` for each name in `cloudflare.config.ts`.
+- **Auth:** `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `ADMIN_EMAILS`. Google sign-in is optional (`GOOGLE_CLIENT_*`).
+- **Email:** Resend (`RESEND_API_KEY`, `EMAIL_FROM`).
+- **Payments (Dodo):** webhook `https://www.remora.works/api/webhooks/dodo` subscribed to `subscription.*`,
+  `payment.*`, `refund.*`; `DODO_API_KEY`, `DODO_WEBHOOK_SECRET`, `DODO_ENVIRONMENT`. Product IDs go in Admin → Plans.
+- **Schedules:** `DATABASE_URL` and `RESEND_API_KEY` as GitHub Actions secrets (`.github/workflows/scheduled.yml`).
+- **Optional:** `AI_GATEWAY_API_KEY` (a real Vercel AI Gateway key) for the AI resume review.
 
 </details>
 

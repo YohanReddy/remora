@@ -16,6 +16,7 @@ const SECRETS = [
   "RESUME_AI_MODEL",
   "CRON_SECRET",
   "INGEST_USER_AGENT",
+  "CONTACT_EMAIL",
 ] as const;
 
 export default defineConfig({
@@ -29,6 +30,8 @@ export default defineConfig({
     // Run next to Neon (AWS us-east-2): a page makes several database round trips, and from a far-away data center
     // each one costs ~250 ms. Cached pages are then also served from there, so one cache serves every visitor.
     placement: { region: "aws:us-east-2" },
+    // www serves the site; the bare domain redirects to it (src/worker.ts).
+    domains: ["www.remora.works", "remora.works"],
     // Workers Logs: errors and console output in the dashboard (free plan: 200K events a day).
     observability: { enabled: true },
     assets: {

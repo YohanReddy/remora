@@ -1,9 +1,8 @@
-// Production URL: explicit env first, then Vercel's own production/preview hostnames, so
-// canonical links and OG image URLs never point at localhost on a deployment.
-const vercelHost = process.env.VERCEL_ENV === "production" ? process.env.VERCEL_PROJECT_PRODUCTION_URL : process.env.VERCEL_URL;
+// Production URL, inlined at build time (`NEXT_PUBLIC_SITE_URL=https://www.remora.works pnpm build`), so canonical
+// links and OG image URLs never point at localhost on a deployment.
 // A bare host ("remora.works") is accepted and given https://, since `new URL()` rejects it.
 const withProtocol = (url: string) => (/^https?:\/\//i.test(url) ? url : `https://${url}`);
-export const SITE_URL = withProtocol((process.env.NEXT_PUBLIC_SITE_URL?.trim() || vercelHost || "http://localhost:3000")).replace(/\/+$/, "");
+export const SITE_URL = withProtocol((process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000")).replace(/\/+$/, "");
 export const SITE_NAME = process.env.NEXT_PUBLIC_SITE_NAME || "Remora";
 /** Registered business that operates the site. */
 export const LEGAL_NAME = "Assorted Machines";

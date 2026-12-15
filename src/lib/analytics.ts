@@ -25,6 +25,6 @@ export async function trackActive(userId: string | null, h?: Headers) {
   const hh = h ?? (await headers());
   const ua = hh.get("user-agent") ?? "";
   if (/bot|crawl|spider|slurp|preview/i.test(ua)) return;
-  const visitor = userId ?? createHash("sha256").update(`${hh.get("x-forwarded-for")?.split(",")[0] ?? ""}|${ua}|${today()}`).digest("hex").slice(0, 24);
+  const visitor = userId ?? createHash("sha256").update(`${hh.get("cf-connecting-ip") ?? hh.get("x-forwarded-for")?.split(",")[0] ?? ""}|${ua}|${today()}`).digest("hex").slice(0, 24);
   await db.insert(t.dailyActive).values({ day: today(), visitor }).onConflictDoNothing();
 }

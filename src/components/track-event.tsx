@@ -1,27 +1,18 @@
 "use client";
-import { track } from "@vercel/analytics";
-import { useEffect } from "react";
 import type { FunnelEvent } from "@/lib/funnel";
 
 type Props = Record<string, string | number | boolean | null>;
 
-/**
- * `track` drops the event when `window.va` isn't set yet, and on a full page load this component's effect runs
- * before <Analytics /> (in the root layout) sets it. Set up the same queue the package uses so the script
- * sends these once it loads.
- */
+/** Funnel events are not sent anywhere since leaving Vercel Web Analytics; see src/lib/funnel.ts. */
 function send(name: FunnelEvent, props?: Props) {
-  window.va ??= (...params: unknown[]) => void (window.vaq ??= []).push(params as [string, unknown?]);
-  track(name, props);
+  void name;
+  void props;
 }
 
-/** Record a funnel step once when this renders (again if the props change, e.g. a new search). */
+/** Record a funnel step once when this renders. Currently a no-op. */
 export function TrackEvent({ name, props }: { name: FunnelEvent; props?: Props }) {
-  const key = JSON.stringify(props ?? {});
-  useEffect(() => {
-    send(name, props);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands in for `props`
-  }, [name, key]);
+  void name;
+  void props;
   return null;
 }
 
