@@ -15,7 +15,11 @@ export async function generateSitemaps() {
   return SITEMAP_IDS.map((id) => ({ id }));
 }
 
+/** Off while crawlers are shut out (see robots.txt): each sitemap read 40,000 rows and invited a full crawl. */
+const SITEMAPS_ENABLED = false;
+
 export default async function sitemap(props: { id: Promise<string> }): Promise<MetadataRoute.Sitemap> {
+  if (!SITEMAPS_ENABLED) return [];
   const id = Number(await props.id);
   const now = new Date();
   if (id === 0) {

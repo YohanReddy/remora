@@ -61,13 +61,30 @@ describe("routeKind", () => {
   });
 });
 
+const BROWSER = { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36", "accept-language": "en-US,en;q=0.9" };
 const req = (path: string, init: { method?: string; accept?: string; headers?: Record<string, string> } = {}) =>
-  new NextRequest(`https://remora.works${path}`, { method: init.method ?? "GET", headers: { ...(init.accept ? { accept: init.accept } : {}), ...init.headers } });
+  new NextRequest(`https://remora.works${path}`, { method: init.method ?? "GET", headers: { ...BROWSER, ...(init.accept ? { accept: init.accept } : {}), ...init.headers } });
 const signedIn = { cookie: `${SESSION_COOKIES[1]}=abc.def` };
 const cdnTtl = (res: Response) => res.headers.get("vercel-cdn-cache-control");
 const rewriteOf = (res: Response) => res.headers.get("x-middleware-rewrite");
 
 describe("proxy", () => {
+  it("turns bots and scripts away before rendering, but lets people and link previews in", () => {
+    const blocked: Record<string, string>[] = [
+      { "user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", "accept-language": "en" },
+      { "user-agent": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2)" },
+      { "user-agent": "curl/8.7.1" },
+      { "user-agent": "python-requests/2.32" },
+      { "user-agent": "" },
+      { "user-agent": BROWSER["user-agent"] }, // a browser string without Accept-Language
+      { "user-agent": "Mozilla/5.0 HeadlessChrome/131.0", "accept-language": "en" },
+    ];
+    for (const headers of blocked) expect(proxy(new NextRequest("https://remora.works/job/x-1", { headers })).status).toBe(403);
+    expect(proxy(req("/job/x-1")).status).not.toBe(403);
+    expect(proxy(new NextRequest("https://remora.works/job/x-1", { headers: { "user-agent": "WhatsApp/2.23.20.0" } })).status).not.toBe(403);
+    // MCP clients keep using the MCP endpoint.
+    expect(rewriteOf(proxy(new NextRequest("https://remora.works/mcp", { method: "POST", headers: { accept: "application/json, text/event-stream" } })))).toContain("/api/mcp");
+  });
   it("rewrites Markdown requests for the homepage and sets Vary: Accept", () => {
     const res = proxy(req("/", { accept: "text/markdown" }));
     expect(rewriteOf(res)).toBe("https://remora.works/api/md?path=%2F");

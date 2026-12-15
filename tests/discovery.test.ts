@@ -86,12 +86,10 @@ describe("Agent Skills index (v0.2.0)", () => {
 });
 
 describe("robots.txt", () => {
-  it("declares Content-Signal inside the * group and keeps the existing rules", async () => {
+  it("shuts every crawler out and advertises no sitemaps", async () => {
     const body = await robotsGET().text();
-    expect(body).toMatch(/^User-Agent: \*\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: \/\n/);
-    expect(CONTENT_SIGNAL).toBe("search=yes, ai-input=yes, ai-train=yes");
-    for (const d of ["/api/", "/account", "/admin", "/login"]) expect(body).toContain(`Disallow: ${d}\n`);
-    expect(body).toMatch(/^Sitemap: https?:\/\/.+\/sitemap\/0\.xml$/m);
+    expect(body).toBe(`User-Agent: *\nContent-Signal: ${CONTENT_SIGNAL}\nDisallow: /\n`);
+    expect(body).not.toMatch(/Sitemap:/);
   });
 });
 

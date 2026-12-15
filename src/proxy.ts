@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { addVary, isMcpRequest, MD_PATH_HEADER, prefersMarkdown, routeKind } from "@/lib/agent";
 import { agentLinkHeader } from "@/lib/discovery";
+import { isBlockedClient } from "@/lib/bots";
 import { CDN_KEY_PARAM, isCdnCacheable, SESSION_COOKIES } from "@/lib/cdn";
 import { COUNTRY_COOKIE } from "@/lib/visitor";
 
@@ -16,6 +17,14 @@ export function proxy(req: NextRequest) {
 
   if (pathname === "/mcp" && isMcpRequest(req.method, accept)) {
     return NextResponse.rewrite(new URL("/api/mcp", req.url));
+  }
+
+  // Bots and scripts never get a rendered page: they were what used up the plan's function CPU.
+  if (isBlockedClient(req.headers)) {
+    return new NextResponse("Automated access is not allowed.\n", {
+      status: 403,
+      headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" },
+    });
   }
 
   let res: NextResponse;
