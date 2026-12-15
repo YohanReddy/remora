@@ -8,7 +8,7 @@
 const LINK_PREVIEW = /whatsapp|slackbot|twitterbot|linkedinbot|discordbot|telegrambot|facebookexternalhit|redditbot|pinterest|skypeuripreview|iframely|embedly/i;
 
 const AUTOMATED =
-  /bot\b|bot\/|crawl|spider|slurp|scrap|archiver|fetcher|indexer|python|curl\/|wget|httpie|go-http|java\/|okhttp|axios|node-fetch|undici|aiohttp|httpx|libwww|guzzle|headless|phantomjs|puppeteer|playwright|selenium|lighthouse|pagespeed|gtmetrix|pingdom|uptime|monitor|gptbot|chatgpt|oai-searchbot|claude|anthropic|perplexity|ccbot|bytespider|amazonbot|applebot|meta-externalagent|google-extended|googleother|mediapartners|adsbot|yandex|baidu|seznam|sogou|petalbot|semrush|ahrefs|mj12|dotbot|dataforseo|blexbot|serpstat|barkrowler|zoominfo|diffbot|cohere|youbot|imagesift|timpibot/i;
+  /bot\b|bot\/|crawl|spider|slurp|scrap|archiver|fetcher|indexer|python|curl\/|wget|httpie|go-http|java\/|okhttp|axios|node-fetch|undici|aiohttp|httpx|libwww|guzzle|headless|phantomjs|puppeteer|playwright|selenium|lighthouse|pagespeed|gtmetrix|pingdom|uptime|monitor|gptbot|chatgpt-user|oai-searchbot|claudebot|claude-user|claude-searchbot|claude-web|anthropic-ai|perplexity|ccbot|bytespider|amazonbot|applebot|meta-externalagent|google-extended|googleother|mediapartners|adsbot|yandex|baidu|seznam|sogou|petalbot|semrush|ahrefs|mj12|dotbot|dataforseo|blexbot|serpstat|barkrowler|zoominfo|diffbot|cohere|youbot|imagesift|timpibot/i;
 
 /** True when the request should not be allowed to render a page. */
 export function isBlockedClient(headers: Headers): boolean {

@@ -81,6 +81,9 @@ describe("proxy", () => {
     ];
     for (const headers of blocked) expect(proxy(new NextRequest("https://remora.works/job/x-1", { headers })).status).toBe(403);
     expect(proxy(req("/job/x-1")).status).not.toBe(403);
+    // Browsers built into apps (Claude desktop, Electron) carry the app's name; they are people, not crawlers.
+    expect(proxy(req("/job/x-1", { headers: { "user-agent": "Mozilla/5.0 (Macintosh) AppleWebKit/537.36 (KHTML, like Gecko) Claude/19.9 Chrome/156.0 Safari/537.36" } })).status).not.toBe(403);
+    expect(proxy(req("/job/x-1", { headers: { "user-agent": "Mozilla/5.0 (compatible; ClaudeBot/1.0; +claudebot@anthropic.com)" } })).status).toBe(403);
     expect(proxy(new NextRequest("https://remora.works/job/x-1", { headers: { "user-agent": "WhatsApp/2.23.20.0" } })).status).not.toBe(403);
     await expect(markdownGET(new Request("https://remora.works/api/md?path=/jobs", { headers: { "user-agent": "curl/8" } }))).resolves.toHaveProperty("status", 403);
     // MCP clients keep using the MCP endpoint.
