@@ -14,9 +14,14 @@ const validJob = z.object({
 /** Characters of description indexed for search; most postings are shorter than this. */
 export const SEARCH_TEXT_CHARS = 10_000;
 
-/** Weighted search vector: title (A), department + category (B), description text (D). */
+/**
+ * Weighted search vector: title (A), department + category (B), description text (D).
+ * The description part is strip()ped: it keeps each word once but not where it appears, which
+ * makes the column and its GIN index about a third smaller. Every search still matches the same
+ * jobs; only quoted phrases inside the description match more loosely.
+ */
 export function jobSearchVector(title: string, department: string | null, category: string | null, text: string | null) {
-  return sql`setweight(to_tsvector('english', ${title}), 'A') || setweight(to_tsvector('english', ${`${department ?? ""} ${category ?? ""}`}), 'B') || setweight(to_tsvector('english', ${(text ?? "").slice(0, SEARCH_TEXT_CHARS)}), 'D')`;
+  return sql`setweight(to_tsvector('english', ${title}), 'A') || setweight(to_tsvector('english', ${`${department ?? ""} ${category ?? ""}`}), 'B') || setweight(strip(to_tsvector('english', ${(text ?? "").slice(0, SEARCH_TEXT_CHARS)})), 'D')`;
 }
 
 export type PublishStats = { fetched: number; kept: number; inserted: number; updated: number; expired: number; rejected: number; anomaly: string | null };

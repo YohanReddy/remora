@@ -11,6 +11,8 @@ const QUIET_REFRESH_HOURS = Number(process.env.INGEST_QUIET_REFRESH_HOURS ?? 24)
 const MIX = { refresh: 3, fresh: 2 };
 const STALE_DAYS = 7; // a job not seen for this long is expired even if its source keeps failing
 const DISABLE_AFTER_404 = 3;
+/** Expired jobs are deleted after this many days, so the table only holds what is listed now. */
+const PURGE_AFTER_DAYS = 1;
 
 export type RunOptions = { limit?: number; concurrency?: number; sourceIds?: number[]; deadlineMs?: number };
 
@@ -98,6 +100,7 @@ export async function runJobIngestion(opts: RunOptions = {}) {
   });
 
   totals.expired += await expireStale();
+  await purgeExpired();
 
   const status = totals.sourcesTotal === 0 ? "success" : totals.sourcesFailed === 0 ? "success" : totals.sourcesFailed === totals.sourcesTotal ? "failed" : "partial";
   await db
@@ -145,5 +148,15 @@ export async function expireStale() {
     .where(and(eq(t.jobs.status, "active"), lt(t.jobs.lastSeenAt, cutoff)))
     .returning({ companyId: t.jobs.companyId });
   for (const id of new Set(rows.map((r) => r.companyId))) await refreshCompanyCounts(db, id);
+  return rows.length;
+}
+
+/** Delete jobs that expired more than PURGE_AFTER_DAYS ago; saved and recent views cascade. */
+export async function purgeExpired() {
+  const cutoff = new Date(Date.now() - PURGE_AFTER_DAYS * 86400_000);
+  const rows = await db
+    .delete(t.jobs)
+    .where(and(eq(t.jobs.status, "expired"), lt(t.jobs.expiredAt, cutoff)))
+    .returning({ id: t.jobs.id });
   return rows.length;
 }
