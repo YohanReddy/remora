@@ -26,6 +26,11 @@ export default defineConfig({
     compatibilityDate: "2026-12-15",
     // postgres.js, Better Auth and the PDF parser need Node's APIs (net, crypto, Buffer).
     compatibilityFlags: ["nodejs_compat"],
+    // Run next to Neon (AWS us-east-2): a page makes several database round trips, and from a far-away data center
+    // each one costs ~250 ms. Cached pages are then also served from there, so one cache serves every visitor.
+    placement: { region: "aws:us-east-2" },
+    // Workers Logs: errors and console output in the dashboard (free plan: 200K events a day).
+    observability: { enabled: true },
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
@@ -34,12 +39,15 @@ export default defineConfig({
     env: {
       ASSETS: bindings.assets(),
       VINEXT_KV_CACHE: bindings.kv(),
-      // Connection pooling to Neon (src/worker.ts). Create it once with `cf hyperdrive create` (see
-      // docs/deploy-cloudflare.md) and set HYPERDRIVE_ID when building; without it the Worker connects to
-      // DATABASE_URL directly, which works but opens a new connection to Postgres on every uncached render.
-      ...(process.env.HYPERDRIVE_ID ? { HYPERDRIVE: bindings.hyperdrive({ id: process.env.HYPERDRIVE_ID }) } : {}),
+      // Connection pooling to Neon (src/worker.ts), created with query caching off so reads after a write are never
+      // stale. The ID isn't secret; the Neon credentials live in the Hyperdrive config.
+      HYPERDRIVE: bindings.hyperdrive({
+        id: "0900c7921c8a4ce6b0fb35d67184353a",
+        // Local runs (vite dev / preview) connect here instead: the PGlite server from `pnpm db:start`.
+        dev: { connectionString: process.env.LOCAL_DATABASE_URL ?? "postgres://postgres:postgres@127.0.0.1:5433/postgres" },
+      }),
       // Runtime settings the app reads from process.env. Only declared names reach the Worker: values come from
-      // .dev.vars locally and from `cf secret put <NAME>` in production. NEXT_PUBLIC_* are inlined at build time.
+      // .dev.vars locally and from `cf workers secrets update <NAME>` (or `cf deploy --secrets-file`) in production. NEXT_PUBLIC_* are inlined at build time.
       ...Object.fromEntries(SECRETS.map((name) => [name, bindings.secret()])),
     },
   }),
