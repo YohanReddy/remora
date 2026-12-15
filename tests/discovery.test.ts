@@ -86,10 +86,14 @@ describe("Agent Skills index (v0.2.0)", () => {
 });
 
 describe("robots.txt", () => {
-  it("shuts every crawler but the ChatGPT ads reviewer out and advertises no sitemaps", async () => {
+  it("lets search and answer bots in, keeps training and SEO crawlers out, and lists the light sitemaps", async () => {
     const body = await robotsGET().text();
-    expect(body).toBe(`User-Agent: OAI-AdsBot\nAllow: /\n\nUser-Agent: *\nContent-Signal: ${CONTENT_SIGNAL}\nDisallow: /\n`);
-    expect(body).not.toMatch(/Sitemap:/);
+    expect(body).toMatch(new RegExp(`^User-Agent: \\*\nContent-Signal: ${CONTENT_SIGNAL}\nAllow: /\n`));
+    for (const d of ["/api/", "/account", "/admin", "/dashboard", "/login"]) expect(body).toContain(`Disallow: ${d}\n`);
+    for (const ua of ["GPTBot", "ClaudeBot", "CCBot", "PerplexityBot", "AhrefsBot"]) expect(body).toContain(`User-Agent: ${ua}\nDisallow: /\n`);
+    expect(body).not.toMatch(/User-Agent: (Googlebot|OAI-SearchBot|ChatGPT-User|Claude-User)/);
+    // Landing pages and companies only: the ~200K-page job sitemaps would invite a full crawl.
+    expect(body.match(/^Sitemap: https?:\/\/.+\/sitemap\/\d\.xml$/gm)).toHaveLength(2);
   });
 });
 

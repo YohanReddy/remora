@@ -19,7 +19,8 @@ export function proxy(req: NextRequest) {
     return NextResponse.rewrite(new URL("/api/mcp", req.url));
   }
 
-  // Bots and scripts never get a rendered page: they were what used up the plan's function CPU.
+  // Bots and scripts never get a rendered page (they used up the plan's function CPU), except answer and search
+  // bots and link previews, which bring people back. See src/lib/bots.ts.
   if (isBlockedClient(req.headers)) {
     return new NextResponse("Automated access is not allowed.\n", {
       status: 403,

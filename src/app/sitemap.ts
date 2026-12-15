@@ -8,19 +8,23 @@ import { JOB_HUBS, MIN_INDEXABLE, STARTUP_INDUSTRIES } from "@/lib/taxonomy";
 
 export const dynamic = "force-dynamic";
 const JOBS_PER_MAP = 40_000;
-export const SITEMAP_IDS = [0, 1, 2, 3, 4, 5];
+/**
+ * Job sitemaps (ids 2–5) list ~200K single job pages and invite a full crawl, which is what used up the plan's
+ * function CPU. They stay off: answer bots reach job pages by following links from the landing pages, which is
+ * how they find pages anyway. Turn them on once hosting can take a full crawl.
+ */
+const JOB_SITEMAPS_ENABLED = false;
+/** 0 = landing pages, 1 = companies, 2+ = jobs. */
+export const SITEMAP_IDS = JOB_SITEMAPS_ENABLED ? [0, 1, 2, 3, 4, 5] : [0, 1];
 
 /** 0 = landing pages, 1 = companies, 2+ = jobs. Only pages with live data are listed. */
 export async function generateSitemaps() {
   return SITEMAP_IDS.map((id) => ({ id }));
 }
 
-/** Off while crawlers are shut out (see robots.txt): each sitemap read 40,000 rows and invited a full crawl. */
-const SITEMAPS_ENABLED = false;
-
 export default async function sitemap(props: { id: Promise<string> }): Promise<MetadataRoute.Sitemap> {
-  if (!SITEMAPS_ENABLED) return [];
   const id = Number(await props.id);
+  if (!SITEMAP_IDS.includes(id)) return [];
   const now = new Date();
   if (id === 0) {
     const statics = ["/", "/jobs", "/startups", "/map", "/resume-checker", "/resume-worth", "/pricing", "/mcp", "/docs", "/about", "/contact", "/corrections", "/privacy", "/terms"].map((p) => ({ url: absUrl(p), lastModified: now, changeFrequency: "daily" as const, priority: p === "/" ? 1 : 0.8 }));

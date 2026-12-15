@@ -71,7 +71,6 @@ const rewriteOf = (res: Response) => res.headers.get("x-middleware-rewrite");
 describe("proxy", () => {
   it("turns bots and scripts away before rendering, but lets people and link previews in", async () => {
     const blocked: Record<string, string>[] = [
-      { "user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", "accept-language": "en" },
       { "user-agent": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2)" },
       { "user-agent": "curl/8.7.1" },
       { "user-agent": "python-requests/2.32" },
@@ -86,6 +85,18 @@ describe("proxy", () => {
     expect(proxy(req("/job/x-1", { headers: { "user-agent": "Mozilla/5.0 (compatible; ClaudeBot/1.0; +claudebot@anthropic.com)" } })).status).toBe(403);
     expect(proxy(new NextRequest("https://remora.works/job/x-1", { headers: { "user-agent": "WhatsApp/2.23.20.0" } })).status).not.toBe(403);
     await expect(markdownGET(new Request("https://remora.works/api/md?path=/jobs", { headers: { "user-agent": "curl/8" } }))).resolves.toHaveProperty("status", 403);
+    // Search engines and answer bots bring people back, so they may read every public page.
+    for (const ua of [
+      "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+      "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm) Chrome/116.0 Safari/537.36",
+      "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; OAI-SearchBot/1.0; +https://openai.com/searchbot",
+      "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot",
+      "Claude-User/1.0 (+Claude-User@anthropic.com)",
+      "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Perplexity-User/1.0; +https://perplexity.ai/perplexity-user)",
+    ]) expect(proxy(new NextRequest("https://remora.works/job/x-1", { headers: { "user-agent": ua } })).status).not.toBe(403);
+    // Crawlers that read everything and send no one back stay out.
+    for (const ua of ["Mozilla/5.0 (compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)", "CCBot/2.0 (https://commoncrawl.org/faq/)", "Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)"])
+      expect(proxy(new NextRequest("https://remora.works/job/x-1", { headers: { "user-agent": ua } })).status).toBe(403);
     // OpenAI's ads reviewer must reach landing pages, or ChatGPT ads fail review.
     expect(proxy(new NextRequest("https://remora.works/jobs", { headers: { "user-agent": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; OAI-AdsBot/1.0; +https://openai.com/adsbot" } })).status).not.toBe(403);
     // MCP clients keep using the MCP endpoint.
