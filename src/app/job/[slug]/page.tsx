@@ -129,7 +129,8 @@ export default async function JobPage({ params }: PageProps<"/job/[slug]">) {
     job.applyUrl ? (
       <Button asChild size="lg" className="h-10 w-full">
         <a href={job.applyUrl} target="_blank" rel="noopener nofollow">
-          Apply on {job.company.name} <ArrowUpRight />
+          <span className="min-w-0 truncate">Apply on {job.company.name}</span>
+          <ArrowUpRight className="shrink-0" />
         </a>
       </Button>
     ) : (
