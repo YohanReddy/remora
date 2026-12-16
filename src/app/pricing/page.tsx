@@ -13,13 +13,14 @@ import { PanelHeader } from "@/components/chart-panel";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { activeProvider } from "@/lib/payments";
 import { getViewer } from "@/lib/session";
+import { OPEN_MODE } from "@/lib/entitlements";
 import { visitorGeo } from "@/lib/visitor";
 import { LEGAL_NAME, OPERATOR } from "@/lib/site";
 import { TrackEvent } from "@/components/track-event";
 
 export const metadata: Metadata = {
   title: "Pricing",
-  description: "Search is free. Premium unlocks full job descriptions, direct application links, founder profiles and advanced filters. From $6/week.",
+  description: OPEN_MODE ? "Search, full descriptions, direct apply links and filters are free. Premium adds founder profiles, AI resume review and deeper API access. From $6/week." : "Search is free. Premium unlocks full job descriptions, direct application links, founder profiles and advanced filters. From $6/week.",
   ...pageMeta("/pricing"),
 };
 
@@ -39,10 +40,24 @@ const ROWS: [string, string | boolean, string | boolean][] = [
   ["MCP access for AI assistants", "5 results", "15/page + founders"],
 ];
 
+/** What the table shows while open mode is on: job-seeker features are free, the rest is Premium. */
+const OPEN_ROWS: [string, string | boolean, string | boolean][] = [
+  ["Search every remote job & startup", true, true],
+  ["Full job descriptions & direct application links", true, true],
+  ["Salary, technology & department filters", true, true],
+  ["Startup map & company profiles", true, true],
+  ["Save jobs, companies & searches", "Free account", "Free account"],
+  ["Job alerts", "5 (free account)", "20 + company alerts"],
+  ["Resume checks", "20 / month (free account)", "50 / month + AI review"],
+  ["Founder names & LinkedIn", false, true],
+  ["AI resume review", false, true],
+  ["MCP access for AI assistants", "15 results", "15/page + founders"],
+];
+
 const FAQ = [
   ["Where do the jobs come from?", "Directly from companies' own job boards (Greenhouse, Lever, Ashby and others). We don't repost from aggregators, and every listing links to the original posting."],
   ["How fresh is the data?", "Each company board is re-read several times a day. When a role disappears from the company's board, it's marked expired and removed from search within hours."],
-  ["What does Premium unlock?", "Full job descriptions, direct application links, salary/technology/department filters, full startup profiles, founder names, titles and LinkedIn, more alerts, saved searches and more resume checks."],
+  ["What does Premium unlock?", OPEN_MODE ? "Founder names, titles and LinkedIn, AI resume review, company alerts, more alerts and resume checks, and deeper MCP/API access. Job descriptions, apply links and filters are free for now." : "Full job descriptions, direct application links, salary/technology/department filters, full startup profiles, founder names, titles and LinkedIn, more alerts, saved searches and more resume checks."],
   ["Can I cancel anytime?", "Yes. Plans are week, month or quarter. Cancel from your account and you keep access until the end of the period you paid for. Payments aren't refunded for unused time, so pick the shortest plan you need."],
   ["Is the founder data public?", "We only show information that founders or companies have published publicly (names, titles and LinkedIn or X profiles), each with its source. Anyone can request a correction or removal."],
   ["Do you support payment in INR?", "Yes. Checkout is handled by our merchant of record, which supports cards and local payment methods, with INR pricing for India."],
@@ -89,8 +104,10 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
     <>
     <TrackEvent name="Pricing View" props={{ from: typeof sp.from === "string" ? sp.from.slice(0, 40) : null, currency, signedIn: !!user, premium: ent.premium }} />
     <PanelHeader
-      title="Search free. Pay when you're applying."
-      intro="Everything on Remora is searchable for free. Premium is one membership for the weeks you're actively applying. Pick how long you need it and cancel anytime."
+      title={OPEN_MODE ? "Free for job seekers. Premium for founder data." : "Search free. Pay when you're applying."}
+      intro={OPEN_MODE
+        ? "Search, full descriptions, direct apply links and filters are free right now. Premium adds founder names and LinkedIn, AI resume review and deeper API access. Pick how long you need it and cancel anytime."
+        : "Everything on Remora is searchable for free. Premium is one membership for the weeks you're actively applying. Pick how long you need it and cancel anytime."}
     >
       <div className="hero-pill mt-7 inline-grid grid-cols-2 gap-0.5 rounded-full p-1 text-[13px]">
         {(["USD", "INR"] as const).map((c) => (
@@ -156,7 +173,7 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
       {!activeProvider.configured && <p className="mt-4 font-mono text-xs text-muted-foreground">Payments are in setup mode on this deployment.</p>}
 
       <section className="mt-16">
-        <SectionHeading title="Free vs Premium" note="Searching stays free. Premium is everything you need to actually apply." />
+        <SectionHeading title="Free vs Premium" note={OPEN_MODE ? "Job-seeker features are free for now. Premium is the founder and API layer." : "Searching stays free. Premium is everything you need to actually apply."} />
         <Card className="py-0">
           <Table className="min-w-[520px]">
             <TableHeader>
@@ -167,7 +184,7 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
               </TableRow>
             </TableHeader>
             <TableBody>
-              {ROWS.map(([f, free, prem]) => (
+              {(OPEN_MODE ? OPEN_ROWS : ROWS).map(([f, free, prem]) => (
                 <TableRow key={f}>
                   <TableCell className="px-4 py-3 whitespace-normal">{f}</TableCell>
                   {[free, prem].map((v, i) => (

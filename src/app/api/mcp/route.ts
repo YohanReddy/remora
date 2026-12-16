@@ -55,7 +55,7 @@ const handler = createMcpHandler(
           page: p,
           plan: ent.premium ? "premium" : "free",
           jobs: res.jobs.map((j) => ({ id: j.publicId, title: j.title, company: j.company.name, location: remoteLabel(j), salary: formatSalary(j), posted: j.postedAt ?? j.firstSeenAt, url: absUrl(jobPath(j)) })),
-          ...(ent.premium ? {} : { note: `Free MCP access returns ${per} results. Premium unlocks pagination, apply links and founder data: ${absUrl("/pricing")}` }),
+          ...(ent.premium ? {} : { note: `Free MCP access returns ${per} results. Premium unlocks pagination and founder data: ${absUrl("/pricing")}` }),
         });
       },
     );

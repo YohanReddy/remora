@@ -69,7 +69,7 @@ export default async function AlertsPage({ searchParams }: PageProps<"/account/a
           ))}
           {!alerts.length && <EmptyState>No alerts yet.</EmptyState>}
         </div>
-        {!ent.premium && <p className="mt-3 text-sm text-muted-foreground">Free accounts get 1 alert. <Link href="/pricing" className="font-medium text-foreground underline underline-offset-4">Premium</Link> includes 20 alerts and company alerts.</p>}
+        {!ent.premium && <p className="mt-3 text-sm text-muted-foreground">Free accounts get {ent.features.maxAlerts} {ent.features.maxAlerts === 1 ? "alert" : "alerts"}. <Link href="/pricing" className="font-medium text-foreground underline underline-offset-4">Premium</Link> includes 20 alerts and company alerts.</p>}
       </section>
       <section>
         <h2 className="mb-3 text-lg font-semibold tracking-[-0.02em]">Saved searches</h2>

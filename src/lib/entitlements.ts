@@ -40,6 +40,32 @@ export const FREE_FALLBACK: Features = {
   mcpFounderCompaniesPerDay: 0,
 };
 
+/**
+ * Open mode: job-seeker features are unlocked for everyone while we work out what to charge for.
+ * On by default; set `OPEN_MODE=0` to bring the free-plan paywall back. Founder data, founder emails,
+ * AI resume review and deep MCP/API access stay gated either way. Paid plans are unaffected (the plan
+ * features are merged on top, so a subscriber never gets less than the open tier).
+ */
+export const OPEN_MODE = process.env.OPEN_MODE !== "0";
+
+/** What open mode grants on top of the free plan. Signed-out visitors get the read features only. */
+export function openFeatures(base: Features, signedIn: boolean): Features {
+  return {
+    ...base,
+    fullDescriptions: true,
+    applyLinks: true,
+    advancedFilters: true,
+    fullCompanyProfiles: true,
+    savedSearches: signedIn ? Math.max(base.savedSearches, 10) : base.savedSearches,
+    maxAlerts: signedIn ? Math.max(base.maxAlerts, 5) : base.maxAlerts,
+    companyAlerts: signedIn ? true : base.companyAlerts,
+    resumeChecksPerMonth: signedIn ? Math.max(base.resumeChecksPerMonth, 20) : base.resumeChecksPerMonth,
+    mcpJobsPerSearch: Math.max(base.mcpJobsPerSearch, 15),
+    mcpCompaniesPerSearch: Math.max(base.mcpCompaniesPerSearch, 15),
+    // founders, founderEmails, resumeAi, mcpFounderCompaniesPerDay stay as the plan says
+  };
+}
+
 /** Subscription statuses that grant access (until currentPeriodEnd). */
 export const ACCESS_STATUSES = ["active", "cancelled", "on_hold"] as const;
 /** Grace period for on_hold (failed renewal) before access is removed. */
@@ -72,10 +98,11 @@ export type Entitlements = {
 
 export const getEntitlements = cache(async (userId: string | null | undefined): Promise<Entitlements> => {
   const freePlan = await db.query.plans.findFirst({ where: eq(t.plans.id, "free") });
+  const planFeatures: Features = { ...FREE_FALLBACK, ...(freePlan?.features ?? {}) };
   const free: Entitlements = {
     planId: "free",
     premium: false,
-    features: { ...FREE_FALLBACK, ...(freePlan?.features ?? {}) },
+    features: OPEN_MODE ? openFeatures(planFeatures, !!userId) : planFeatures,
     periodEnd: null,
   };
   if (!userId) return { ...free, features: { ...free.features, maxAlerts: 0, resumeChecksPerMonth: 0 } };
