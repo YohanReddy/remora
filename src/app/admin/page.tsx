@@ -23,20 +23,20 @@ export default async function AdminHome() {
              (select count(*)::int from sources where enabled and (last_success_at is null or last_success_at < now() - interval '24 hours')) stale,
              (select count(*)::int from alerts where active) alerts`),
     q<{ users: number; users7: number; premium: number; mrr: number; churned30: number; active30ago: number; conv30: number; revenue30: number }>(sql`
-      select (select count(*)::int from "user") users,
-             (select count(*)::int from "user" where created_at > now() - interval '7 days') users7,
-             (select count(distinct user_id)::int from subscriptions where status in ('active','cancelled','on_hold') and current_period_end > now() and access_revoked_at is null) premium,
+      select (select count(*)::int from "user" where role <> 'admin') users,
+             (select count(*)::int from "user" where role <> 'admin' and created_at > now() - interval '7 days') users7,
+             (select count(distinct user_id)::int from subscriptions s0 where status in ('active','cancelled','on_hold') and current_period_end > now() and access_revoked_at is null and not exists (select 1 from "user" au where au.id = s0.user_id and au.role = 'admin')) premium,
              (select coalesce(sum(case p.interval when 'week' then p.price_usd_cents*52/12.0 when 'quarter' then p.price_usd_cents/3.0 else p.price_usd_cents end),0)::int
-                from subscriptions s join plans p on p.id=s.plan_id where s.status='active' and not s.cancel_at_period_end and s.current_period_end > now() and s.access_revoked_at is null) mrr,
-             (select count(*)::int from subscriptions where status in ('expired','cancelled','failed') and updated_at > now() - interval '30 days') churned30,
-             (select count(*)::int from subscriptions where created_at < now() - interval '30 days') active30ago,
-             (select count(*)::int from subscriptions where created_at > now() - interval '30 days') conv30,
-             (select coalesce(sum(amount_cents - refunded_cents),0)::int from payments where status='succeeded' and created_at > now() - interval '30 days' and currency='USD') revenue30`),
+                from subscriptions s join plans p on p.id=s.plan_id where s.status='active' and not s.cancel_at_period_end and s.current_period_end > now() and s.access_revoked_at is null and not exists (select 1 from "user" au where au.id = s.user_id and au.role = 'admin')) mrr,
+             (select count(*)::int from subscriptions s1 where status in ('expired','cancelled','failed') and updated_at > now() - interval '30 days' and not exists (select 1 from "user" au where au.id = s1.user_id and au.role = 'admin')) churned30,
+             (select count(*)::int from subscriptions s2 where created_at < now() - interval '30 days' and not exists (select 1 from "user" au where au.id = s2.user_id and au.role = 'admin')) active30ago,
+             (select count(*)::int from subscriptions s3 where created_at > now() - interval '30 days' and not exists (select 1 from "user" au where au.id = s3.user_id and au.role = 'admin')) conv30,
+             (select coalesce(sum(amount_cents - refunded_cents),0)::int from payments p0 where status='succeeded' and created_at > now() - interval '30 days' and currency='USD' and not exists (select 1 from "user" au where au.id = p0.user_id and au.role = 'admin')) revenue30`),
     q<{ q: string; n: number; avg: number }>(sql`select q, count(*)::int n, avg(results)::int avg from search_logs where created_at > now() - interval '30 days' group by q order by n desc limit 15`),
     q<{ title: string; company: string; n: number }>(sql`select j.title, c.name company, sum(v.count)::int n from entity_views v join jobs j on j.id=v.entity_id join companies c on c.id=j.company_id where v.entity_type='job' and v.day > now() - interval '30 days' group by 1,2 order by n desc limit 10`),
     q<{ name: string; n: number }>(sql`select c.name, sum(v.count)::int n from entity_views v join companies c on c.id=v.entity_id where v.entity_type='company' and v.day > now() - interval '30 days' group by 1 order by n desc limit 10`),
     q<{ day: string; n: number }>(sql`select day::text, count(*)::int n from daily_active where day > now() - interval '14 days' group by 1 order by 1 desc`),
-    q<{ day: string; n: number }>(sql`select created_at::date::text as day, count(*)::int n from "user" where created_at > now() - interval '14 days' group by 1 order by 1 desc`),
+    q<{ day: string; n: number }>(sql`select created_at::date::text as day, count(*)::int n from "user" where role <> 'admin' and created_at > now() - interval '14 days' group by 1 order by 1 desc`),
   ]);
   const churn = b.active30ago ? Math.round((b.churned30 / b.active30ago) * 100) : 0;
   return (

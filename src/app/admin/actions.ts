@@ -1,5 +1,5 @@
 "use server";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db, t } from "@/db";
@@ -181,7 +181,7 @@ export async function adminSendCampaign(_: unknown, form: FormData) {
   if (!subject || body.length < 10) return { msg: "Subject and body required" };
   const premiumIds = (await db.execute<{ user_id: string }>(sql`select distinct user_id from subscriptions where status in ('active','cancelled','on_hold') and current_period_end > now() and access_revoked_at is null`)).map((r) => r.user_id);
   const optedOut = new Set((await db.select({ id: t.emailOptouts.userId }).from(t.emailOptouts)).map((r) => r.id));
-  const users = await db.select({ id: t.user.id, email: t.user.email }).from(t.user);
+  const users = await db.select({ id: t.user.id, email: t.user.email }).from(t.user).where(ne(t.user.role, "admin"));
   const list = users.filter((u) => !optedOut.has(u.id)).filter((u) => (audience === "premium" ? premiumIds.includes(u.id) : audience === "free" ? !premiumIds.includes(u.id) : true));
   if (confirm !== `SEND ${list.length}`) return { msg: `This will email ${list.length} users${optedOut.size ? ` (${optedOut.size} opted out are skipped)` : ""}. Type "SEND ${list.length}" to confirm.` };
   // Optional call to action: a line starting "button: Label | https://…" at the end of the body becomes the one primary button.

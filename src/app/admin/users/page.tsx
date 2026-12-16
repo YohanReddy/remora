@@ -1,4 +1,4 @@
-import { desc, eq, ilike, or } from "drizzle-orm";
+import { and, desc, eq, ilike, isNull, ne, or } from "drizzle-orm";
 import { Input } from "@/components/ui/input";
 import { db, t } from "@/db";
 import { H, Table } from "@/components/admin-ui";
@@ -10,9 +10,9 @@ export const dynamic = "force-dynamic";
 export default async function AdminUsers({ searchParams }: PageProps<"/admin/users">) {
   const q = typeof (await searchParams).q === "string" ? ((await searchParams).q as string) : "";
   const [users, subs, payments, hooks] = await Promise.all([
-    db.select().from(t.user).where(q ? or(ilike(t.user.email, `%${q}%`), ilike(t.user.name, `%${q}%`)) : undefined).orderBy(desc(t.user.createdAt)).limit(100),
-    db.select({ s: t.subscriptions, email: t.user.email }).from(t.subscriptions).innerJoin(t.user, eq(t.user.id, t.subscriptions.userId)).orderBy(desc(t.subscriptions.updatedAt)).limit(100),
-    db.select({ p: t.payments, email: t.user.email }).from(t.payments).leftJoin(t.user, eq(t.user.id, t.payments.userId)).orderBy(desc(t.payments.createdAt)).limit(50),
+    db.select().from(t.user).where(and(ne(t.user.role, "admin"), q ? or(ilike(t.user.email, `%${q}%`), ilike(t.user.name, `%${q}%`)) : undefined)).orderBy(desc(t.user.createdAt)).limit(100),
+    db.select({ s: t.subscriptions, email: t.user.email }).from(t.subscriptions).innerJoin(t.user, eq(t.user.id, t.subscriptions.userId)).where(ne(t.user.role, "admin")).orderBy(desc(t.subscriptions.updatedAt)).limit(100),
+    db.select({ p: t.payments, email: t.user.email }).from(t.payments).leftJoin(t.user, eq(t.user.id, t.payments.userId)).where(or(isNull(t.user.id), ne(t.user.role, "admin"))).orderBy(desc(t.payments.createdAt)).limit(50),
     db.select().from(t.webhookEvents).orderBy(desc(t.webhookEvents.receivedAt)).limit(30),
   ]);
   return (
