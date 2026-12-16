@@ -92,8 +92,8 @@ describe("robots.txt", () => {
     for (const d of ["/api/", "/account", "/admin", "/dashboard", "/login"]) expect(body).toContain(`Disallow: ${d}\n`);
     for (const ua of ["GPTBot", "ClaudeBot", "CCBot", "PerplexityBot", "AhrefsBot"]) expect(body).toContain(`User-Agent: ${ua}\nDisallow: /\n`);
     expect(body).not.toMatch(/User-Agent: (Googlebot|OAI-SearchBot|ChatGPT-User|Claude-User)/);
-    // Landing pages and companies only: the ~200K-page job sitemaps would invite a full crawl.
-    expect(body.match(/^Sitemap: https?:\/\/.+\/sitemap\/\d\.xml$/gm)).toHaveLength(2);
+    // Landing pages, companies and one job sitemap (newest 40K): the rest of the ~200K job pages open one sitemap at a time.
+    expect(body.match(/^Sitemap: https?:\/\/.+\/sitemap\/\d\.xml$/gm)).toHaveLength(3);
   });
 });
 

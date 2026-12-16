@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { and, asc, eq, gt, isNotNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNotNull, or, sql } from "drizzle-orm";
 import { db, t } from "@/db";
 import { COUNTRIES } from "@/lib/geo";
 import { jobPath } from "@/lib/jobs";
@@ -9,13 +9,14 @@ import { JOB_HUBS, MIN_INDEXABLE, STARTUP_INDUSTRIES } from "@/lib/taxonomy";
 export const dynamic = "force-dynamic";
 const JOBS_PER_MAP = 40_000;
 /**
- * Job sitemaps (ids 2–5) list ~200K single job pages and invite a full crawl, which is what used up the plan's
- * function CPU. They stay off: answer bots reach job pages by following links from the landing pages, which is
- * how they find pages anyway. Turn them on once hosting can take a full crawl.
+ * Job sitemaps (ids 2–5) list ~200K single job pages and invite a full crawl. On Vercel Hobby that used up the
+ * plan's function CPU; on Workers Paid a full crawl costs well under a dollar of CPU, but it can keep Neon awake.
+ * So they open one at a time: JOB_SITEMAPS is how many are listed, newest jobs first. Raise it (up to 5) once
+ * Workers and Neon usage look fine after a crawl.
  */
-const JOB_SITEMAPS_ENABLED = false;
+const JOB_SITEMAPS = 1;
 /** 0 = landing pages, 1 = companies, 2+ = jobs. */
-export const SITEMAP_IDS = JOB_SITEMAPS_ENABLED ? [0, 1, 2, 3, 4, 5] : [0, 1];
+export const SITEMAP_IDS = [0, 1, ...Array.from({ length: JOB_SITEMAPS }, (_, i) => i + 2)];
 
 /** 0 = landing pages, 1 = companies, 2+ = jobs. Only pages with live data are listed. */
 export async function generateSitemaps() {
@@ -62,7 +63,8 @@ export default async function sitemap(props: { id: Promise<string> }): Promise<M
     .select({ publicId: t.jobs.publicId, slug: t.jobs.slug, updatedAt: t.jobs.firstSeenAt })
     .from(t.jobs)
     .where(eq(t.jobs.status, "active"))
-    .orderBy(asc(t.jobs.id))
+    // Newest first, so the first job sitemap carries the jobs people are most likely to search for.
+    .orderBy(desc(t.jobs.id))
     .limit(JOBS_PER_MAP)
     .offset((id - 2) * JOBS_PER_MAP);
   return rows.map((j) => ({ url: absUrl(jobPath(j)), lastModified: j.updatedAt, changeFrequency: "weekly" as const, priority: 0.6 }));
