@@ -50,6 +50,15 @@ export async function generateMetadata({ params }: PageProps<"/job/[slug]">): Pr
   };
 }
 
+/** [blur px, mask start %, mask end %] for the signed-out description fade. */
+const PROGRESSIVE_BLUR: [number, number, number][] = [
+  [0.5, 0, 12],
+  [1, 6, 24],
+  [2, 14, 36],
+  [4, 24, 50],
+  [8, 36, 66],
+];
+
 const EMPLOYMENT_SCHEMA: Record<string, string> = { full_time: "FULL_TIME", part_time: "PART_TIME", contract: "CONTRACTOR", internship: "INTERN", temporary: "TEMPORARY" };
 
 export default async function JobPage({ params }: PageProps<"/job/[slug]">) {
@@ -136,22 +145,24 @@ export default async function JobPage({ params }: PageProps<"/job/[slug]">) {
     ) : (
       <Button size="lg" disabled className="h-10 w-full">Applications closed</Button>
     )
-  ) : (
+  ) : !user ? (
+    // Signed out: applying needs a free account.
     <div className="flex flex-col gap-1.5">
       <Button asChild size="lg" className="h-10 w-full">
-        <Link href={`/pricing?from=apply`}>
-          <Lock /> Unlock to apply
+        <Link href={`/signup?next=${encodeURIComponent(jobPath(job))}`}>
+          <Lock /> Sign up free to apply
         </Link>
       </Button>
-      {/* The free step: a visitor who won't pay today still leaves with an account and an alert. */}
-      {!user && (
-        <Button asChild variant="ghost" size="lg" className="h-10 w-full">
-          <Link href={signupHref(alikeAlert, jobPath(job))}>
-            <Bell /> Get alerts for roles like this, free
-          </Link>
-        </Button>
-      )}
+      <Button asChild variant="ghost" size="lg" className="h-10 w-full">
+        <Link href={`/login?next=${encodeURIComponent(jobPath(job))}`}>Have an account? Sign in</Link>
+      </Button>
     </div>
+  ) : (
+    <Button asChild size="lg" className="h-10 w-full">
+      <Link href={`/pricing?from=apply`}>
+        <Lock /> Unlock to apply
+      </Link>
+    </Button>
   );
 
   return (
@@ -259,8 +270,47 @@ export default async function JobPage({ params }: PageProps<"/job/[slug]">) {
               </Card>
             ) : (
               <div className="relative">
-                <p className="prose-job whitespace-pre-line">{job.descriptionPreview}</p>
-                {job.descriptionTruncated && (
+                {job.descriptionTruncated && !user ? (
+                  // Signed out: a clear opening, the rest blurred under a free sign-up.
+                  <div className="relative">
+                    <p className="prose-job whitespace-pre-line select-none">{job.descriptionPreview}</p>
+                    {/* Progressive blur: stacked layers, each masked to start a little lower and blur a little harder. */}
+                    <div aria-hidden className="pointer-events-none absolute inset-x-0 top-20 bottom-0">
+                      {PROGRESSIVE_BLUR.map(([px, from, to]) => (
+                        <div
+                          key={px}
+                          className="absolute inset-0"
+                          style={{
+                            backdropFilter: `blur(${px}px)`,
+                            WebkitBackdropFilter: `blur(${px}px)`,
+                            maskImage: `linear-gradient(to bottom, transparent ${from}%, black ${to}%)`,
+                            WebkitMaskImage: `linear-gradient(to bottom, transparent ${from}%, black ${to}%)`,
+                          }}
+                        />
+                      ))}
+                      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-background/40 via-60% to-background" />
+                    </div>
+                    <div className="absolute inset-x-0 top-[max(3.5rem,calc(100%-17rem))] flex justify-center px-2">
+                      <Card className="w-full max-w-md rounded-2xl text-center shadow-[0_20px_50px_-20px_rgb(60_20_10/0.35)] [--card-spacing:--spacing(6)]">
+                        <CardHeader>
+                          <CardTitle className="font-semibold">Read the full description, free.</CardTitle>
+                          <CardDescription>Make an account to see every role in full.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="flex flex-col items-center gap-3">
+                          <Button asChild size="lg" className="px-5">
+                            <Link href={`/signup?next=${encodeURIComponent(jobPath(job))}`}>Sign up free</Link>
+                          </Button>
+                          <p className="text-xs text-muted-foreground">
+                            Have an account? <Link href={`/login?next=${encodeURIComponent(jobPath(job))}`} className="text-foreground underline underline-offset-4">Sign in</Link>
+                          </p>
+                        </CardContent>
+                      </Card>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="prose-job whitespace-pre-line">{job.descriptionPreview}</p>
+                )}
+                {job.descriptionTruncated && user && (
                   <div className="relative mt-2">
                     <div className="pointer-events-none absolute -top-24 h-24 w-full bg-gradient-to-b from-transparent to-background" />
                     <Card className="rounded-2xl bg-subtle text-center [--card-spacing:--spacing(6)]">
@@ -272,11 +322,6 @@ export default async function JobPage({ params }: PageProps<"/job/[slug]">) {
                         <Button asChild size="lg" className="px-4">
                           <Link href="/pricing">See plans</Link>
                         </Button>
-                        {!user && (
-                          <p className="text-xs text-muted-foreground">
-                            Already a member? <Link href={`/login?next=${encodeURIComponent(jobPath(job))}`} className="text-foreground underline underline-offset-4">Sign in</Link>
-                          </p>
-                        )}
                       </CardContent>
                     </Card>
                   </div>

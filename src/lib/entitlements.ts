@@ -48,12 +48,12 @@ export const FREE_FALLBACK: Features = {
  */
 export const OPEN_MODE = process.env.OPEN_MODE !== "0";
 
-/** What open mode grants on top of the free plan. Signed-out visitors get the read features only. */
+/** What open mode grants on top of the free plan. Signed-out visitors get filters; the apply link and full description need a free account. */
 export function openFeatures(base: Features, signedIn: boolean): Features {
   return {
     ...base,
-    fullDescriptions: true,
-    applyLinks: true,
+    fullDescriptions: signedIn || base.fullDescriptions,
+    applyLinks: signedIn || base.applyLinks,
     advancedFilters: true,
     fullCompanyProfiles: true,
     savedSearches: signedIn ? Math.max(base.savedSearches, 10) : base.savedSearches,

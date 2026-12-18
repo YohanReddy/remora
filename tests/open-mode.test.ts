@@ -23,4 +23,10 @@ describe("open mode", () => {
     expect(f.maxAlerts).toBe(FREE_FALLBACK.maxAlerts);
     expect(f.savedSearches).toBe(0);
   });
+
+  it("keeps the apply link and full description behind a free account", () => {
+    const f = openFeatures(FREE_FALLBACK, false);
+    expect(f.applyLinks).toBe(false);
+    expect(f.fullDescriptions).toBe(false);
+  });
 });
