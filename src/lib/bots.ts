@@ -29,3 +29,9 @@ export function isBlockedClient(headers: Headers): boolean {
   // Every browser sends Accept-Language on page loads and in-app navigation; most scripts don't.
   return !headers.get("accept-language");
 }
+
+/** True for any automated client, the welcome ones included: never counted as a visitor or a view. */
+export function isAutomated(headers: Headers): boolean {
+  const ua = headers.get("user-agent") ?? "";
+  return isAnswerOrSearchBot(ua) || LINK_PREVIEW.test(ua) || isBlockedClient(headers);
+}

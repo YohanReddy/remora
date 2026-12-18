@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Instrument_Serif, Schibsted_Grotesk } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
+import { ActivePing } from "@/components/active-ping";
 import { SiteFooter } from "@/components/site-footer";
 import { FooterGate } from "@/components/footer-gate";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -48,6 +49,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <SiteFooter />
           </FooterGate>
           <Toaster position="bottom-center" />
+          <ActivePing />
           {/* WebMCP: registers read-only Remora tools with in-browser agents (document.modelContext). No-op elsewhere. */}
           <Script src="/api/mcp?webmcp-script" strategy="afterInteractive" />
         </ThemeProvider>
