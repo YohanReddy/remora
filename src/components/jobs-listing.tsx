@@ -10,6 +10,7 @@ import { countJobs, enforceQuery, lastSweep, parseJobQuery, searchJobs } from "@
 import { getShellCounts } from "@/lib/home";
 import { getViewer } from "@/lib/session";
 import { visitorGeo } from "@/lib/visitor";
+import { REGION_BY_SLUG, SEGMENT_BY_SLUG } from "@/lib/taxonomy";
 import { AlertButton } from "./alert-button";
 import { JobCard } from "./job-card";
 import { ActiveFilters, JobFilters, MobileFilters, SearchBar, SortSelect } from "./job-filters";
@@ -68,6 +69,8 @@ export async function JobsListing({ searchParams: rawSearchParams, fixed = {}, b
     query.minSalary && { key: "minSalary", label: `$${Math.round(query.minSalary / 1000)}k+` },
     query.skill && !fixed.skill && { key: "skill", label: skillName(query.skill) },
     query.department && { key: "department", label: query.department },
+    !fixed.region && query.region && { key: "region", label: REGION_BY_SLUG.get(query.region)?.name ?? query.region },
+    !fixed.segment && query.segment && { key: "segment", label: SEGMENT_BY_SLUG.get(query.segment)?.name ?? query.segment },
   ].filter(Boolean) as { key: string; label: string }[];
 
   const params = Object.fromEntries(Object.entries(searchParams).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]));

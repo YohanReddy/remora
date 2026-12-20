@@ -57,7 +57,62 @@ export const SKILL_LABELS: Record<string, string> = {
  * Programmatic SEO hubs: /jobs/{slug}. Each maps to a structured query.
  * Pages are only indexed when they have >= MIN_INDEXABLE live jobs.
  */
-export type Hub = { slug: string; title: string; h1: string; blurb: string; query: { category?: string; skill?: string; q?: string; level?: string } };
+export type Hub = { slug: string; title: string; h1: string; blurb: string; query: { category?: string; skill?: string; q?: string; level?: string; region?: string; segment?: string; worldwide?: boolean } };
+
+/**
+ * Regions a job can be open to, as landing-page facets ("remote React jobs in Europe"). A job matches when it is
+ * open worldwide or to any country in the region (src/lib/geo.ts REGION_COUNTRIES; region-scoped jobs have their
+ * countries expanded at ingest). `in` is the phrase after "jobs": "in Europe", "in the EU".
+ */
+export const REGIONS: { slug: string; name: string; in: string }[] = [
+  { slug: "europe", name: "Europe", in: "in Europe" },
+  { slug: "eu", name: "EU", in: "in the EU" },
+  { slug: "emea", name: "EMEA", in: "in EMEA" },
+  { slug: "north-america", name: "North America", in: "in North America" },
+  { slug: "latam", name: "Latin America", in: "in Latin America" },
+  { slug: "apac", name: "APAC", in: "in APAC" },
+  { slug: "asia", name: "Asia", in: "in Asia" },
+  { slug: "africa", name: "Africa", in: "in Africa" },
+  { slug: "middle-east", name: "Middle East", in: "in the Middle East" },
+  { slug: "oceania", name: "Australia & NZ", in: "in Australia & New Zealand" },
+];
+export const REGION_BY_SLUG = new Map(REGIONS.map((r) => [r.slug, r]));
+
+/**
+ * Kinds of company, as landing-page facets ("remote Python jobs at YC startups"). Only what the companies table
+ * actually knows: YC batch, stage, industry and team size. There's no funding-round data, so no "Series A" pages.
+ * The SQL for each lives in src/lib/jobs.ts (segmentWhere): this file is imported by client components.
+ */
+export type Segment = { slug: string; name: string; at: string; match: { yc: true } | { stage: string } | { industry: string } | { maxTeam: number } };
+export const SEGMENTS: Segment[] = [
+  { slug: "yc-startups", name: "YC startups", at: "at YC startups", match: { yc: true } },
+  { slug: "early-stage-startups", name: "Early-stage startups", at: "at early-stage startups", match: { stage: "Early" } },
+  { slug: "growth-stage-startups", name: "Growth-stage startups", at: "at growth-stage startups", match: { stage: "Growth" } },
+  { slug: "small-startups", name: "Startups under 50 people", at: "at startups under 50 people", match: { maxTeam: 50 } },
+  { slug: "b2b-saas", name: "B2B / SaaS startups", at: "at B2B and SaaS startups", match: { industry: "B2B" } },
+  { slug: "fintech", name: "Fintech startups", at: "at fintech startups", match: { industry: "Fintech" } },
+  { slug: "healthcare", name: "Healthcare startups", at: "at healthcare startups", match: { industry: "Healthcare" } },
+  { slug: "consumer", name: "Consumer startups", at: "at consumer startups", match: { industry: "Consumer" } },
+  { slug: "industrials", name: "Industrials startups", at: "at industrials startups", match: { industry: "Industrials" } },
+];
+export const SEGMENT_BY_SLUG = new Map(SEGMENTS.map((s) => [s.slug, s]));
+
+/** A combination page (/jobs/{hub}/{facet}) needs this many live jobs to be indexed or linked: thin combos stay out. */
+export const MIN_COMBO = 10;
+
+/** Hubs that combine with a region or segment: the plain category and skill hubs. */
+export const comboHub = (h: Hub) => !!(h.query.category || h.query.skill) && !h.query.q && !h.query.level;
+
+/** A combination's facet: a region or a company segment. */
+export type Facet = { kind: "region"; slug: string; name: string; phrase: string } | { kind: "segment"; slug: string; name: string; phrase: string };
+export function facetBySlug(slug: string): Facet | null {
+  const r = REGION_BY_SLUG.get(slug);
+  if (r) return { kind: "region", slug, name: r.name, phrase: r.in };
+  const s = SEGMENT_BY_SLUG.get(slug);
+  if (s) return { kind: "segment", slug, name: s.name, phrase: s.at };
+  return null;
+}
+export const FACETS: Facet[] = [...REGIONS.map((r) => facetBySlug(r.slug)!), ...SEGMENTS.map((s) => facetBySlug(s.slug)!)];
 
 export const MIN_INDEXABLE = 5;
 
@@ -80,6 +135,25 @@ export const JOB_HUBS: Hub[] = [
     blurb: `Remote roles that mention ${label}, extracted from the original job description.`,
     query: { skill: slug },
   })),
+  ...REGIONS.map((r) => ({
+    slug: `remote-jobs-${r.slug}`,
+    title: `Remote Jobs ${r.in}`,
+    h1: `Remote jobs ${r.in}`,
+    blurb: `Remote roles open to people based ${r.in}: jobs open to the region, a country in it, or worldwide.`,
+    query: { region: r.slug },
+  })),
+  { slug: "remote-jobs-worldwide", title: "Remote Jobs Worldwide", h1: "Remote jobs open worldwide", blurb: "Remote roles that hire from anywhere, with no country restriction.", query: { worldwide: true } },
+  ...SEGMENTS.map((s) => ({
+    slug: `remote-jobs-${s.slug}`,
+    title: `Remote Jobs ${s.at}`,
+    h1: `Remote jobs ${s.at}`,
+    blurb: `Open remote roles ${s.at}, from each company's own job board.`,
+    query: { segment: s.slug },
+  })),
+  { slug: "remote-senior-jobs", title: "Remote Senior Jobs", h1: "Remote senior jobs", blurb: "Remote senior-level roles across engineering, product, design, sales and more.", query: { level: "senior" } },
+  { slug: "remote-staff-jobs", title: "Remote Staff & Lead Jobs", h1: "Remote staff and lead jobs", blurb: "Remote staff, principal and lead roles.", query: { level: "lead" } },
+  { slug: "remote-entry-level-jobs", title: "Remote Entry-Level Jobs", h1: "Remote entry-level jobs", blurb: "Remote junior and entry-level roles for people early in their career.", query: { level: "junior" } },
+  { slug: "remote-executive-jobs", title: "Remote Executive Jobs", h1: "Remote executive jobs", blurb: "Remote director, VP and C-level roles.", query: { level: "executive" } },
 ];
 
 export const HUB_BY_SLUG = new Map(JOB_HUBS.map((h) => [h.slug, h]));

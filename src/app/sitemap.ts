@@ -3,6 +3,7 @@ import { and, asc, desc, eq, gt, isNotNull, or, sql } from "drizzle-orm";
 import { db, t } from "@/db";
 import { COUNTRIES } from "@/lib/geo";
 import { jobPath } from "@/lib/jobs";
+import { facetTotal, indexableCombos, landingCounts } from "@/lib/landing";
 import { absUrl } from "@/lib/site";
 import { JOB_HUBS, MIN_INDEXABLE, STARTUP_INDUSTRIES } from "@/lib/taxonomy";
 
@@ -39,11 +40,22 @@ export default async function sitemap(props: { id: Promise<string> }): Promise<M
     const m = (rows: { k: string; n: number }[]) => new Map(rows.map((r) => [r.k, r.n]));
     const catN = m(cats), skillN = m(skills), countryN = m(countries), scN = m(startupCountries);
     const worldwide = (await db.execute<{ n: number }>(sql`select count(*)::int n from jobs where status='active' and remote_scope='worldwide'`))[0]?.n ?? 0;
-    const hubs = JOB_HUBS.filter((h) => (h.query.category ? (catN.get(h.query.category) ?? 0) : h.query.skill ? (skillN.get(h.query.skill) ?? 0) : MIN_INDEXABLE) >= MIN_INDEXABLE).map((h) => ({ url: absUrl(`/jobs/${h.slug}`), lastModified: now, changeFrequency: "daily" as const, priority: 0.7 }));
+    const [counts, combos] = await Promise.all([landingCounts(), indexableCombos()]);
+    const hubN = (h: (typeof JOB_HUBS)[number]) =>
+      h.query.category ? (catN.get(h.query.category) ?? 0)
+      : h.query.skill ? (skillN.get(h.query.skill) ?? 0)
+      : h.query.region ? facetTotal(counts, h.query.region)
+      : h.query.segment ? facetTotal(counts, h.query.segment)
+      : h.query.worldwide ? worldwide
+      : MIN_INDEXABLE; // free-text and level hubs: always well stocked
+    // JOB_HUBS has a few duplicate slugs (remote-design is both a category and an alias): list each URL once.
+    const hubs = [...new Set(JOB_HUBS.filter((h) => hubN(h) >= MIN_INDEXABLE).map((h) => h.slug))].map((slug) => ({ url: absUrl(`/jobs/${slug}`), lastModified: now, changeFrequency: "daily" as const, priority: 0.7 }));
+    // Landing-page combinations ("remote React jobs in Europe"), only those with enough live jobs.
+    const comboPages = combos.map((c) => ({ url: absUrl(`/jobs/${c.hub.slug}/${c.facet.slug}`), lastModified: now, changeFrequency: "daily" as const, priority: 0.6 }));
     const countryPages = COUNTRIES.filter((c) => (countryN.get(c.code) ?? 0) + worldwide >= MIN_INDEXABLE).map((c) => ({ url: absUrl(`/jobs/country/${c.slug}`), lastModified: now, changeFrequency: "daily" as const, priority: 0.7 }));
     const startupCountryPages = COUNTRIES.filter((c) => (scN.get(c.code) ?? 0) >= MIN_INDEXABLE).map((c) => ({ url: absUrl(`/startups/country/${c.slug}`), lastModified: now, changeFrequency: "weekly" as const, priority: 0.6 }));
     const industries = STARTUP_INDUSTRIES.map((i) => ({ url: absUrl(`/startups/industry/${i.slug}`), lastModified: now, changeFrequency: "weekly" as const, priority: 0.6 }));
-    return [...statics, ...hubs, ...countryPages, ...startupCountryPages, ...industries];
+    return [...statics, ...hubs, ...comboPages, ...countryPages, ...startupCountryPages, ...industries];
   }
   if (id === 1) {
     const rows = await db

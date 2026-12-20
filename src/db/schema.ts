@@ -421,6 +421,8 @@ export type JobQuery = {
   minSalary?: number;
   posted?: string; // 24h | 7d | 30d
   company?: string; // slug
+  region?: string; // src/lib/taxonomy.ts REGIONS slug: open to anyone in the region (or worldwide)
+  segment?: string; // src/lib/taxonomy.ts SEGMENTS slug: kind of company (YC, early-stage, fintech...)
   remote?: string; // legacy: ignored, Remora lists remote roles only
   sort?: string;
 };

@@ -4,6 +4,8 @@ import type { JobQuery } from "@/db/schema";
 import type { Entitlements } from "./entitlements";
 import { htmlToText } from "@/ingest/normalize";
 import { reviveDate, shared } from "./shared-cache";
+import { REGION_COUNTRIES } from "./geo";
+import { REGION_BY_SLUG, SEGMENT_BY_SLUG, type Segment } from "./taxonomy";
 
 export const PAGE_SIZE = 30;
 export const PREVIEW_CHARS = 700;
@@ -80,6 +82,8 @@ export function parseJobQuery(sp: Record<string, string | string[] | undefined>)
     minSalary: Number.isFinite(minSalary) && minSalary > 0 ? minSalary : undefined,
     posted: ["24h", "7d", "30d"].includes(g("posted") ?? "") ? g("posted") : undefined,
     company: g("company"),
+    region: REGION_BY_SLUG.has(g("region") ?? "") ? g("region") : undefined,
+    segment: SEGMENT_BY_SLUG.has(g("segment") ?? "") ? g("segment") : undefined,
     sort: ["newest", "salary", "relevance"].includes(g("sort") ?? "") ? g("sort") : undefined,
   };
 }
@@ -102,6 +106,23 @@ export function enforceQuery(q: JobQuery, ent: Pick<Entitlements, "features">) {
   return { query, stripped };
 }
 
+/** Jobs a person anywhere in the region can apply to: open worldwide, or to any of its countries. */
+export function regionWhere(region: string): SQL {
+  const codes = REGION_COUNTRIES[region] ?? [];
+  if (!codes.length) return sql`false`;
+  return or(eq(t.jobs.remoteScope, "worldwide"), sql`${t.jobs.countries} && array[${sql.join(codes.map((c) => sql`${c}`), sql`, `)}]::text[]`)!;
+}
+
+/** The company condition for a segment. Needs t.companies joined. */
+export function segmentWhere(seg: Segment | undefined): SQL {
+  if (!seg) return sql`false`;
+  const m = seg.match;
+  if ("yc" in m) return isNotNull(t.companies.batch);
+  if ("stage" in m) return eq(t.companies.stage, m.stage);
+  if ("industry" in m) return eq(t.companies.industry, m.industry);
+  return sql`${t.companies.teamSize} between 1 and ${m.maxTeam}`;
+}
+
 function where(q: JobQuery): SQL {
   const c: SQL[] = [eq(t.jobs.status, "active")];
   c.push(eq(t.jobs.remoteType, "remote"));
@@ -119,6 +140,8 @@ function where(q: JobQuery): SQL {
     c.push(sql`coalesce(${t.jobs.postedAt}, ${t.jobs.firstSeenAt}) >= now() - make_interval(hours => ${hours})`);
   }
   if (q.company) c.push(eq(t.companies.slug, q.company));
+  if (q.region) c.push(regionWhere(q.region));
+  if (q.segment) c.push(segmentWhere(SEGMENT_BY_SLUG.get(q.segment)));
   return and(...c)!;
 }
 

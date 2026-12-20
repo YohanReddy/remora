@@ -1,11 +1,12 @@
 import type { JobQuery } from "@/db/schema";
 import { categoryName, skillName } from "./format";
 import { countryName } from "./geo";
+import { REGION_BY_SLUG, SEGMENT_BY_SLUG } from "./taxonomy";
 
 /** A short human label for a stored search, e.g. "“rust” · Engineering · from India". */
 export function describeQuery(q: JobQuery) {
   return (
-    [q.q && `“${q.q}”`, q.category && categoryName(q.category), q.country && `from ${countryName(q.country)}`, q.worldwide && "worldwide", q.skill && skillName(q.skill), q.minSalary && `$${q.minSalary / 1000}k+`, q.level, q.company]
+    [q.q && `“${q.q}”`, q.category && categoryName(q.category), q.country && `from ${countryName(q.country)}`, q.worldwide && "worldwide", q.skill && skillName(q.skill), q.minSalary && `$${q.minSalary / 1000}k+`, q.level, q.company, q.region && REGION_BY_SLUG.get(q.region)?.in, q.segment && SEGMENT_BY_SLUG.get(q.segment)?.at]
       .filter(Boolean)
       .join(" · ") || "All remote jobs"
   );
@@ -20,7 +21,7 @@ export function queryString(q: JobQuery) {
   ).toString();
 }
 
-const QUERY_KEYS = ["q", "category", "country", "level", "type", "department", "skill", "company", "remote"] as const;
+const QUERY_KEYS = ["q", "category", "country", "level", "type", "department", "skill", "company", "region", "segment", "remote"] as const;
 
 /** The reverse of queryString(): /jobs-style params back into a stored search. Unknown keys are dropped. */
 export function queryFromParams(sp: URLSearchParams): JobQuery {

@@ -7,7 +7,7 @@ import { COUNTRY_BY_SLUG } from "@/lib/geo";
 import { countJobs } from "@/lib/jobs";
 import { absUrl } from "@/lib/site";
 import { breadcrumbLd, indexable, JsonLd, pageMeta } from "@/lib/seo";
-import { CATEGORIES } from "@/lib/taxonomy";
+import { CATEGORIES, REGION_BY_SLUG } from "@/lib/taxonomy";
 
 export async function generateMetadata({ params }: PageProps<"/jobs/country/[country]">): Promise<Metadata> {
   const c = COUNTRY_BY_SLUG.get((await params).country);
@@ -35,7 +35,13 @@ export default async function CountryJobs({ params, searchParams }: PageProps<"/
         intro={
           <>
             Roles that accept applicants based in {c.name}: jobs explicitly open to {c.name}, its region, or worldwide. See also{" "}
-            <Link href={`/startups/country/${c.slug}`} className="underline">startups in {c.name}</Link>.
+            <Link href={`/startups/country/${c.slug}`} className="underline">startups in {c.name}</Link>
+            {REGION_BY_SLUG.has(c.region) && (
+              <>
+                {" "}and <Link href={`/jobs/remote-jobs-${c.region}`} className="underline">remote jobs {REGION_BY_SLUG.get(c.region)!.in}</Link>
+              </>
+            )}
+            .
           </>
         }
       />
